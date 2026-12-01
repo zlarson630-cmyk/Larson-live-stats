@@ -11,7 +11,9 @@ body{margin:0}main{max-width:960px;margin:auto;padding:0 clamp(12px,3vw,32px) 40
 .side h1,.side h2{align-self:center;margin:6px 0;font:700 clamp(20px,4vw,35px)/1.05 LLSCondensed,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
 .score{font:700 clamp(56px,10vw,92px)/.98 LLSCondensed,sans-serif;font-variant-numeric:tabular-nums}
 .box{padding:clamp(12px,3vw,24px);margin-top:16px}
-.box>h2{margin:0 0 14px;font-size:30px;border-bottom:3px solid #ed1e26;padding-bottom:7px}
+.box>h2,.facts-heading{margin:0 0 14px;font-size:30px;border-bottom:3px solid #ed1e26;padding-bottom:7px}
+.facts-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.facts-heading h2{margin:0;font-size:30px}.facts-heading button{font-size:14px}
+#factTeams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fact-team{border-left:4px solid var(--team-color,#536071);padding-left:12px}.box .fact-team h3{margin:0 0 8px}.fact-team h4{margin:12px 0 3px;font-size:14px}.fact-team p,.fact-team ul{margin:0}.fact-team ul{padding-left:0;list-style:none}.fact-team li{padding:2px 0}#copyStatus:empty{display:none}@media(max-width:550px){#factTeams{grid-template-columns:1fr}}
 .box h3{font-size:22px;margin:18px 0 6px}.table-scroll{max-width:100%;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 td,th{padding:7px 8px;border-bottom:1px solid #dce2e8;text-align:right;white-space:nowrap}

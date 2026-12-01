@@ -24,6 +24,11 @@ function setup(mode='full',options={}){
  return {...a,db,async command(text){a.node('wfCommand').value=text;await a.ctx.wfSubmit({preventDefault(){}});return db.row();}};
 }
 
+test('jersey labels remove entry padding and keep zero and double zero distinct',()=>{
+ const a=setup();
+ assert.deepEqual(['03','3','13','0','00','01, 04'].map(a.ctx.basketballJerseyLabel),['3','3','13','0','00','1, 4']);
+});
+
 test('one-person book entry credits points and personal/team fouls while keeping the arrow separate',async()=>{
  const a=setup('streamlined',{possession:'away'});
  let game=await a.command('H Y 11');
@@ -474,7 +479,7 @@ test('saved foul jersey chips edit the existing play and transfer the personal f
  assert.equal(game.events[0].player,'02');
  assert.equal(game.fouls.home,1);
  assert.equal(a.ctx.basketballBoxScore(game).totals.home['02'].pf,1);
- assert.match(trail.innerHTML,/aria-label="Edit #02"/);
+ assert.match(trail.innerHTML,/aria-label="Edit #2"/);
 });
 
 test('shot and linked rebound jersey chips edit their own teams without changing totals',async()=>{
@@ -575,11 +580,11 @@ test('scoring mini flow shows the five newest saved plays with their linked deta
  const mini=a.node('wfMiniPlays');
  assert.equal((mini.innerHTML.match(/<li data-play-id=/g)||[]).length,5);
  assert.match(mini.innerHTML,/--chip-jersey:#ffffff[^"]*">Home/);
- assert.match(mini.innerHTML,/MISS.*>DREB<.*--chip-jersey:#0051ba[^"]*">Away<.*--chip-jersey:#0051ba[^"]*">#04</);
+ assert.match(mini.innerHTML,/MISS.*>DREB<.*--chip-jersey:#0051ba[^"]*">Away<.*--chip-jersey:#0051ba[^"]*">#4</);
  assert.match(mini.innerHTML,/Jump ball/);
- assert.doesNotMatch(mini.innerHTML,/Assist #02/);
+ assert.doesNotMatch(mini.innerHTML,/Assist #2/);
  await a.ctx.undo();
- assert.match(mini.innerHTML,/MAKE.*>Assist<.*--chip-jersey:#ffffff[^"]*">#02</);
+ assert.match(mini.innerHTML,/MAKE.*>Assist<.*--chip-jersey:#ffffff[^"]*">#2</);
  assert.doesNotMatch(mini.innerHTML,/DREB/);
 });
 
@@ -942,7 +947,7 @@ test('keyboard substitutions stage pairs and reset the five before applying',asy
  await a.ctx.stageBasketballSubs();
  await a.ctx.confirmBasketballSubs(a.db.row().pendingSubs[0].id);
  assert.deepEqual([...a.ctx.basketballOnCourt(a.db.row(),'home')],['02','04','11','21','35']);
- assert.match(a.node('wfLineups').innerHTML,/#02.*#04.*#11.*#21.*#35/);
+ assert.match(a.node('wfLineups').innerHTML,/#2.*#4.*#11.*#21.*#35/);
 });
 
 test('keyboard turnover accepts the defender directly, or closes with Enter',async()=>{

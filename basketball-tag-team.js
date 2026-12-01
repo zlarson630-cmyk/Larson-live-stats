@@ -14,7 +14,7 @@
  }
  const label=shot=>[
   periodLabel(shot.period)+' '+shot.time,
-  snapshot[shot.team],shot.scorer==null?'Unassigned':'#'+shot.scorer,
+  snapshot[shot.team],shot.scorer==null?'Unassigned':'#'+basketballJerseyLabel(shot.scorer),
   shot.points+'PT',shot.kind==='score'?'Make':'Miss',
  ].join(' · ');
  const shape=(type,attrs)=>{
@@ -104,12 +104,12 @@
   let team=shot.team;
   if(shot.kind==='score'){
    byId('instructions').textContent=shot.assist==='no-assist'?'Saved · No assist':
-    shot.assist!=null?'Saved · Assist #'+shot.assist:'Who assisted?';
+    shot.assist!=null?'Saved · Assist #'+basketballJerseyLabel(shot.assist):'Who assisted?';
    choices.append(button('No assist',()=>save({player:'no-assist'})));
   }else{
    const selectedType=entryType||shot.rebound?.type;
    byId('instructions').textContent=shot.tagTeamNoRebound?'Saved · No rebound':
-    shot.rebound?'Saved · '+shot.rebound.type+' rebound · '+(shot.rebound.player==='team'?'Team':'#'+shot.rebound.player):'Who got the rebound?';
+    shot.rebound?'Saved · '+shot.rebound.type+' rebound · '+(shot.rebound.player==='team'?'Team':'#'+basketballJerseyLabel(shot.rebound.player)):'Who got the rebound?';
    for(const type of ['offensive','defensive']){
     const control=button(type==='offensive'?'Offensive rebound':'Defensive rebound',()=>{entryType=type;render();});
     control.setAttribute('aria-pressed',String(type===selectedType));
@@ -133,7 +133,7 @@
   const roster=(snapshot.rosters?.[team]||[]).filter(filter).sort((a,b)=>Number(a.number)-Number(b.number));
   for(const player of roster){
    const number=String(player.number);
-   container.append(button('#'+number+(player.name?' '+player.name:''),()=>action(number)));
+   container.append(button('#'+basketballJerseyLabel(number)+(player.name?' '+player.name:''),()=>action(number)));
   }
   if(!roster.length)container.append(document.createTextNode('No eligible players on the roster.'));
  }

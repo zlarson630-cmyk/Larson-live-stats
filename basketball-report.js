@@ -198,7 +198,7 @@ function basketballOnePageBoxScore(game,gameClock){
   heading(name(t)+'  /  '+score(t),margin,top,boxWidth,accent(t));
   heading('Shooting by period',x,top,shootWidth,accent(t));
   const minutes=advanced&&!game.statCoveragePartial&&typeof wfMinutes==='function'?wfMinutes(game,t):null;
-  const playerName=n=>n==='team'?'Team':n==='Unassigned'?'Unassigned / team':('#'+n+' '+(rosters[t].get(n)||'')).trim();
+  const playerName=n=>n==='team'?'Team':n==='Unassigned'?'Unassigned / team':('#'+basketballJerseyLabel(n)+' '+(rosters[t].get(n)||'')).trim();
   const cells=(label,stat,time,points,isTotal=false)=>[
    label,...(advanced?[time]:[]),points,...shotRow(stat),
    ...(advanced?advancedKeys.slice(0,3).map(key=>stat[key]??'-'):[]),isTotal?(game.fouls?.[t]??'-'):(stat.pf??'-'),stat.tf??'-',
@@ -296,7 +296,7 @@ function basketballBoxScorePdf(game,gameClock,preset='one',selected=[]){
  const shot=(made,attempted,pct=false)=>book?made+' made':made+'-'+attempted+(pct&&attempted&&!game.statCoveragePartial?' ('+Math.round(100*made/attempted)+'%)':'');
  const statCells=(p,pct=false)=>[p.pts,shot(book?p.fgm-p.tm:p.fgm,p.fga,pct),shot(p.tm,p.ta,pct),shot(p.ftm,p.fta,pct),book?'-':p.ast];
  const roster=Object.fromEntries(order.map(t=>[t,new Map((game.rosters?.[t]||[]).map(p=>[String(p.number),p.name]))]));
- const playerName=(t,n)=>n==='team'?'Team':n==null||n==='Unassigned'?'Unassigned':('#'+n+' '+(roster[t].get(String(n))||'')).trim();
+ const playerName=(t,n)=>n==='team'?'Team':n==null||n==='Unassigned'?'Unassigned':('#'+basketballJerseyLabel(n)+' '+(roster[t].get(String(n))||'')).trim();
  const playerRows=t=>[...new Set([...roster[t].keys(),...Object.keys(totals[t])])]
   .sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
   .map(n=>[playerName(t,n),...statCells(totals[t][n]||fresh()),totals[t][n]?.pf??0]);

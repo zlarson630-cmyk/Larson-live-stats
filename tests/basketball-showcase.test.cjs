@@ -11,7 +11,7 @@ function showcase(){
  run(script.slice(script.indexOf('function playLabel('),script.indexOf('let pickerEvent')));
  run(script.slice(script.indexOf('function basketballOnCourt('),script.indexOf('let subTeam=')));
  run(script.slice(script.indexOf('function basketballBoxScore('),script.indexOf('function broadcastDashboard(')));
- for(const file of ['basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
+ for(const file of ['basketball-jersey.js','basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
  return {context,run};
 }
 
