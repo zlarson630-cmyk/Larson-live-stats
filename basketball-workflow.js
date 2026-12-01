@@ -1042,7 +1042,7 @@ async function wfRemoveOutcome(eid,key){
 }
 basketballBoxScore=function(game){
  const result=wfOriginalBox(game),baseFresh=result.fresh;
- const fresh=()=>({...baseFresh(),pf:0,tf:0,oreb:0,dreb:0,reb:0,stl:0,blk:0,to:0});
+ const fresh=()=>({...baseFresh(),tf:0,oreb:0,dreb:0,reb:0,stl:0,blk:0,to:0});
  result.fresh=fresh;
  for(const t of ['home','away']){
   result.teams[t]={...fresh(),...result.teams[t]};
@@ -1057,7 +1057,6 @@ basketballBoxScore=function(game){
  };
  for(const e of game.events||[]){
   if(e.kind==='foul'){
-   add(e.team,e.player,'pf');
    if(e.foulType==='technical')add(e.team,e.player,'tf');
   }
   if(e.kind==='rebound')add(e.team,e.player,e.reboundType==='offensive'?'oreb':'dreb');

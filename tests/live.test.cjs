@@ -14,6 +14,7 @@ function app(){
  setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},alert(){},confirm:()=>true,prompt:()=>null,
  BroadcastChannel:class{postMessage(){}close(){}},Live:{client:null,watch(){return ()=>{}}}});
  ctx.window=ctx;ctx.addEventListener=()=>{};
+ vm.runInContext(fs.readFileSync('basketball-box-score.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('basketball-jersey.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('soccer-brand.js','utf8'),ctx);ctx.SoccerBrand.logo=()=>{};
  vm.runInContext(fs.readFileSync('basketball.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
