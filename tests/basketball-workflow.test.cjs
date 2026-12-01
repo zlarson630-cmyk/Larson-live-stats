@@ -132,6 +132,57 @@ test('minutes require five starters and integrate substitutions at their game cl
  assert.equal(a.ctx.wfMinutes({...game,startingLineups:{}},'home'),null);
 });
 
+test('switching a timeout from Last Five transfers the charge once and undo refunds the corrected team',async()=>{
+ const a=setup('streamlined',{offenseTeam:'away',possession:'home'});
+ const game=await a.command('O V'), timeout=game.events[0], submit={preventDefault(){}};
+ assert.match(a.node('wfMiniPlays').innerHTML,/data-timeout-play="[^"]+" data-charged-team="away"/);
+ assert.match(a.ctx.eventHtml(timeout),/data-timeout-play="[^"]+" data-charged-team="away"/);
+ a.ctx.wfOpenTimeoutTeam(timeout.id,'away','wfMiniPlays');
+ assert.equal(a.node('wfTimeoutConfirm').textContent,'Charge timeout to Home');
+ await Promise.all([a.ctx.wfSaveTimeoutTeam(submit),a.ctx.wfSaveTimeoutTeam(submit)]);
+ const fixed=a.db.row();
+ assert.deepEqual(fixed.timeouts,{home:4,away:5});
+ assert.deepEqual(fixed.events,[{...timeout,team:'home'}]);
+ for(const field of ['scores','running','seconds','offenseTeam','possession'])assert.deepEqual(fixed[field],game[field]);
+ assert.match(a.node('wfMiniPlays').innerHTML,/data-charged-team="home"/);
+ assert.match(a.ctx.eventHtml(fixed.events[0]),/data-charged-team="home"/);
+ await a.ctx.undo();
+ assert.deepEqual(a.db.row().timeouts,{home:5,away:5});
+});
+
+test('Game Flow can reassign an older legacy timeout and rejects stale corrections',async()=>{
+ const t={id:'old',kind:'timeout',team:'home',period:1,time:'5:32'};
+ const recent=Array.from({length:5},(_,i)=>({id:'new'+i,kind:'timeout',team:'away',period:2,time:'6:00'}));
+ const a=setup('streamlined',{events:[...recent,t],timeouts:{home:4,away:1},period:2});
+ a.ctx.wfRenderMiniFlow();
+ assert.doesNotMatch(a.node('wfMiniPlays').innerHTML,/data-timeout-play="old"/);
+ assert.match(a.ctx.eventHtml(t),/data-timeout-play="old"/);
+ const save=()=>a.ctx.wfSaveTimeoutTeam({preventDefault(){}});
+ a.ctx.wfOpenTimeoutTeam(t.id,'home','events');await save();
+ assert.deepEqual(a.db.row().events,[...recent,{...t,team:'away'}]);
+ assert.deepEqual(a.db.row().timeouts,{home:5,away:0});
+ a.ctx.wfOpenTimeoutTeam(t.id,'away','events');
+ const changed=structuredClone(a.db.row());changed.events.at(-1).team='home';changed.timeouts={home:4,away:1};
+ a.db.replace(changed);await save();
+ assert.deepEqual(a.db.row(),changed);
+ assert.match(a.node('wfTimeoutStatus').textContent,/timeout changed/);
+});
+
+test('a timeout correction respects remaining timeouts, read-only games and injury timeouts',async()=>{
+ const t={id:'to',kind:'timeout',team:'away',period:1,time:'1:32'};
+ const a=setup('streamlined',{events:[t],timeouts:{home:0,away:4}});
+ a.ctx.wfOpenTimeoutTeam(t.id,'away','wfMiniPlays');
+ assert.equal(a.node('wfTimeoutConfirm').disabled,true);
+ assert.match(a.node('wfTimeoutStatus').textContent,/Home has no timeouts/);
+ await a.ctx.wfSaveTimeoutTeam({preventDefault(){}});
+ assert.deepEqual(a.db.row().timeouts,{home:0,away:4});
+ assert.doesNotMatch(a.ctx.eventHtml({...t,kind:'injury-timeout'}),/data-timeout-play/);
+ a.run("state.libraryStatus='completed'");
+ assert.doesNotMatch(a.ctx.wfMiniPlayChips(t),/data-timeout-play/);
+ a.run("delete state.libraryStatus;owner=false");
+ assert.doesNotMatch(a.ctx.eventHtml(t),/data-timeout-play/);
+});
+
 test('a timeout for either team preserves ball possession and can be undone',async()=>{
  const a=setup('basic');
  let game=await a.command('O V');
