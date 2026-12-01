@@ -6,7 +6,7 @@ test('published brands can be discovered, copied and edited by a second account 
 test('season rosters survive across devices; concurrent saves merge and sign-out clears access',async()=>{const db=database(),a=fixtureApp({db}),b=fixtureApp({db}),c=fixtureApp({db,user:{id:'B',email:'b@example.com'}});await Promise.all([a.ready(),b.ready(),c.ready()]);await Promise.all([a.ctx.CloudLibrary.saveRoster('jhs|boys|2026–27','11, Alex'),b.ctx.CloudLibrary.saveRoster('soccer|jhs|girls|2026–27','9, Casey')]);await a.ctx.CloudLibrary.refresh();assert.equal(a.ctx.CloudLibrary.rosters()['jhs|boys|2026–27'],'11, Alex');assert.equal(a.ctx.CloudLibrary.rosters()['soccer|jhs|girls|2026–27'],'9, Casey');assert.equal(Object.keys(c.ctx.CloudLibrary.rosters()).length,0);await a.ctx.Live.client.auth.signOut();await a.settle();assert.equal(Object.keys(a.ctx.CloudLibrary.rosters()).length,0);await assert.rejects(a.ctx.CloudLibrary.saveRoster('jhs|boys|2026–27','No'),/Sign in/);assert.deepEqual(a.writes,[])});
 test('legacy import preserves existing account brands and rosters, keeps originals, and does not duplicate games',async()=>{const old={matchId:'123',home:'Old Home',away:'Old Away',period:1,seconds:32,events:[{kind:'Goal',team:'home'}]};const entries=Object.entries({'lls-team-brands-v1':{version:1,teams:[{...brand,name:'Old Jefferson'},{...brand,id:'legacy',name:'Old school'}]},'lls-season-rosters-v1':{'jhs|boys|2026–27':'3, Old roster','old school|girls|2026–27':'5, Older player'},'lls-soccer-matches-v1':{123:old},'lls-soccer-v01':old,'lls-game-OLD123':{home:'Basketball Home',away:'Basketball Away',scores:{home:3,away:2},events:[]}}).map(([k,v])=>[k,JSON.stringify(v)]);entries.push(['lls-game-center-scope-guest','mine']);const a=fixtureApp({storageEntries:entries});await a.ready();await a.ctx.TeamBrands.save(brand);await a.ctx.CloudLibrary.saveRoster('jhs|boys|2026–27','4, Current roster');const first=await a.ctx.CloudLibrary.importLegacy(),second=await a.ctx.CloudLibrary.importLegacy();assert.deepEqual([first.brands,first.rosters,first.games],[1,1,2]);assert.deepEqual([second.brands,second.rosters,second.games],[0,0,0]);assert.equal(a.ctx.TeamBrands.list()[0].name,'Jefferson');assert.equal(a.ctx.CloudLibrary.rosters()['jhs|boys|2026–27'],'4, Current roster');assert.equal((await a.ctx.CloudLibrary.games('soccer'))[0].state.scores.home,1);assert.equal(a.storage.size,entries.length);assert.deepEqual(a.writes,[])});
 test('basketball saves separate season rosters and applies game-day edits only to the game',async()=>{
- const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
+ const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
  a.node('seasonTeam').value='Jefferson';
  a.node('seasonProgram').value='boys';
  a.node('seasonRoster').value='11, Player One';await a.run('saveManagedRoster()');
@@ -16,15 +16,18 @@ test('basketball saves separate season rosters and applies game-day edits only t
  a.node('homeProgram').value='girls';a.node('awayProgram').value='girls';
  a.run("loadSeason('home')");
  assert.equal(a.node('homeRoster').value,'24, Player Two');
- a.node('homeRoster').value='25, Player Two';
+ a.node('homeRoster').value='25, Player Two, , , PLAY-er';
+ a.node('homeCoaches').value='Home Coach';a.node('awayCoaches').value='Visitor Coach';a.node('gameOfficials').value='Official One\nOfficial Two';
  a.run("editGameRoster('home');loadSeason('home')");
- assert.equal(a.node('homeRoster').value,'25, Player Two');
+ assert.equal(a.node('homeRoster').value,'25, Player Two, , , PLAY-er');
  await a.run('createGame()');
  assert.equal(a.db.tables.live_games.length,1);
  await a.run("score('home',2)");
  const state=a.db.tables.live_games[0].state;
  assert.equal(state.scores.home,2);
  assert.equal(state.rosters.home[0].number,'25');
+ assert.equal(state.rosters.home[0].pronunciation,'PLAY-er');
+ assert.deepEqual([state.coaches.home,state.coaches.away,state.officials],['Home Coach','Visitor Coach','Official One\nOfficial Two']);
  assert.equal(state.teamSeasons.home.teamId,'jefferson|girls');
  assert.equal(state.teamSeasons.home.seasonId,'jefferson|girls|2026–27');
  assert.equal(a.ctx.CloudLibrary.rosters()['jefferson|girls|2026–27'],'24, Player Two');
@@ -32,7 +35,7 @@ test('basketball saves separate season rosters and applies game-day edits only t
  assert.deepEqual(a.writes,[]);
 });
 test('basketball snapshots five starters and updates the on-court lineup after substitutions',async()=>{
- const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
+ const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
  a.node('homeRoster').value='1, One\n2, Two\n3, Three\n4, Four\n5, Five\n6, Six';
  a.run("editGameRoster('home')");
  for(const value of ['1','2','3','4','5'])a.node('homeStarterChoices').onchange({target:{value,checked:true}});
@@ -48,7 +51,7 @@ test('basketball snapshots five starters and updates the on-court lineup after s
  assert.equal(a.run("basketballOnCourt(state,'home').has('1')"),true);
 });
 test('basketball can import and review a PDF before loading a season',async()=>{
- const a=fixtureApp();a.file('basketball-jersey.js');a.html('basketball.html');
+ const a=fixtureApp();a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');
  a.ctx.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({
   numPages:1,getPage:async()=>({getTextContent:async()=>({items:[
    {str:'11 Jordan Robinson',transform:[0,0,0,0,10,50]}
@@ -93,7 +96,7 @@ test('public season rosters match team, program, season and level, then disappea
 
 test('basketball suggests an official roster and copies it only into the game draft',async()=>{
  const a=fixtureApp();
- a.file('soccer-brand.js');a.file('basketball-jersey.js');a.html('basketball.html');a.file('school-directory.js');
+ a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('school-directory.js');
  await a.ready();
  const selection={team:'Harlem',season:'2026–27',program:'girls',level:'varsity'};
  await a.ctx.SchoolDirectory.publish(selection,'05, Player One, , ',true,'A');

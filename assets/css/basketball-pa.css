@@ -1,0 +1,40 @@
+@font-face{font-family:PACondensed;src:url('../../fonts/BarlowCondensed-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:PABarlow;src:url('../../fonts/Barlow-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:PABarlow;src:url('../../fonts/Barlow-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:PABarlow,system-ui,sans-serif}
+main{max-width:1180px;padding:0 clamp(12px,3vw,36px) 28px;margin:auto}
+header,.pa-toolbar,.pa-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px 0 12px}
+header a{font:700 18px PACondensed,sans-serif;text-decoration:none}
+h1,h2,h3,.pa-score,.pa-jersey{font-family:PACondensed,sans-serif;font-style:normal;letter-spacing:0}
+h1{font-size:clamp(24px,4vw,35px);margin:0}
+.pa-toolbar{flex-wrap:wrap;gap:2px 12px;margin:12px 0;font-size:14px;color:#505c68}
+.pa-toolbar p{margin:0}
+.pa-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pa-team{overflow:hidden}
+.pa-heading{border-left:8px solid var(--pa-accent,#697381);background:#26303b;color:#fff;padding:10px 14px}
+.pa-heading small,thead th,.pa-staff h3{font-weight:700;font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+.pa-heading h2{font-size:clamp(23px,3vw,32px);color:inherit;margin:0;line-height:1.08;overflow-wrap:anywhere}
+.pa-score{font-size:30px;font-weight:700}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 8px}
+thead{color:#4a5865;background:#e9edf1}
+thead th{height:28px}
+tr>*:first-child{text-align:center;width:62px}
+tr>*:nth-last-child(-n+2){text-align:center;width:40px}
+tbody td,tbody th{border-top:1px solid #e0e5ea}
+tbody tr:nth-child(even){background:#f7f8fa}
+.pa-jersey{font-size:34px;font-weight:700;line-height:1.05}
+.pa-player{font-size:18px;line-height:1.1;overflow-wrap:anywhere}
+.pa-guide{display:block;font-size:14px;color:#536171;margin-top:3px}
+.pa-stat{font-size:15px}
+.pa-staff,.pa-officials{padding:10px 16px}
+.pa-staff{border-top:1px solid #d8dfe6}
+.pa-staff h3,.pa-officials h2{margin:0 0 3px}
+.pa-officials h2{font-size:22px}
+.pa-staff p,.pa-officials p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.pa-officials{margin-top:14px}
+@media(max-width:680px){.pa-teams{grid-template-columns:1fr}tr>*:first-child{width:54px}}
+@media print{body{background:white}main{padding:0}.pa-teams{grid-template-columns:1fr 1fr;gap:8px}#paStatus{display:none}.pa-jersey{font-size:21px}th,td{padding:2px 4px}.pa-player{font-size:12px}.pa-guide{font-size:10px}tr{break-inside:avoid}}

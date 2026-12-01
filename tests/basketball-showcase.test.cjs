@@ -10,8 +10,8 @@ function showcase(){
  run(script.slice(script.indexOf('function basketballRegulationPeriods('),script.indexOf('function basketballElapsedAt(')));
  run(script.slice(script.indexOf('function playLabel('),script.indexOf('let pickerEvent')));
  run(script.slice(script.indexOf('function basketballOnCourt('),script.indexOf('let subTeam=')));
- run(script.slice(script.indexOf('function basketballBoxScore('),script.indexOf('function broadcastDashboard(')));
- for(const file of ['basketball-jersey.js','basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
+ run(script.slice(script.indexOf('function basketballMakesOnly('),script.indexOf('function broadcastDashboard(')));
+ for(const file of ['basketball-jersey.js','basketball-box-score.js','basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
  return {context,run};
 }
 
@@ -105,4 +105,19 @@ test('the desktop running score follows saved play order and counts unanswered p
  assert.equal(updated.complete,true);
  assert.equal(context.basketballScoringSequence({...game,scores:{away:99,home:2}}).complete,false);
  assert.equal(context.basketballScoringSequence({events:[],scores:{home:0,away:0}}).rows.length,0);
+});
+
+test('PA sheet follows corrected box-score credits and preserves both zero jerseys',()=>{
+ const {context,run}=showcase();
+ const pa=fs.readFileSync('basketball-pa.js','utf8');
+ run(pa.slice(0,pa.indexOf('(()=>{')));
+ const game={rosters:{home:[{number:'00'},{number:'0'},{number:'01',name:'First',pronunciation:'FURST'}]},
+  events:[{kind:'score',team:'home',scorer:'1',points:2},{kind:'score',team:'home',scorer:'01',points:1},
+   {kind:'foul',team:'home',player:'1'},{kind:'foul',team:'home',player:'00'},
+   {kind:'score',team:'home',scorer:'9',points:2},{kind:'score',team:'away',scorer:'1',points:3}]};
+ const rows=()=>Array.from(context.basketballPaPlayers(game,'home',context.basketballBoxScore(game).totals),p=>[p.number,p.pts,p.pf,p.pronunciation]);
+ assert.deepEqual(rows(),[['0',0,0,undefined],['00',0,1,undefined],['1',3,1,'FURST'],['9',2,0,undefined]]);
+ game.events[0].scorer='0';game.events.splice(2,1);
+ assert.deepEqual(rows(),[['0',2,0,undefined],['00',0,1,undefined],['1',1,0,'FURST'],['9',2,0,undefined]]);
+ assert.equal(context.basketballPaPlayers({},'away',context.basketballBoxScore({}).totals).length,0);
 });

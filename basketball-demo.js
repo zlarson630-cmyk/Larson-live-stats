@@ -19,6 +19,9 @@ function createBasketballDemo(){
  const game={id:'DEMO01',demo:true,sport:'basketball',home:teams.home.name,away:teams.away.name,colors,
   rosters,startingLineups,teamBrands,scores:{home:0,away:0},fouls:{home:0,away:0},timeouts:{home:5,away:5},
   period:3,seconds:252,running:false,startedAt:null,possession:'away',libraryStatus:'active',events:[]};
+ game.coaches={home:'Head coach · Alex Ellis',away:'Head coach · Casey Lane'};
+ game.officials='Morgan Bell\nRobin Fox\nJules Rivers';
+ rosters.home.find(p=>p.number==='11').pronunciation='JOR-dun ROB-in-sun';
  const lineup={home:[...startingLineups.home],away:[...startingLineups.away]};
  let seed=24601;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -51,7 +54,7 @@ function createBasketballDemo(){
     add(team,'substitution',period,clock+8,{out,in:incoming});
     lineup[team][1]=incoming;
    }
-   if(turn===2||turn===5)add(team,'foul',period,clock+4);
+   if(turn===2||turn===5)add(team,'foul',period,clock+4,{player:lineup[team][turn===2?0:3]});
    if(turn===6&&team===(index===0?'away':'home'))add(team,'timeout',period,clock+4);
    shot(team,period,clock,turn===3?3:2,false);
    if(makes[team][turn])shot(team,period,clock-6,makes[team][turn],true);
@@ -60,7 +63,7 @@ function createBasketballDemo(){
  shot('home',2,23,1,true,'11');
  shot('away',3,465,3,true);
  shot('home',3,452,2,false);
- add('home','foul',3,441);
+ add('home','foul',3,441,{player:'4'});
  shot('away',3,429,2,true);
  shot('home',3,407,2,true,'11');
  shot('away',3,381,3,false);
@@ -68,7 +71,7 @@ function createBasketballDemo(){
  shot('home',3,372,3,true,'11');
  shot('away',3,351,2,false);
  shot('home',3,319,2,true,'11');
- add('away','foul',3,309);
+ add('away','foul',3,309,{player:'24'});
  shot('away',3,291,2,false);
  shot('home',3,274,2,true,'11');
  add('away','timeout',3,252);
