@@ -151,3 +151,19 @@ footer { border-top: 1px solid var(--line); padding-block: 15px; color: var(--mu
   .tile p { font-size: 13px; }
   #gameCenter summary span { display: none; }
 }
+
+.game-admin-button {
+  justify-self: start;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--link);
+  background: #fff;
+  font: 700 14px Barlow, system-ui, sans-serif;
+  cursor: pointer;
+}
+.game-admin-button:disabled { opacity: .6; cursor: wait; }
+#gameAdminStatus:empty { display: none; }
+#gameAdminTrash { margin-top: 12px; }
+.game-trash-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }

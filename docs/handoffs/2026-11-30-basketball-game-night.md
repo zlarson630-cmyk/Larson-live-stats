@@ -18,3 +18,7 @@ Six basketball releases reached the live site, ending with [ca01658](https://git
 All 161 repository tests passed at the final release. GitHub reported successful scoring tests and a successful Pages deployment. The linked pull requests record practice-game and database checks for clock edits, timeout transfers, play ordering, run calculations and desktop layout.
 
 A signed-out Chromium check at a 390-pixel viewport verified the Streamlined scorebook and reporter controls. The media database changes are in the [box score migration](../../supabase/20261201010000_basketball_media_box.sql) and the [fast facts migration](../../supabase/20261201020000_basketball_media_fast_facts.sql).
+
+## Postgame update · Game Center
+
+Assigned administrators can move an empty first-period basketball start to Trash from its Game Center card and restore it from the same page. A stale card, a recorded play or a final blocks removal. Desktop and phone-layout practice checks covered cancellation, a stale card, removal, restoration and signed-out controls. A PostgreSQL fixture checked scorer permissions, the public scoreboard and the final. [Database migration](../../supabase/20261201025948_basketball_false_start_trash.sql) · [Regression checks](../../tests/sql/basketball-false-starts.sql)

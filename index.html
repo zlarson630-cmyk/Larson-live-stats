@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3f4f6"><title>Larson Live Stats | Home</title>
 <link rel="icon" href="assets/brand/larson-z-mark.svg?v=official-20261107" type="image/svg+xml">
-<link rel="stylesheet" href="game-center.css?v=light-ticker">
+<link rel="stylesheet" href="game-center.css?v=false-starts">
 <style>#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
 <script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(['invite','recovery'].includes(auth.get('type'))&&auth.has('access_token')){location.replace('profile.html'+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
 <link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head><body>
@@ -49,11 +49,16 @@
   </select></label>
 </div>
 <p id="gameNotice" role="status">Loading public games…</p>
+<p id="gameAdminStatus" role="status"></p>
 <div id="gameSections"></div>
+<details id="gameAdminTrash" hidden>
+  <summary>False starts in Trash</summary>
+  <div id="gameAdminTrashList"></div>
+</details>
 <noscript>Enable JavaScript to load public game scores.</noscript>
 </details>
 </main><footer>Larson Live Stats · Designed for the game.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script src="live.js?v=game-center"></script><script src="affiliations.js"></script>
-<script src="team-brands.js?v=game-center"></script><script src="game-center.js?v=light-ticker"></script>
+<script src="team-brands.js?v=game-center"></script><script src="game-center.js?v=false-starts"></script>
 </body></html>
