@@ -1,13 +1,24 @@
 /* Overlay controls share a selected graphic with the OBS browser source. */
-function basketballGraphicChoices(game){
- const scores=(game.events||[]).filter(e=>e.kind==='score'&&['home','away'].includes(e.team)&&Number(e.points)>0);
- const current=scores[0];
- let points=0,boundary;
- for(const e of scores){
-  if(e.team!==current.team){boundary=e;break;}
-  points+=Number(e.points);
+function basketballScoringSequence(game){
+ const makes=(game.events||[]).filter(e=>e.kind==='score'&&['home','away'].includes(e.team)&&[1,2,3].includes(Number(e.points)));
+ const latest=makes[0],total={away:0,home:0};
+ let runLength=0,runPoints=0;
+ for(const [index,play] of makes.entries()){
+  const points=Number(play.points);
+  total[play.team]+=points;
+  if(index===runLength&&play.team===latest.team){runLength++;runPoints+=points;}
  }
- const at=boundary?.period===game.period?boundary:(!boundary?scores.at(-1):null);
+ const complete=total.away===game.scores?.away&&total.home===game.scores?.home;
+ const rows=makes.slice(0,6).map((play,index)=>{
+  const row={play,away:total.away,home:total.home,inRun:index<runLength};
+  total[play.team]-=Number(play.points);
+  return row;
+ });
+ return {latest,boundary:makes[runLength],oldest:makes.at(-1),runPoints,complete,rows};
+}
+function basketballGraphicChoices(game,sequence=basketballScoringSequence(game)){
+ const {latest:current,boundary,oldest,runPoints:points}=sequence;
+ const at=boundary?.period===game.period?boundary:(!boundary?oldest:null);
  const seconds=at?.period===game.period?at.time?.match(/^(\d+):([0-5]\d)$/):null;
  const run=current&&{headline:points+'–0 scoring run',detail:SoccerBrand.name(game,current.team),
   run_clock:seconds?{period:game.period,seconds:Number(seconds[1])*60+Number(seconds[2])}:null};
@@ -35,9 +46,49 @@ function basketballGraphicDetail(graphic,period,clockSeconds){
  const elapsed=Math.max(0,anchor.seconds-clockSeconds);
  return graphic.detail+' · Last '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
 }
+function renderBasketballRunningScore(game,sequence){
+ const {latest,runPoints,complete,rows}=sequence;
+ const summary=el('runningScoreRun'),table=el('runningScoreTable');
+ table.hidden=!complete||!latest;
+ if(table.hidden){
+  summary.textContent=complete?'Awaiting first basket.':'Scoring log and scoreboard differ.';
+  return;
+ }
+ const brand=game.teamBrands?.[latest.team];
+ const name=brand?.displayName||brand?.nickname||SoccerBrand.name(game,latest.team);
+ summary.textContent=name+' '+runPoints+'–0 run';
+ const sides=game.screenSidesSwapped?['home','away']:['away','home'];
+ sides.forEach((side,i)=>{
+  const heading=el(i===0?'runningScoreFirst':'runningScoreSecond');
+  heading.textContent=game.teamBrands?.[side]?.shortName||SoccerBrand.name(game,side);
+  heading.title=SoccerBrand.name(game,side);
+ });
+ const color=[uniform(latest.team),uniformAccent(latest.team),brand?.kits?.primary?.jersey]
+  .find(value=>/^#[0-9a-f]{6}$/i.test(value)&&contrast(value)==='#ffffff')||'#526171';
+ el('basketballRunningScore').style.setProperty('--run-color',color);
+ const body=el('runningScoreRows');
+ body.replaceChildren();
+ for(const {play,home,away,inRun} of rows){
+  const row=body.insertRow();
+  row.classList.toggle('in-run',inRun);
+  const clock=document.createElement('th');
+  clock.scope='row';
+  clock.textContent=[play.period?basketballPeriodLabel(game,play.period):'',play.time].filter(Boolean).join(' ')||'—';
+  row.append(clock);
+  for(const side of sides){
+   const cell=row.insertCell();
+   const value=side==='home'?home:away;
+   if(side===play.team){
+    const bold=document.createElement('strong');
+    bold.textContent=value;cell.append(bold);
+   }else cell.textContent=value;
+  }
+ }
+}
 function renderBasketballGraphics(){
  const panel=el('basketballGraphicControls');
  panel.hidden=!canWrite();
+ el('basketballRunningScore').hidden=panel.hidden;
  if(panel.hidden)return;
  const share=el('basketballOperatorShare');
  share.hidden=!!state.demo||state.libraryStatus==='trash';
@@ -47,7 +98,9 @@ function renderBasketballGraphics(){
   el('basketballOperatorLink').value='';
   el('basketballOperatorShareStatus').textContent='';
  }
- const choices=basketballGraphicChoices(state);
+ const sequence=basketballScoringSequence(state);
+ renderBasketballRunningScore(state,sequence);
+ const choices=basketballGraphicChoices(state,sequence);
  el('basketballGraphicRun').disabled=!choices.run;
  el('basketballGraphicLeader').disabled=!choices.leader;
  el('basketballGraphicRunPreview').textContent=choices.run?[choices.run.headline,basketballGraphicDetail(choices.run,state.period,remaining(state))].join(' · '):'No scoring run yet';
