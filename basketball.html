@@ -73,6 +73,8 @@ body:has(#broadcast:not(.hide)) main{max-width:1440px}
 .gameFlowEvent .flowClock{font-variant-numeric:tabular-nums;color:#49576a;font-size:.85em}
 .gameFlowEvent .flowTeam{display:inline-flex;align-items:center;gap:6px;border:1px solid #c7d1dd;border-radius:6px;padding:2px 6px;background:#fff}
 .gameFlowEvent .flowTeam::before{content:"";width:11px;height:11px;border:1px solid #758399;border-radius:3px;background:var(--flow-jersey);flex:none}
+button[data-timeout-play]{cursor:pointer}
+button[data-timeout-play]:hover,button[data-timeout-play]:focus-visible{text-decoration:underline}
 .gameFlowEvent .flowActions{margin-top:6px}
 .gameFlowEvent .flowActions button{margin:0}
 #events .eventEdit{font-size:.85em;min-height:44px;padding:7px 10px;background:#263b57;border:1px solid #263b57;color:#fff}
@@ -150,7 +152,7 @@ body:has(#broadcast:not(.hide)) main{max-width:1440px}
  <span id="basketballMediaStatus" role="status" class="small"></span>
  <input id="basketballMediaFallback" type="url" aria-label="Media link to copy" readonly hidden onclick="this.select()">
 </div>
-<details id="basketballPdfButton" class="hide"><summary>PDF reports</summary><div class="row"><button type="button" onclick="downloadBasketballPdf('one')">One-page PDF</button><button type="button" onclick="downloadBasketballPdf('full')">Full stats PDF</button><button type="button" onclick="openBasketballPdf()">Customize PDF</button></div></details></div><section id="flow" class="hide"><h2>Game Flow</h2><p class="small">Tap a bubble to fill in or change a player.</p><p class="small">Use Shot location on a field-goal attempt to plot it on the PDF shot chart.</p><div id="events"></div></section><section id="broadcast" class="hide" data-broadcast-panel="overview"><div class="bc-head"><h2>Broadcast Center</h2></div><div class="bc-mobile-nav" aria-label="Broadcast sections"><button type="button" aria-pressed="true" onclick="showBroadcastPanel(this,'overview')">Overview</button><button type="button" aria-pressed="false" onclick="showBroadcastPanel(this,'players')">Box scores</button><button type="button" aria-pressed="false" onclick="showBroadcastPanel(this,'periods')">By period</button></div><div id="bc-dashboard"></div><div id="leaders" class="hide"></div><div id="run" class="hide"></div></section><section id="obsGraphics" class="hide"><div class="bc-head"><h2>OBS Graphics</h2><a id="overlay" target="_blank" rel="noopener">Open OBS score bug</a></div><div id="basketballGraphicControls" hidden>
+<details id="basketballPdfButton" class="hide"><summary>PDF reports</summary><div class="row"><button type="button" onclick="downloadBasketballPdf('one')">One-page PDF</button><button type="button" onclick="downloadBasketballPdf('full')">Full stats PDF</button><button type="button" onclick="openBasketballPdf()">Customize PDF</button></div></details></div><section id="flow" class="hide"><h2>Game Flow</h2><p class="small">Tap a player to change the credit, or tap the team on a timeout to correct who called it.</p><p class="small">Use Shot location on a field-goal attempt to plot it on the PDF shot chart.</p><div id="events"></div></section><section id="broadcast" class="hide" data-broadcast-panel="overview"><div class="bc-head"><h2>Broadcast Center</h2></div><div class="bc-mobile-nav" aria-label="Broadcast sections"><button type="button" aria-pressed="true" onclick="showBroadcastPanel(this,'overview')">Overview</button><button type="button" aria-pressed="false" onclick="showBroadcastPanel(this,'players')">Box scores</button><button type="button" aria-pressed="false" onclick="showBroadcastPanel(this,'periods')">By period</button></div><div id="bc-dashboard"></div><div id="leaders" class="hide"></div><div id="run" class="hide"></div></section><section id="obsGraphics" class="hide"><div class="bc-head"><h2>OBS Graphics</h2><a id="overlay" target="_blank" rel="noopener">Open OBS score bug</a></div><div id="basketballGraphicControls" hidden>
  <p class="small">Send a graphic to your OBS scorebug for 12 seconds.</p>
  <label>Placement <select id="basketballGraphicPosition"><option value="above">Above scorebug</option><option value="below">Below scorebug</option><option value="side">Beside scorebug</option></select></label>
  <div class="graphic-choice"><button id="basketballGraphicRun" type="button" onclick="publishBasketballGraphic('run')">Show scoring run</button><span id="basketballGraphicRunPreview" class="small"></span></div>
@@ -179,6 +181,14 @@ body:has(#broadcast:not(.hide)) main{max-width:1440px}
   <p id="wfRecentStatus" role="status"></p>
   <button type="submit">Save correction</button>
   <button type="button" onclick="document.getElementById('wfRecentEdit').close()">Cancel</button>
+ </form>
+</dialog><dialog id="wfTimeoutEdit" class="basketball-dialog" aria-labelledby="wfTimeoutTitle" aria-describedby="wfTimeoutDetail" oncancel="if(this.dataset.saving)event.preventDefault()">
+ <h2 id="wfTimeoutTitle">Change timeout team</h2>
+ <p id="wfTimeoutDetail"></p>
+ <form onsubmit="wfSaveTimeoutTeam(event)">
+  <button id="wfTimeoutConfirm" class="primary" type="submit"></button>
+  <button id="wfTimeoutCancel" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+  <p id="wfTimeoutStatus" role="status"></p>
  </form>
 </dialog><dialog id="basketballPdfDialog" class="basketball-dialog" aria-labelledby="basketballPdfTitle">
  <h2 id="basketballPdfTitle">Download basketball PDF</h2>
@@ -1044,12 +1054,21 @@ function showTab(t,scroll=false){
  }
  if(scroll)el('app').scrollIntoView({block:'start'});
 }
+function basketballTimeoutChip(e){
+ const name=escapeHtml(SoccerBrand.name(state,e.team)),editable=canWrite()&&!gameLocked(state);
+ const tag=editable?'button':'span';
+ const action=editable?' type="button" data-timeout-play="'+escapeHtml(e.id)+'" data-charged-team="'+escapeHtml(e.team)+'" aria-label="Change timeout team, currently '+name+'"':'';
+ const colors=[uniform(e.team),uniformInk(e.team),uniformAccent(e.team)];
+ const style=colors.every(value=>/^#[0-9a-f]{6}$/i.test(value))?' style="--chip-jersey:'+colors[0]+';--chip-ink:'+colors[1]+';--chip-accent:'+colors[2]+'"':'';
+ return '<'+tag+' class="flowTeam wf-chip wf-chip-team"'+action+style+'>'+name+'</'+tag+'>';
+}
 function eventHtml(e){
  const shot=e.kind==='score'||e.kind==='miss',eid=escapeHtml(e.id);
  const color=uniform(e.team),accent=uniformAccent(e.team);
  const jersey=/^#[0-9a-f]{6}$/i.test(color)?color:'#ffffff';
  const stripe=/^#[0-9a-f]{6}$/i.test(accent)&&accent.toLowerCase()!=='#ffffff'?accent:'#64748b';
- const heading='<div class="flowHeading"><span class="flowClock">'+escapeHtml(basketballPeriodLabel(state,e.period))+' '+escapeHtml(e.time)+'</span> <b class="flowTeam">'+escapeHtml(SoccerBrand.name(state,e.team))+'</b> <b>'+escapeHtml(playLabel(e))+'</b></div>';
+ const teamChip=e.kind==='timeout'?basketballTimeoutChip(e):'<b class="flowTeam">'+escapeHtml(SoccerBrand.name(state,e.team))+'</b>';
+ const heading='<div class="flowHeading"><span class="flowClock">'+escapeHtml(basketballPeriodLabel(state,e.period))+' '+escapeHtml(e.time)+'</span> '+teamChip+' <b>'+escapeHtml(playLabel(e))+'</b></div>';
  const scorer=shot?'<button class="'+(e.scorer==null?'pending':'')+'" onclick="assign(\''+eid+'\',\'scorer\')">'+(e.kind==='miss'?'Shooter':'Scorer')+': '+(e.scorer==null?'Assign later':'#'+escapeHtml(basketballJerseyLabel(e.scorer)))+'</button>':'';
  const assist=e.kind==='score'&&e.points>1?'<button class="'+(e.assist==null?'pending':'')+'" onclick="assign(\''+eid+'\',\'assist\')">Assist: '+(e.assist==null?'Assign later':e.assist==='no-assist'?'No assist':'#'+escapeHtml(basketballJerseyLabel(e.assist)))+'</button>':'';
  const location=shot&&Number(e.points)>1?'<button onclick="openBasketballShotLocation(\''+eid+'\')">'+(e.shotLocation?'Edit shot location':'Shot location')+'</button>':'';
@@ -1183,5 +1202,5 @@ function listSeasonTeams(){
 }
 window.addEventListener('hashchange',showBasketballSetup);
 showBasketballSetup();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="cloud.js?v=basketball-safe-save-1"></script><script src="basketball-quick-roster.js?v=starters-20261107"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=1"></script><script src="basketball-roster-directory.js?v=1"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=jersey-label-2"></script><script src="basketball-demo.js?v=practice-resume-1"></script><script src="basketball-graphics.js?v=jersey-label-2"></script><script src="basketball-workflow.js?v=jersey-label-2"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="cloud.js?v=basketball-safe-save-1"></script><script src="basketball-quick-roster.js?v=starters-20261107"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=1"></script><script src="basketball-roster-directory.js?v=1"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=jersey-label-2"></script><script src="basketball-demo.js?v=practice-resume-1"></script><script src="basketball-graphics.js?v=jersey-label-2"></script><script src="basketball-workflow.js?v=timeout-team-1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script></body></html>
 

@@ -90,6 +90,7 @@ function wfRenderTrail(){
   else if(el('wfTrail').querySelector('#wfChipNumber'))return;
  }
  const trail=(wfDraft?.trail||wfLastTrail).map(label=>!wfDraft&&saved&&['2-point shot','3-point shot','Free throw','Layup','Dunk'].includes(label)?(saved.shotType==='layup'?'Layup':saved.shotType==='dunk'?'Dunk':saved.points===1?'Free throw':saved.points===3?'3-point shot':'2-point shot'):label);
+ if(!wfDraft&&saved?.kind==='timeout')trail.splice(0,trail.length,'Timeout',SoccerBrand.name(state,saved.team));
  const labels={'2-point shot':'J · 2PT','3-point shot':'Y · 3PT','Free throw':'E · FT',Made:'MAKE',Missed:'MISS'};
  el('wfTrail').innerHTML=[...trail,...(wfDigits?['#'+wfDigits]:[])].map((step,index)=>{
   const role=!wfDraft&&wfLastPlay?.chips[index];
@@ -131,7 +132,7 @@ function wfMiniPlayChips(play){
  };
  const jersey=number=>number==='team'?'Team rebound':number==null?'Review later':'#'+basketballJerseyLabel(number);
  const jerseyChip=(number,team,role)=>chip(jersey(number),'',/^\d{1,2}$/.test(String(number))?team:undefined,/^\d{1,2}$/.test(String(number))?role:undefined);
- const chips=[chip(SoccerBrand.name(state,play.team),'',play.team)];
+ const chips=[play.kind==='timeout'?basketballTimeoutChip(play):chip(SoccerBrand.name(state,play.team),'',play.team)];
  if(play.kind==='score'||play.kind==='miss'){
   chips.push(chip(play.points===1?'FT':(['layup','dunk'].includes(play.shotType)?play.shotType:play.points+'PT'),'',undefined,'points'));
   if(play.individualTracking!==false)chips.push(play.scorer==null?chip('Unassigned'):jerseyChip(play.scorer,play.team,'scorer'));
@@ -168,8 +169,56 @@ function wfRenderMiniFlow(){
   return '<li data-play-id="'+escapeHtml(play.id)+'">'+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+'</div></li>';
  }).join('');
 }
+let wfTimeoutEdit=null;
+function wfOpenTimeoutTeam(eid,charged,source){
+ if(!state||!canWrite()||gameLocked(state)||wfBusy||el('wfTimeoutEdit').open)return;
+ const play=state.events.find(e=>e.id===eid);
+ if(play?.kind!=='timeout'||play.team!==charged||!['home','away'].includes(charged))return;
+ const other=wfOther(charged),name=SoccerBrand.name(state,other);
+ wfTimeoutEdit={eid,game:id,charged,other,source};
+ el('wfTimeoutDetail').textContent=basketballPeriodLabel(state,play.period)+' '+play.time+' · Timeout charged to '+SoccerBrand.name(state,charged)+'.';
+ el('wfTimeoutConfirm').textContent='Charge timeout to '+name;
+ el('wfTimeoutConfirm').disabled=state.timeouts?.[other]===0;
+ el('wfTimeoutStatus').textContent=el('wfTimeoutConfirm').disabled?name+' has no timeouts remaining.':'';
+ el('wfTimeoutEdit').showModal();
+}
+async function wfSaveTimeoutTeam(event){
+ event.preventDefault();
+ const edit=wfTimeoutEdit,dialog=el('wfTimeoutEdit');
+ if(!edit||!dialog.open||dialog.dataset.saving||wfBusy||id!==edit.game||!canWrite()||gameLocked(state))return;
+ const {eid,charged,other}=edit;
+ const confirm=el('wfTimeoutConfirm'),cancel=el('wfTimeoutCancel');
+ dialog.dataset.saving='true';confirm.disabled=true;cancel.disabled=true;
+ let reason='';
+ try{
+  const saved=await wfSave(s=>{
+   const play=s.events.find(e=>e.id===eid);
+   if(play?.kind!=='timeout'||play.team!==charged)reason='This timeout changed. Reopen it to check the team.';
+   else if(!Number.isInteger(s.timeouts?.[charged])||!Number.isInteger(s.timeouts?.[other]))reason='The timeout totals are unavailable.';
+   else if(s.timeouts[other]<=0)reason=SoccerBrand.name(s,other)+' has no timeouts remaining.';
+   if(reason)throw Error(reason);
+   s.timeouts[charged]++;
+   s.timeouts[other]--;
+   play.team=other;
+  });
+  if(!saved){
+   el('wfTimeoutStatus').textContent=reason||'Timeout correction not saved. Try again.';
+   return;
+  }
+  dialog.close();
+  if(id!==edit.game)return;
+  scorerToast('Timeout charged to '+SoccerBrand.name(state,other)+'.');
+  const chip=[...el(edit.source).querySelectorAll('[data-timeout-play]')].find(button=>button.dataset.timeoutPlay===eid);
+  chip?.focus({preventScroll:true});
+ }finally{
+  delete dialog.dataset.saving;
+  cancel.disabled=false;confirm.disabled=!!reason;
+ }
+}
 let wfRecentEdit=null;
 document.addEventListener('click',event=>{
+ const timeout=event.target.closest?.('[data-timeout-play]');
+ if(timeout){wfOpenTimeoutTeam(timeout.dataset.timeoutPlay,timeout.dataset.chargedTeam,timeout.closest('#events')?'events':'wfMiniPlays');return;}
  const button=event.target.closest?.('#wfMiniPlays [data-edit-play]');
  if(button)wfOpenRecentEdit(button.closest('[data-play-id]').dataset.playId,button.dataset.editPlay);
 });
@@ -776,10 +825,11 @@ async function wfProcessKey(key){
 document.removeEventListener('keydown',basketballKeydown);
 document.addEventListener('keydown',event=>{
  if(event.defaultPrevented||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||!state||!canWrite()||gameLocked(state)||el('app').classList.contains('hide'))return;
- if(el('basketballSaveRecovery').open||el('basketballNextPeriod').open||el('wfRecentEdit').open||el('basketballGameText').open||el('basketballClockSettings').open||el('basketballPdfDialog').open||el('shotLocationDialog').open||pickerEvent)return;
+ if(el('basketballSaveRecovery').open||el('basketballNextPeriod').open||el('wfRecentEdit').open||el('wfTimeoutEdit').open||el('basketballGameText').open||el('basketballClockSettings').open||el('basketballPdfDialog').open||el('shotLocationDialog').open||pickerEvent)return;
  if(!el('subSheet').classList.contains('hide'))return basketballSubKeys(event);
  if(event.target?.closest?.('#basketballClockEditor')?.id==='basketballClockEditor')return;
  if(event.key==='F8'){event.preventDefault();if(!event.repeat)toggleClock();return;}
+ if(event.key===' '&&event.target?.closest?.('[data-timeout-play]')?.dataset?.timeoutPlay)return;
  const editable=event.target?.closest?.('input,textarea,select,[contenteditable=true]');
  const commandField=event.target===el('wfCommand');
  if(event.key==='ArrowUp'||event.key==='ArrowDown'){
@@ -807,7 +857,7 @@ document.addEventListener('keydown',event=>{
  if(!commandField&&/^[a-z0-9]$/i.test(event.key))el('wfCommand').focus();
  const game=id,generation=wfKeyGeneration,key=event.key.toUpperCase();
  wfKeyQueue=wfKeyQueue.then(async()=>{
-  if(generation!==wfKeyGeneration||id!==game||!state||!canWrite()||gameLocked(state)||wfIsPhone()||!el('subSheet').classList.contains('hide')||el('wfRecentEdit').open||el('shotLocationDialog').open||el('score').classList.contains('hide'))return;
+  if(generation!==wfKeyGeneration||id!==game||!state||!canWrite()||gameLocked(state)||wfIsPhone()||!el('subSheet').classList.contains('hide')||el('wfRecentEdit').open||el('wfTimeoutEdit').open||el('shotLocationDialog').open||el('score').classList.contains('hide'))return;
   if(await wfProcessKey(key)===false)wfKeyGeneration++;
  }).catch(error=>{
   wfKeyGeneration++;console.error(error);
