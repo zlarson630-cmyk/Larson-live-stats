@@ -29,7 +29,7 @@ test('one-person book entry credits points and personal/team fouls while keeping
  let game=await a.command('H Y 11');
  assert.equal(game.scores.home,3);
  assert.equal(game.events[0].scorer,'11');
- assert.equal(game.offenseTeam,'home');
+ assert.equal(game.offenseTeam,'away');
  assert.equal(game.possession,'away');
  game=await a.command('F V 24');
  assert.equal(game.fouls.away,1);
@@ -151,7 +151,7 @@ test('N skips an assist and switches possession in Full Suite',async()=>{
  for(const mode of ['basic','streamlined','full']){
   const a=setup(mode,{offenseTeam:'away'});
   const game=await a.command(mode==='basic'?'V Y':mode==='streamlined'?'V Y 24 G':'V Y 24 G N');
-  assert.equal(game.offenseTeam,mode==='full'?'home':'away');
+  assert.equal(game.offenseTeam,mode==='basic'?'away':'home');
   assert.equal(game.scores.away,3);
   await a.command('H');
   assert.equal(a.db.row().offenseTeam,'home');
@@ -610,10 +610,10 @@ test('Next period can switch the arrow or keep it without changing the team in p
 test('live box score sorts by jersey by default or points, with unassigned last',async()=>{
  const a=setup('streamlined',{rosters:{home:[{number:'11'},{number:'3'},{number:'2'}],away:[]}});
  await a.command('Y 11');
- await a.command('J 3');
+ await a.command('H J 3');
  assert.equal(a.db.row().events.length,1);
  await a.command('03');
- await a.command('J 02');
+ await a.command('H J 02');
  await a.command('C H N');
  const html=()=>a.node('wfBox').innerHTML;
  assert.match(html(),/#2<\/th>.*#3<\/th>.*#11<\/th>.*Unassigned<\/th>/);
@@ -725,13 +725,38 @@ test('Enter closes the assist prompt and changes offense once without changing t
  assert.equal(a.db.row().offenseTeam,'home');
 });
 
-test('Enter ends a just-completed make in Streamlined, but ignores a miss',async()=>{
+test('Streamlined switches on a made field goal, ignores an extra Enter, and keeps free throws manual',async()=>{
  const a=setup('streamlined',{possession:'home'});
  const field=a.node('wfCommand');
  for(const key of 'J11')await a.press(key,{target:field});
+ assert.equal(a.db.row().offenseTeam,'away');
  await a.press('Enter',{target:field});
  assert.equal(a.db.row().offenseTeam,'away');
+ for(const key of 'Y24')await a.press(key,{target:field});
+ assert.equal(a.db.row().offenseTeam,'home');
+ assert.equal(a.db.row().scores.away,3);
  assert.equal(a.db.row().possession,'home');
+ await a.ctx.undo();
+ assert.equal(a.db.row().offenseTeam,'away');
+ for(const key of 'E24E24')await a.press(key,{target:field});
+ assert.equal(a.db.row().offenseTeam,'away');
+ await a.press('Enter',{target:field});
+ assert.equal(a.db.row().offenseTeam,'home');
+});
+
+test('Streamlined phone scoring switches on the basket before the jersey is assigned',async()=>{
+ const a=setup('streamlined',{possession:'home'});
+ await a.ctx.wfPhoneShot('home',2);
+ assert.equal(a.db.row().offenseTeam,'away');
+ await a.ctx.wfToken('11');
+ assert.equal(a.db.row().offenseTeam,'away');
+ assert.equal(a.db.row().events.length,1);
+ await a.ctx.undo();
+ assert.equal(a.db.row().offenseTeam,'home');
+ assert.equal(a.db.row().possession,'home');
+});
+
+test('Enter ignores a completed miss',async()=>{
  const full=setup('full');
  await full.command('J 11 D M');
  await full.press('Enter',{target:full.node('wfCommand')});

@@ -501,7 +501,8 @@ async function wfCommit(d){
   }
   if(e.kind==='turnover')e.pendingDetail='steal';
   s.events.unshift(e);
-  if(e.kind==='turnover'||(assigned&&(d.made||d.pendingRebound==='defensive')))wfSwitchOffense(s,e);
+  const streamlinedBasket=wfMode(s)==='streamlined'&&e.kind==='score'&&e.points>1;
+  if(streamlinedBasket||e.kind==='turnover'||(assigned&&(d.made||d.pendingRebound==='defensive')))wfSwitchOffense(s,e);
   if(e.kind==='rebound'&&e.reboundType==='defensive')wfSwitchOffense(s,e,d.offense);
  });
  if(id!==game)return false;
