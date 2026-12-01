@@ -84,3 +84,25 @@ test('PDF presets honor the selected sections and keep large compact rosters on 
  assert.ok(labels.includes('H2'));
 });
 
+
+test('the desktop running score follows saved play order and counts unanswered points beyond six baskets',()=>{
+ const {context}=showcase();
+ const make=(team,points,period,time)=>({kind:'score',team,points,period,time});
+ const events=Array.from({length:7},(_,i)=>make('away',i===0?'3':2,i<3?3:2,'0:07'));
+ events.splice(1,0,{kind:'timeout',team:'home'},{kind:'miss',team:'home',points:3});
+ events.push(make('home',2,2,'3:10'));
+ const game={scores:{home:2,away:15},events};
+ const initial=context.basketballScoringSequence(game);
+ assert.equal(initial.complete,true);assert.equal(initial.runPoints,15);assert.equal(initial.rows.length,6);
+ assert.deepEqual(Array.from(initial.rows,r=>[r.away,r.home,r.inRun]),[[15,2,true],[12,2,true],[10,2,true],[8,2,true],[6,2,true],[4,2,true]]);
+ game.events.splice(3,0,game.events.pop());
+ let updated=context.basketballScoringSequence(game);
+ assert.equal(updated.runPoints,3);assert.equal(updated.rows[1].inRun,false);
+ game.events[0].points=1;game.scores.away-=2;
+ updated=context.basketballScoringSequence(game);assert.equal(updated.runPoints,1);assert.equal(updated.rows[0].away,13);
+ game.events.shift();game.scores.away--;
+ updated=context.basketballScoringSequence(game);assert.equal(updated.runPoints,2);assert.equal(updated.latest.team,'home');
+ assert.equal(updated.complete,true);
+ assert.equal(context.basketballScoringSequence({...game,scores:{away:99,home:2}}).complete,false);
+ assert.equal(context.basketballScoringSequence({events:[],scores:{home:0,away:0}}).rows.length,0);
+});
