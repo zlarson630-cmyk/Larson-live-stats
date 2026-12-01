@@ -73,6 +73,12 @@ In Basketball or Soccer setup, enter an optional **Public scheduled start** befo
 
 The public feed uses the allowlisted projection in `supabase/008_game_center.sql`. It refreshes every five seconds and shows upcoming games and finals within seven days. Live entries leave the home feed after 12 hours without an update. Private schedules and legacy imports are excluded.
 
+## Basketball media links
+
+In a saved basketball game, **Copy media link** shares that game’s box score and copies its public scoreboard URL. Reporters can follow the same link through the final. The media view reads published scores and aggregated player lines. The scorer’s private notes and individual event records stay in the owner’s game.
+
+Streamlined shows points, two-pointers made, three-pointers made, free throws made and fouls. Full Suite shows makes and attempts when those attempts were tracked throughout the game. With the scoring panel open, use ↑ or ↓ for a one-second clock adjustment while stopped or running.
+
 ## Basketball Tag Team
 
 The primary scorer opens **Scoring settings → Tag Team**, chooses a setup, and creates a second-device link. The link grants access to the selected game and assignment until replaced, turned off, or the game is finalized. If you reload the primary device and need the link again, use **Replace second-device link**.

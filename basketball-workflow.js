@@ -781,12 +781,22 @@ document.addEventListener('keydown',event=>{
  if(event.target?.closest?.('#basketballClockEditor')?.id==='basketballClockEditor')return;
  if(event.key==='F8'){event.preventDefault();if(!event.repeat)toggleClock();return;}
  const editable=event.target?.closest?.('input,textarea,select,[contenteditable=true]');
+ const commandField=event.target===el('wfCommand');
+ if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+  if(event.shiftKey||basketballClockEdit||(editable&&!commandField)||el('score').classList.contains('hide'))return;
+  event.preventDefault();
+  if(event.repeat)return;
+  const game=id,period=state.period,delta=event.key==='ArrowUp'?1:-1;
+  wfKeyQueue=wfKeyQueue.then(()=>{
+   if(id===game&&canWrite()&&!gameLocked(state))return adjustBasketballClock(delta,period);
+  });
+  return wfKeyQueue;
+ }
  if(wfIsPhone()){
   if(event.key==='Escape'&&!wfBusy&&wfDraft){event.preventDefault();wfSkip();}
   if(event.key===' '&&!editable){event.preventDefault();if(!event.repeat)toggleClock();}
   return;
  }
- const commandField=event.target===el('wfCommand');
  if(editable&&!commandField)return;
  if(event.key===' '&&!commandField&&event.target?.closest?.('#wfTrail button, #wfMiniPlays button'))return;
  if(event.key===' '){event.preventDefault();if(!event.repeat)return toggleClock();return;}
@@ -1053,11 +1063,15 @@ function wfRenderBox(){
  const box=el('wfBox');if(!box)return;
  const teamOnly=wfMode(state)==='basic'&&!wfIsPhone();
  el('wfBoxSortControl').hidden=teamOnly;
+ el('wfBoxTitle').textContent=wfMode(state)==='streamlined'?'Streamlined scorebook':'Live box score';
  if(teamOnly){box.innerHTML='<p>Basic records team totals. Choose Streamlined to track player points and fouls.</p>';return;}
  const mode=wfMode(state),stats=basketballBoxScore(state),full=wfIsFull(mode);
  const byPoints=el('wfBoxSort').value==='points';
- const labels=mode==='basic'?['PTS','PF','TF']:['PTS','PF','TF','FG','3PT','FT',...(full?['REB','AST','STL','BLK','TO','MIN']:[])];
- const cells=(p,minutes)=>mode==='basic'?[p.pts,p.pf,p.tf]:[p.pts,p.pf,p.tf,p.fgm+'-'+p.fga,p.tm+'-'+p.ta,p.ftm+'-'+p.fta,...(full?[p.reb,p.ast,p.stl,p.blk,p.to,minutes==null?'—':Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')]:[])];
+ const book=basketballMakesOnly(state);
+ const shootingHeaders=book?['2PM','3PM','FTM']:['FG','3PT','FT'];
+ const labels=mode==='basic'?['PTS','PF','TF']:['PTS','PF','TF',...shootingHeaders,...(full?['REB','AST','STL','BLK','TO','MIN']:[])];
+ const shooting=p=>book?basketballMadeShots(p):[p.fgm+'-'+p.fga,p.tm+'-'+p.ta,p.ftm+'-'+p.fta];
+ const cells=(p,minutes)=>mode==='basic'?[p.pts,p.pf,p.tf]:[p.pts,p.pf,p.tf,...shooting(p),...(full?[p.reb,p.ast,p.stl,p.blk,p.to,minutes==null?'—':Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')]:[])];
  box.innerHTML=['away','home'].map(t=>{
   const mins=full?wfMinutes(state,t):null;
   const numbers=[...new Set([...(state.rosters?.[t]||[]).map(p=>String(p.number)),...Object.keys(stats.totals[t])])];
