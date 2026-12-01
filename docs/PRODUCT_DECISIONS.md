@@ -28,3 +28,10 @@ Do not alter application code as part of this audit.
 - **Why:** archiving preserves the conversation but does not guarantee that all details will be surfaced in a future chat. GitHub code, issues, and product decisions are more durable than relying on conversational recall. Archiving is preferred over deleting because original history remains available if needed.
 - The handoff protocol is version-controlled and should be fetched afresh from GitHub on invocation, rather than copied into every chat. Future improvements belong in the single canonical file.
 - This workflow is **documented and successfully invoked in this chat**; it does not establish that all future chats will automatically retrieve archived details. Re-run the protocol before each archive.
+
+## Basketball scoring and media · November 30, 2026
+
+- A game uses the same read-only media link from tipoff through final so opponents and reporters can keep one URL. Makes-only scoring supports points, makes and fouls. Publishing attempts and percentages requires complete shot tracking.
+- Compute runs and leads from the corrected play order when the recorded scoring reconciles to the scoreboard. Keep the running-score panel in the spare space on wide desktop layouts so operators retain full-size scoring controls.
+
+[November 30 basketball game-night log](handoffs/2026-11-30-basketball-game-night.md)

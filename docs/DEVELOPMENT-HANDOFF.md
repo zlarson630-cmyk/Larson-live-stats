@@ -1,8 +1,12 @@
 # Larson Live Stats — Development Handoff Archive
-Updated: 2026-11-07
+Updated November 30, 2026
 App: https://zlarson630-cmyk.github.io/Larson-live-stats/
 Repository: https://github.com/zlarson630-cmyk/Larson-live-stats
 Latest basketball V0.4 release: df4d7639c8a2fc1e94d0890c89b0daf9cb7c199d
+
+## Game-night logs
+
+- [November 30 basketball game-night log](handoffs/2026-11-30-basketball-game-night.md)
 
 ## Protocol for future chats
 Read this file, README.md and recent main commits before making changes. Verify current code and deployment rather than trusting chat summaries. Keep decisions, feature status, bugs, untested behavior, ideas and exact next steps here. On every requested handoff, update this GitHub file. Preserve basketball, soccer, brands, cloud security and OBS. Run available tests and distinguish code checks from real-device verification.
