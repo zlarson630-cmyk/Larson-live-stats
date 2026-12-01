@@ -27,6 +27,12 @@
   let busy = false;
   let loadError = false;
   let lastRender = '';
+  let adminActions = new Map();
+  let adminRequest = 0;
+  let feedGeneration = 0;
+  let changingGame = '';
+  const adminStatus = document.getElementById('gameAdminStatus');
+  const trashPanel = document.getElementById('gameAdminTrash');
 
   function element(tag, label, className) {
     const node = document.createElement(tag);
@@ -112,13 +118,82 @@
       link.href = (game.sport === 'soccer' ? 'soccer-broadcast.html' : 'basketball.html')+'?game='+encodeURIComponent(game.id);
       article.append(link);
     }
+    const action = adminActions.get(game.id);
+    if (!detail && game.status === 'live' && action && !action.in_trash &&
+        game.sport === 'basketball' && game.period === 1 && !game.home_score && !game.away_score) {
+      article.append(adminButton(action, game.teams.away.name, game.teams.home.name));
+    }
     return article;
+  }
+
+  function adminButton(action, away, home) {
+    const button = element('button', action.in_trash ? 'Restore' : 'Move false start to Trash', 'game-admin-button');
+    button.type = 'button';
+    button.disabled = Boolean(changingGame);
+    button.addEventListener('click', () => changeTrash(action, away, home));
+    return button;
+  }
+
+  async function loadAdminActions() {
+    const request = ++adminRequest;
+    if (!account || detail) return;
+    try {
+      const {data, error} = await Live.client.rpc('basketball_false_start_actions');
+      if (error) throw error;
+      if (request === adminRequest) adminActions = new Map(data.map(action => [action.game_code, action]));
+    } catch {
+      if (request === adminRequest) adminActions.clear();
+    }
+    if (request === adminRequest) render();
+  }
+
+  async function changeTrash(action, away, home) {
+    const actor = account;
+    if (!actor || changingGame || adminActions.get(action.game_code)?.revision !== action.revision) return;
+    if (!action.in_trash && !window.confirm(
+      'Move ' + away + ' at ' + home + ' (0–0, game ' + action.game_code + ') to Trash? You can restore it in Game Center.'
+    )) return;
+    changingGame = action.game_code;
+    adminStatus.textContent = action.in_trash ? 'Restoring game…' : 'Moving false start to Trash…';
+    render();
+    try {
+      const {error} = await Live.client.rpc('set_basketball_false_start_trash', {
+        game_code:action.game_code, revision:action.revision, restore:action.in_trash
+      });
+      if (error) throw error;
+      if (actor !== account) return;
+      ++feedGeneration;
+      if (!action.in_trash) rows = rows.filter(game => game.id !== action.game_code);
+      adminActions.delete(action.game_code);
+      adminStatus.textContent = action.in_trash ? 'Game restored.' : 'Moved to Trash. You can restore it below.';
+    } catch (error) {
+      if (actor === account) adminStatus.textContent = error.message || 'Could not confirm the change. Check Game Center before retrying.';
+    } finally {
+      if (actor === account) {
+        changingGame = '';
+        await loadAdminActions();
+        render();
+        refresh();
+      }
+    }
+  }
+
+  function renderTrash() {
+    const trashed = [...adminActions.values()].filter(action => action.in_trash);
+    trashPanel.hidden = !trashed.length;
+    const items = trashed.map(action => {
+      const row = element('div', '', 'game-trash-row');
+      row.append(element('span', action.away_name + ' at ' + action.home_name + ' · ' + action.game_code),
+        adminButton(action, action.away_name, action.home_name));
+      return row;
+    });
+    document.getElementById('gameAdminTrashList').replaceChildren(...items);
   }
 
   function render() {
     const visible = detail ? rows : rows.filter(matches);
     const today = day.format(new Date());
-    const signature = JSON.stringify([visible, loaded, loadError, scope.value, sport.value, today]);
+    const signature = JSON.stringify([visible, loaded, loadError, scope.value, sport.value, today, [...adminActions.values()], changingGame]);
     if (signature === lastRender) return;
     lastRender = signature;
     if (!detail) renderTicker(visible.filter(game => {
@@ -129,6 +204,7 @@
     notice.textContent = loadError ? (loaded ? 'Refresh failed. Last loaded scores are shown.' : 'Scores are temporarily unavailable. Retrying…') :
       !loaded ? 'Loading public games…' : !visible.length ?
       (detail ? 'This public game is unavailable.' : 'No public games match these filters.') : '';
+    renderTrash();
     if (!loaded) return;
     sections.replaceChildren();
     for (const [status, title] of groups) {
@@ -167,15 +243,19 @@
   async function refresh() {
     if (busy || document.hidden) return;
     busy = true;
+    const generation = feedGeneration;
+    loadAdminActions();
     try {
       const viewer = Live.viewer;
       if (!viewer) throw Error('Public scores unavailable.');
       if (detail) {
         const game = await Live.read(viewer, 'game_center_games', detail);
+        if (generation !== feedGeneration) return;
         rows = game ? [game] : [];
       } else {
         const now = Date.now();
         const games = (await Promise.all(groups.map(group => readGroup(viewer, group, now)))).flat();
+        if (generation !== feedGeneration) return;
         rows = [...new Map(games.map(game => [game.id, game])).values()];
       }
       loaded = true;
@@ -185,6 +265,7 @@
     } finally {
       busy = false;
       render();
+      if (generation !== feedGeneration) refresh();
     }
   }
 
@@ -195,6 +276,12 @@
     const changed = newAccount !== account;
     let choice = scope.value;
     account = newAccount;
+    if (changed) {
+      adminActions.clear();
+      changingGame = '';
+      adminStatus.textContent = '';
+      loadAdminActions();
+    }
     if (changed || phase === 'ready') {
       try { choice = localStorage.getItem(storageKey()) || 'mine'; } catch { choice = 'mine'; }
     }

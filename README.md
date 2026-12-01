@@ -73,6 +73,8 @@ In Basketball or Soccer setup, enter an optional **Public scheduled start** befo
 
 The public feed uses the allowlisted projection in `supabase/008_game_center.sql`. It refreshes every five seconds and shows upcoming games and finals within seven days. Live entries leave the home feed after 12 hours without an update. Private schedules and legacy imports are excluded.
 
+An assigned program administrator can choose **Move false start to Trash** on a live basketball card at 0–0 in the first period with no plays. The confirmation identifies the matchup and game code. Restore it from **False starts in Trash** in Game Center. The scorer can also restore the game from their own Trash. A database operator assigns administrator and scorer account IDs in `basketball_private.false_start_scorers`. Each assignment applies to one scorer.
+
 ## Basketball media links
 
 In a saved basketball game, **Copy media link** shares that game’s box score and copies its public scoreboard URL. Reporters can follow the same link through the final. The media view reads published scores and aggregated player lines. The scorer’s private notes and individual event records stay in the owner’s game.
