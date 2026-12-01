@@ -159,15 +159,24 @@ function wfMiniPlayChips(play){
  if(play.kind==='turnover'&&!play.steal&&wfIsFull(wfMode(state))&&canWrite()&&!gameLocked(state))chips.push(chip('Add steal','',undefined,'steal'));
  return chips.join('');
 }
+let wfPickedOrder=null,wfMiniMarkup=null;
 function wfRenderMiniFlow(){
  const plays=state.events.slice(0,5);
  el('wfMiniEmpty').hidden=plays.length>0;
- el('wfMiniPlays').innerHTML=plays.map(play=>{
+ const reorder=plays.length>1&&canWrite()&&!gameLocked(state)&&!wfDraft&&!wfChipEdit;
+ if(wfPickedOrder&&(!reorder||wfPickedOrder.game!==id||wfPickedOrder.ids.length!==plays.length||plays.some((p,i)=>p.id!==wfPickedOrder.ids[i])))wfPickedOrder=null;
+ el('wfOrderHint').textContent=wfPickedOrder?'Tap the grip where this play belongs. Tap the selected grip to cancel.':'Newest first · Drag a grip, or tap two grips to move a play.';
+ el('wfOrderHint').hidden=!reorder;
+ el('wfMiniPlays').dataset.reorderable=String(reorder);
+ const markup=plays.map((play,index)=>{
   const time=basketballPeriodLabel(state,play.period)+' '+play.time;
   const label='<time>'+escapeHtml(time)+'</time>';
   const edit=canWrite()&&!gameLocked(state);
-  return '<li data-play-id="'+escapeHtml(play.id)+'">'+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+'</div></li>';
+  const description='Move play '+(index+1)+': '+time+' · '+SoccerBrand.name(state,play.team)+' · '+playLabel(play);
+  const grip=reorder?'<button type="button" class="wf-move-play" aria-label="'+escapeHtml(description)+'" aria-pressed="'+(wfPickedOrder?.play===play.id)+'" aria-keyshortcuts="ArrowUp ArrowDown" title="Drag, tap two grips, or use the up and down arrows"><span aria-hidden="true">⠿</span></button>':'';
+  return '<li data-play-id="'+escapeHtml(play.id)+'">'+grip+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+'</div></li>';
  }).join('');
+ if(markup!==wfMiniMarkup){el('wfMiniPlays').innerHTML=markup;wfMiniMarkup=markup;}
 }
 let wfTimeoutEdit=null;
 function wfOpenTimeoutTeam(eid,charged,source){

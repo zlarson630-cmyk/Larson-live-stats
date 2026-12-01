@@ -20,6 +20,7 @@ function setup(mode='full',options={}){
   rosters:{home:[{number:'11',name:'Shooter'},{number:'02',name:'Passer'},{number:'04',name:'Home rebounder'}],away:[{number:'24',name:'Visitor shooter'},{number:'04',name:'Visitor rebounder'}]},...options};
  const db=cloud(a,{game});
  a.run(fs.readFileSync('basketball-workflow.js','utf8'));
+ a.run(fs.readFileSync('basketball-play-order.js','utf8'));
  a.run("wfLayout='computer'");
  return {...a,db,async command(text){a.node('wfCommand').value=text;await a.ctx.wfSubmit({preventDefault(){}});return db.row();}};
 }
@@ -618,6 +619,41 @@ test('clock editor keeps invalid times out and discards cancelled changes',async
  a.ctx.cancelBasketballClockEdit();
  assert.equal(a.node('basketballClockEditor').hidden,true);
  assert.equal(a.db.row().seconds,59);
+});
+
+test('reordering the last five persists same-clock plays and their linked stats, and undo uses the revised order',async()=>{
+ const shot=(id,team,points)=>({id,kind:'score',workflow:true,team,points,period:4,time:'0:07',scorer:team==='away'?'5':'4'});
+ const plays=[shot('ft2','away',1),{...shot('three','home',3),assist:'12'},shot('ft1','away',1),
+  {id:'f',kind:'foul',team:'home',player:'5',period:4,time:'0:43'},shot('layup','home',2),shot('old','away',2)];
+ const a=setup('streamlined',{events:plays,scores:{home:5,away:4},period:4,seconds:0});
+ const original=structuredClone(a.db.row()),ids=plays.slice(0,5).map(p=>p.id);
+ assert.equal(await a.ctx.write(g=>a.ctx.basketballMoveRecentPlay(g,ids,1,2)),true);
+ const game=a.db.row();
+ assert.deepEqual(game.events,[plays[0],plays[2],plays[1],...plays.slice(3)]);
+ for(const field of ['scores','seconds','period','possession','offenseTeam','timeouts','fouls'])assert.deepEqual(game[field],original[field]);
+ assert.match(a.node('wfMiniPlays').innerHTML,/data-play-id="ft2".*data-play-id="ft1".*data-play-id="three"/);
+ const revised=game.events.slice(0,5).map(p=>p.id);
+ await a.ctx.write(g=>a.ctx.basketballMoveRecentPlay(g,revised,2,0));
+ await a.ctx.undo();
+ assert.equal(a.db.row().events.some(e=>e.id==='three'),false);
+ assert.deepEqual(a.db.row().scores,{home:2,away:4});
+});
+
+test('a stale reorder cannot replace a newer play or concurrent ordering, and a concurrent chip correction survives',()=>{
+ const a=setup(),game={events:['a','b','c','d','e','f'].map(id=>({id}))},ids=['a','b','c','d','e'];
+ game.events[2].points=3;
+ a.ctx.basketballMoveRecentPlay(game,ids,2,0);
+ assert.equal(game.events[0].points,3);
+ const corrected=structuredClone(game);
+ assert.throws(()=>a.ctx.basketballMoveRecentPlay(game,ids,0,3),/Last Five Plays changed/);
+ assert.deepEqual(game,corrected);
+ game.events.unshift({id:'new'});
+ assert.throws(()=>a.ctx.basketballMoveRecentPlay(game,corrected.events.slice(0,5).map(e=>e.id),0,1),/Last Five Plays changed/);
+ assert.equal(game.events[0].id,'new');
+ a.run('state.events=[{id:"u",kind:"timeout",team:"home"},{id:"v",kind:"timeout",team:"away"}];owner=false;wfRenderMiniFlow()');
+ assert.doesNotMatch(a.node('wfMiniPlays').innerHTML,/wf-move-play/);
+ a.run("owner=true;state.libraryStatus='completed';wfRenderMiniFlow()");
+ assert.doesNotMatch(a.node('wfMiniPlays').innerHTML,/wf-move-play/);
 });
 
 test('scoring mini flow shows the five newest saved plays with their linked details',async()=>{
