@@ -16,6 +16,7 @@ function app(){
  ctx.window=ctx;ctx.addEventListener=()=>{};
  vm.runInContext(fs.readFileSync('basketball-box-score.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('basketball-jersey.js','utf8'),ctx);
+ vm.runInContext(fs.readFileSync('basketball-roster-editor.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('soccer-brand.js','utf8'),ctx);ctx.SoccerBrand.logo=()=>{};
  vm.runInContext(fs.readFileSync('basketball.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
  vm.runInContext(fs.readFileSync('cloud.js','utf8'),ctx);

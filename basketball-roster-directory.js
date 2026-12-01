@@ -26,7 +26,7 @@
  }
  function isCurrent(key){return loadedKey===signature(selection('season'))&&key===rosterKeyFromSelection(selection('season'));}
  async function publishSaved({selected,published},players,owner){
-  const roster=players.map(player=>[player.number,player.name,player.height,player.year].join(', ')).join('\n');
+  const roster=BasketballRosterEditor.serialize(players,BasketballRosterEditor.publicKeys);
   const row=await SchoolDirectory.publish(selected,roster,published,owner);
   return published?' Published in the public roster directory.':row?' Removed from the public roster directory.':'';
  }
@@ -75,9 +75,9 @@
    use.onclick=()=>{
     const roster=row();
     if(!roster||token!==request[side]||signature(selected)!==signature(selection(side)))return;
-    const field=el(side+'Roster');
-    if(field.value.trim()&&field.value!==roster.roster&&!confirm('Replace the roster for this game?'))return;
-    field.value=roster.roster;
+    const editor=rosterEditors[side];
+    if(editor.hasRows()&&!confirm('Replace the roster for this game?'))return;
+    editor.load(roster.roster);
     startingLineupDrafts[side]=[];
     editGameRoster(side);
     gameRosterDrafts[side].sharedRosterId=roster.id;

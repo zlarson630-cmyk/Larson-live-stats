@@ -9,17 +9,17 @@ test('basketball saves separate season rosters and applies game-day edits only t
  const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
  a.node('seasonTeam').value='Jefferson';
  a.node('seasonProgram').value='boys';
- a.node('seasonRoster').value='11, Player One';await a.run('saveManagedRoster()');
+ a.run("rosterEditors.season.load('11, Player One')");await a.run('saveManagedRoster()');
  a.node('seasonProgram').value='girls';
- a.run('loadManagedRoster()');a.node('seasonRoster').value='24, Player Two';await a.run('saveManagedRoster()');
+ a.run('loadManagedRoster()');a.run("rosterEditors.season.load('24, Player Two')");await a.run('saveManagedRoster()');
  a.node('home').value='Jefferson';a.node('away').value='Visitor';
  a.node('homeProgram').value='girls';a.node('awayProgram').value='girls';
  a.run("loadSeason('home')");
- assert.equal(a.node('homeRoster').value,'24, Player Two');
- a.node('homeRoster').value='25, Player Two, , , PLAY-er';
+ assert.equal(a.run('BasketballRosterEditor.serialize(rosterEditors.home.players())'),'24, Player Two');
+ a.run("rosterEditors.home.load('25, Player Two, , , PLAY-er')");
  a.node('homeCoaches').value='Home Coach';a.node('awayCoaches').value='Visitor Coach';a.node('gameOfficials').value='Official One\nOfficial Two';
  a.run("editGameRoster('home');loadSeason('home')");
- assert.equal(a.node('homeRoster').value,'25, Player Two, , , PLAY-er');
+ assert.equal(a.run('BasketballRosterEditor.serialize(rosterEditors.home.players())'),'25, Player Two, , , PLAY-er');
  await a.run('createGame()');
  assert.equal(a.db.tables.live_games.length,1);
  await a.run("score('home',2)");
@@ -36,7 +36,7 @@ test('basketball saves separate season rosters and applies game-day edits only t
 });
 test('basketball snapshots five starters and updates the on-court lineup after substitutions',async()=>{
  const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
- a.node('homeRoster').value='1, One\n2, Two\n3, Three\n4, Four\n5, Five\n6, Six';
+ a.run("rosterEditors.home.load('1, One\\n2, Two\\n3, Three\\n4, Four\\n5, Five\\n6, Six')");
  a.run("editGameRoster('home')");
  for(const value of ['1','2','3','4','5'])a.node('homeStarterChoices').onchange({target:{value,checked:true}});
  assert.match(a.node('homeStarterSummary').textContent,/5\/5/);
@@ -59,9 +59,9 @@ test('basketball can import and review a PDF before loading a season',async()=>{
  })})};
  a.ctx.pdfInput={files:[{name:'roster.pdf',arrayBuffer:async()=>new ArrayBuffer(0)}]};
  await a.run('importPdf(pdfInput)');
- assert.match(a.node('pdfReviewText').value,/11, Jordan Robinson/);
+ assert.match(a.run('BasketballRosterEditor.serialize(rosterEditors.pdfReviewRows.players())'),/11, Jordan Robinson/);
  a.run('applyPdfRoster()');
- assert.match(a.node('seasonRoster').value,/11, Jordan Robinson/);
+ assert.match(a.run('BasketballRosterEditor.serialize(rosterEditors.season.players())'),/11, Jordan Robinson/);
  assert.equal(a.db.tables.account_roster_libraries.length,0);
 });
 test('soccer creates a cloud match, confirms edits, and rolls back an unsuccessful save without writing to the browser',async()=>{const a=fixtureApp({sport:'soccer'});a.file('soccer-brand.js');a.file('soccer-clock.js');a.html('soccer.html');await a.ready();a.node('home').value='Jefferson';a.node('away').value='Visitor';a.node('soccerSeason').value='2026–27';a.node('soccerProgram').value='boys';a.node('hr').value='9, Soccer Player';assert.equal(await a.run('createCloudMatch()'),true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.equal(a.db.tables.live_games[0].state.scores.home,1);assert.equal(a.ctx.CloudLibrary.rosters()['soccer|jefferson|boys|2026–27'],'9, Soccer Player');a.db.setOffline(true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.match(a.node('status').textContent,/NOT SAVED/);assert.equal(a.run('s.events.length'),1);assert.deepEqual(a.writes,[])});
@@ -110,7 +110,7 @@ test('basketball suggests an official roster and copies it only into the game dr
  assert.equal(rosterPanel.hidden,false);
  assert.equal(rosterPanel.children[1].textContent,'Use official roster');
  rosterPanel.children[1].onclick();
- assert.match(a.node('homeRoster').value,/05, Player One/);
+ assert.match(a.run('BasketballRosterEditor.serialize(rosterEditors.home.players())'),/05, Player One/);
  assert.equal(a.ctx.CloudLibrary.rosters()['harlem|girls|2026–27'],undefined);
  assert.equal(a.run('gameTeamSeasons().home.sharedRosterId'),a.db.tables.shared_season_rosters[0].id);
 });
