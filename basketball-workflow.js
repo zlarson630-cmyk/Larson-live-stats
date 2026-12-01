@@ -19,7 +19,7 @@ function wfElapsed(game){return basketballElapsedAt(game,Math.max(1,game.period)
 function wfPlayerName(team,number){
  if(number==='team')return 'Team';
  const p=state.rosters?.[team]?.find(p=>String(p.number)===String(number));
- return '#'+number+(p?.name?' '+p.name:'');
+ return '#'+basketballJerseyLabel(number)+(p?.name?' '+p.name:'');
 }
 function wfButton(label,token){return '<button type="button" onclick="wfToken(\''+token+'\')">'+escapeHtml(label)+'</button>';}
 function wfComputerActions(mode){
@@ -69,13 +69,13 @@ function wfStage(){
 }
 function wfNumbers(team){
  const roster=state.rosters?.[team]||[];
- return roster.map(p=>wfButton('#'+p.number+(p.name?' '+p.name:''),String(p.number))).join('');
+ return roster.map(p=>wfButton('#'+basketballJerseyLabel(p.number)+(p.name?' '+p.name:''),String(p.number))).join('');
 }
 function wfAddJerseyChip(d,role,number){
  (d.jerseyChips||={})[d.trail.length]=role;
  d.trail.push(wfJerseyLabel(role,number));
 }
-function wfJerseyLabel(role,number){return (role==='assist'?'Assist ':'')+'#'+number;}
+function wfJerseyLabel(role,number){return (role==='assist'?'Assist ':'')+'#'+basketballJerseyLabel(number);}
 function wfJerseyTarget(event,role){
  if(!event)return null;
  if(role==='scorer'||role==='assist'||role==='player')return {record:event,field:role};
@@ -129,7 +129,7 @@ function wfMiniPlayChips(play){
   }
   return '<'+tag+action+' class="wf-chip'+style+'">'+escapeHtml(label)+'</'+tag+'>';
  };
- const jersey=number=>number==='team'?'Team rebound':number==null?'Review later':'#'+number;
+ const jersey=number=>number==='team'?'Team rebound':number==null?'Review later':'#'+basketballJerseyLabel(number);
  const jerseyChip=(number,team,role)=>chip(jersey(number),'',/^\d{1,2}$/.test(String(number))?team:undefined,/^\d{1,2}$/.test(String(number))?role:undefined);
  const chips=[chip(SoccerBrand.name(state,play.team),'',play.team)];
  if(play.kind==='score'||play.kind==='miss'){
@@ -833,14 +833,14 @@ render=function(){
 playLabel=function(e){
  const labels={'jump-ball':'Jump ball',rebound:'Rebound',turnover:'Turnover',steal:'Steal',block:'Block'};
  let label=e.openingTip?'Opening tip':e.kind==='foul'&&e.foulType==='technical'?'Technical foul':labels[e.kind]||wfOriginalLabel(e);
- if(e.player&& !['score','miss'].includes(e.kind))label+=' · '+(e.player==='team'?'Team':'#'+e.player);
+ if(e.player&& !['score','miss'].includes(e.kind))label+=' · '+(e.player==='team'?'Team':'#'+basketballJerseyLabel(e.player));
  if(e.kind==='rebound'&&e.player===null)label=(e.reboundType==='defensive'?'Defensive':'Offensive')+' rebound · Review later';
  if(e.rebound){
   const player=e.rebound.player;
-  label+=' · '+e.rebound.type+' rebound '+SoccerBrand.name(state,wfLinkedReboundTeam(e))+' · '+(player===null?'Review later':player==='team'?'Team':'#'+player);
+  label+=' · '+e.rebound.type+' rebound '+SoccerBrand.name(state,wfLinkedReboundTeam(e))+' · '+(player===null?'Review later':player==='team'?'Team':'#'+basketballJerseyLabel(player));
  }
- if(e.block)label+=' · Block #'+e.block.player;
- if(e.steal)label+=' · Steal #'+e.steal.player;
+ if(e.block)label+=' · Block #'+basketballJerseyLabel(e.block.player);
+ if(e.steal)label+=' · Steal #'+basketballJerseyLabel(e.steal.player);
  return label;
 };
 eventHtml=function(e){
@@ -974,7 +974,7 @@ function wfEditOutcome(eid){
  const e=state.events.find(x=>x.id===eid);
  if(!e||e.kind!=='miss')return;
  if(wfPendingDetail(e))return wfReviewDetail(eid);
- wfDraft={action:'shot',eid:e.id,team:e.team,offense:e.team,stage:'rebound',trail:[SoccerBrand.name(state,e.team),'Miss '+e.points,'#'+e.scorer],block:!!e.block};
+ wfDraft={action:'shot',eid:e.id,team:e.team,offense:e.team,stage:'rebound',trail:[SoccerBrand.name(state,e.team),'Miss '+e.points,'#'+basketballJerseyLabel(e.scorer)],block:!!e.block};
  showTab('score');wfRender();
 }
 async function wfRemoveOutcome(eid,key){
@@ -1049,7 +1049,7 @@ function wfRenderLineups(){
  const box=el('wfLineups');
  const order=state.screenSidesSwapped?['home','away']:['away','home'];
  const list=(players,empty)=>players.length?'<ul>'+players.map(player=>
-  '<li><b>#'+escapeHtml(player.number)+'</b>'+(player.name?'<span>'+escapeHtml(player.name)+'</span>':'')+'</li>').join('')+'</ul>':'<p>'+empty+'</p>';
+  '<li><b>#'+escapeHtml(basketballJerseyLabel(player.number))+'</b>'+(player.name?'<span>'+escapeHtml(player.name)+'</span>':'')+'</li>').join('')+'</ul>':'<p>'+empty+'</p>';
  box.innerHTML=order.map(team=>{
   const {active,bench,roster}=wfLineupGroups(state,team);
   const lineupHint=wfIsFull(wfMode(state))?'':' title="Shows the last recorded lineup"';

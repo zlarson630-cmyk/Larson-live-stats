@@ -52,6 +52,76 @@
     return wrap;
   }
 
+  function playerLabel(player) {
+    if (player.number === 'team') return 'Team';
+    if (player.number === 'Unassigned') return 'Unassigned';
+    return '#' + player.number + (player.name ? ' ' + player.name : '');
+  }
+
+  function runSpan(run) {
+    const moment = (p, t) => p ? [phase(p), t].filter(Boolean).join(' ') : '';
+    const start = moment(run.startPeriod, run.startClock), end = moment(run.endPeriod, run.endClock);
+    if (!start || !end || start === end) return start || end;
+    return start + ' to ' + (run.startPeriod === run.endPeriod && run.endClock ? run.endClock : end);
+  }
+
+  let factLines = [];
+  function renderFacts() {
+    el('facts').hidden = !box;
+    el('factTeams').replaceChildren();
+    factLines = [];
+    if (!box) return;
+    const played = board.away_score > 0 || board.home_score > 0;
+    const notes = [];
+    if (!played) notes.push('Game facts will appear after the first score.');
+    else if (!box.trends) notes.push('Runs and leads are unavailable while the scoring log and scoreboard differ.');
+    const playerBook = box.mode !== 'basic' || box.phoneBook;
+    for (const side of sides) {
+      const team = box.teams[side];
+      const card = node('section', '');
+      card.className = 'fact-team';
+      card.style.setProperty('--team-color', el(side + 'Panel').style.getPropertyValue('--team-color'));
+      card.append(node('h3', team.name));
+      const lines = [];
+      if (playerBook) {
+        const scorers = team.players.filter(p => /^\d{1,2}$/.test(p.number) && p.stats.pts > 0)
+          .sort((a, b) => b.stats.pts - a.stats.pts || Number(a.number) - Number(b.number));
+        const cutoff = scorers[2]?.stats.pts || 1;
+        const leaders = scorers.filter(p => p.stats.pts >= cutoff);
+        if (leaders.length) {
+          const list = node('ul', '');
+          const labels = leaders.map(p => playerLabel(p) + ' · ' + p.stats.pts + ' pts');
+          labels.forEach(label => list.append(node('li', label)));
+          card.append(node('h4', 'Top scorers'), list);
+          lines.push('Top scorers: ' + labels.join(', '));
+        }
+        const assigned = scorers.reduce((sum, p) => sum + p.stats.pts, 0);
+        if (assigned !== board[side + '_score']) notes.push(team.name + ' player totals cover only credited points.');
+      }
+      if (box.trends && played) {
+        const { run, largestLead } = box.trends[side];
+        const span = run && runSpan(run);
+        if (run) {
+          const label = run.points + '–0' + (span ? ' (' + span + ')' : '');
+          card.append(node('h4', 'Longest run'), node('p', label));
+          lines.push('Longest run: ' + label);
+        }
+        const lead = largestLead ? largestLead + (largestLead === 1 ? ' point' : ' points') : 'Has not led';
+        card.append(node('h4', 'Largest lead'), node('p', lead));
+        lines.push('Largest lead: ' + lead);
+      }
+      if (lines.length) {
+        el('factTeams').append(card);
+        factLines.push(team.name, ...lines, '');
+      }
+    }
+    if (box.partial && playerBook) notes.push('Player tracking changed during the game.');
+    el('factsNote').textContent = notes.join(' ');
+    el('factsNote').hidden = !notes.length;
+    factLines.push(...notes);
+    el('copyFacts').disabled = !played;
+  }
+
   function renderBox() {
     el('box').hidden = !box;
     el('lineScore').replaceChildren();
@@ -83,9 +153,7 @@
       const rows = [];
       for (const player of team.players) {
         if (playerBook) {
-          const label = player.number === 'team' ? 'Team' : player.number === 'Unassigned' ? 'Unassigned' :
-            '#' + player.number + (player.name ? ' ' + player.name : '');
-          rows.push([label, ...cells(player.stats)]);
+          rows.push([playerLabel(player), ...cells(player.stats)]);
         }
       }
       const totals = {...team.totals, pts: board[side + '_score']};
@@ -109,6 +177,7 @@
     document.title = board ? el('away').textContent + ' at ' + el('home').textContent + ' · Larson Live Stats' : 'Live scoreboard · Larson Live Stats';
     el('period').textContent = !board ? 'Scoreboard' : box?.final ? 'Final' : box ? phase(board.period) : 'Period ' + board.period;
     renderBox();
+    renderFacts();
   }
 
   async function refresh() {
@@ -132,6 +201,15 @@
       el('status').textContent = board ? 'Connection interrupted. Showing the last update.' : 'Could not load this game. Retrying…';
     } finally { busy = false; }
   }
+
+  el('copyFacts').addEventListener('click', async () => {
+    if (!box) return;
+    const score = sides.map(side => box.teams[side].name + ' ' + board[side + '_score']).join(', ');
+    const when = box.final ? 'Final' : [phase(board.period), el('clock').textContent].filter(Boolean).join(' ');
+    const copy = [score + ' · ' + when, '', ...factLines].join('\n').trim();
+    try { await navigator.clipboard.writeText(copy); el('copyStatus').textContent = 'Fast facts copied.'; }
+    catch { el('copyStatus').textContent = 'Select the facts above to copy them.'; }
+  });
 
   el('share').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(location.href); el('status').textContent = 'Link copied.'; }

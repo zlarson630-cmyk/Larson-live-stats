@@ -6,7 +6,7 @@
  <title>Live scoreboard · Larson Live Stats</title>
  <link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg">
  <link rel="stylesheet" href="lls-brand-consistency.css?v=1">
- <link rel="stylesheet" href="assets/css/view.css?v=media-1">
+ <link rel="stylesheet" href="assets/css/view.css?v=media-facts-2">
 </head>
 <body>
  <main>
@@ -18,6 +18,12 @@
     <div class="side" id="homePanel"><span class="location">Home</span><h2 id="home">Home</h2><strong class="score" id="homeScore">—</strong></div>
    </div>
   </section>
+  <section id="facts" class="box" aria-labelledby="factsTitle" hidden>
+   <div class="facts-heading"><h2 id="factsTitle">Fast facts</h2><button type="button" id="copyFacts">Copy fast facts</button></div>
+   <div id="factTeams"></div>
+   <p id="factsNote" class="muted" hidden></p>
+   <span id="copyStatus" class="muted" role="status"></span>
+  </section>
   <section id="box" class="box" aria-labelledby="boxTitle" hidden>
    <h2 id="boxTitle">Box score</h2>
    <div id="lineScore"></div><p id="coverage" class="muted" hidden></p><div id="teamBoxes"></div>
@@ -28,6 +34,6 @@
   </footer>
  </main>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
- <script src="live.js"></script><script src="assets/js/view.js?v=media-1"></script>
+ <script src="live.js"></script><script src="assets/js/view.js?v=media-facts-2"></script>
 </body>
 </html>

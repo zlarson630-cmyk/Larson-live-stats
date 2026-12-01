@@ -16,7 +16,7 @@ function basketballGraphicChoices(game){
   .map(([n,p])=>({t,n,points:p.pts,name:(game.rosters?.[t]||[]).find(player=>String(player.number)===n)?.name})))
   .sort((a,b)=>b.points-a.points);
  const top=leaders[0];
- const leader=top&&{headline:(top.name?'#'+top.n+' '+top.name:'#'+top.n)+' · '+top.points+' PTS',
+ const leader=top&&{headline:'#'+basketballJerseyLabel(top.n)+(top.name?' '+top.name:'')+' · '+top.points+' PTS',
   detail:(leaders[1]?.points===top.points?'Co-leading scorer':'Leading scorer')+' · '+SoccerBrand.name(game,top.t)};
  const book=basketballMakesOnly(game);
  const shooting=(made,attempted)=>book?made+' made':made+'–'+attempted+(attempted?' ('+Math.round(100*made/attempted)+'%)':'');
