@@ -1,6 +1,10 @@
 # Chat Handoff Hub — Larson Live Stats
 
-Updated: 2026-11-07
+Updated November 30, 2026
+
+## Latest game-night log
+
+Basketball scorer releases, media reports and verification. [November 30 basketball game-night log](handoffs/2026-11-30-basketball-game-night.md)
 
 ## Source of truth
 Repository: https://github.com/zlarson630-cmyk/Larson-live-stats
