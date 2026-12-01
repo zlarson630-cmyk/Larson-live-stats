@@ -296,3 +296,26 @@ test('clock ticks update both clocks without rebuilding the scoring controls',()
  assert.equal(a.node('scoreControls').innerHTML,'unchanged controls');
  assert.equal(a.node('events').innerHTML,'unchanged flow');
 });
+
+test('the scorer copies a public media URL for the current game and supports manual copy on phones',async()=>{
+ const a=app();cloud(a);
+ a.ctx.URL=URL;
+ a.ctx.location.href='https://example.org/lls/basketball.html?game=ABC123&private=unused#score';
+ let copied;
+ a.ctx.navigator={clipboard:{writeText:async url=>{copied=url;}}};
+ const shared=[];
+ a.ctx.Live.client.from=table=>{
+  assert.equal(table,'basketball_media_shares');
+  return {upsert:async row=>{shared.push(row.game_id);return {error:null};}};
+ };
+ await a.ctx.copyBasketballMediaLink();
+ assert.equal(copied,'https://example.org/lls/view.html?game=ABC123');
+ assert.match(a.node('basketballMediaStatus').textContent,/copied/);
+ a.run("id='XYZ789'");a.ctx.navigator={};
+ a.node('basketballMediaFallback').select=()=>{};
+ await a.ctx.copyBasketballMediaLink();
+ assert.equal(a.node('basketballMediaFallback').value,'https://example.org/lls/view.html?game=XYZ789');
+ assert.equal(a.node('basketballMediaFallback').hidden,false);
+ a.run('state.demo=true');await a.ctx.copyBasketballMediaLink();
+ assert.deepEqual(shared,['ABC123','XYZ789']);
+});

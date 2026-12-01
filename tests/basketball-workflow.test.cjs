@@ -1000,3 +1000,59 @@ test('Tag Team shot chart retains the full scoring sequence and leaves plotting 
  assert.equal(game.events[0].tagTeamDetail,undefined);
  assert.equal(a.node('shotLocationDialog').open,false);
 });
+
+test('clock arrows adjust one second per press, preserving running ticks, jersey entry and saved plays',async()=>{
+ const a=setup('streamlined',{seconds:60});
+ const field=a.node('wfCommand');
+ let now=1750000000250;
+ a.ctx.Date=class extends Date{static now(){return now;}};
+ await a.press('ArrowDown',{target:field});
+ assert.equal(a.db.row().seconds,59);
+ assert.equal(a.db.row().running,false);
+ await a.press('ArrowUp',{target:field,repeat:true});
+ assert.equal(a.db.row().seconds,59);
+ await a.press('J',{target:field});
+ await a.press('1',{target:field});
+ await a.press('ArrowUp',{target:field});
+ await a.press('1',{target:field});
+ assert.equal(a.db.row().events[0].time,'1:00');
+ await a.ctx.toggleClock();
+ now+=1750;
+ await a.press('ArrowUp',{target:field});
+ assert.equal(a.run('remaining(state)'),60);
+ assert.equal(a.db.row().running,true);
+ now+=250;
+ assert.equal(a.run('remaining(state)'),59);
+ await a.press('ArrowDown',{target:field});
+ assert.equal(a.run('remaining(state)'),58);
+ now+=70000;
+ await a.press('ArrowDown',{target:field});
+ assert.equal(a.run('remaining(state)'),0);
+ await a.press('ArrowUp',{target:field});
+ assert.equal(a.run('remaining(state)'),1);
+ now+=999;
+ assert.equal(a.run('remaining(state)'),1);
+ assert.equal(a.db.row().events.length,1);
+ assert.equal(a.db.row().events[0].time,'1:00');
+ const count=a.db.calls();
+ await a.press('ArrowDown',{target:{closest:selector=>selector.startsWith('input,')?{}:null}});
+ a.run('owner=false');
+ await a.press('ArrowUp',{target:field});
+ assert.equal(a.db.calls(),count);
+});
+
+test('Streamlined scorebooks separate two-point makes, three-point makes and free throws',async()=>{
+ const a=setup('streamlined');
+ await a.command('H J 11 H Y 11 H E 11 F H 11');
+ const scorer=a.node('wfBox').innerHTML,broadcast=a.node('bc-dashboard').innerHTML;
+ for(const html of [scorer,broadcast]){
+  assert.match(html,/<th>2PM<\/th><th>3PM<\/th><th>FTM<\/th>/);
+  assert.doesNotMatch(html,/<th>AST<\/th>|100%|>2-2<|>1-1</);
+ }
+ assert.match(scorer,/<th>#11 Shooter<\/th><td>6<\/td><td>1<\/td><td>0<\/td><td>1<\/td><td>1<\/td><td>1<\/td>/);
+ assert.equal(a.node('wfBoxTitle').textContent,'Streamlined scorebook');
+ const full=setup('full');
+ await full.command('H J 11 G N H J 11 D M');
+ assert.match(full.node('wfBox').innerHTML,/<th>FG<\/th>/);
+ assert.match(full.node('wfBox').innerHTML,/<td>1-2<\/td>/);
+});

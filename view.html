@@ -1,1 +1,33 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live Score · Larson Live Stats</title><link rel="stylesheet" href="assets/css/view.css"><link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script></head><body><main><header><a href="games.html">← All public scores</a><span class="pill">READ-ONLY PUBLIC VIEW</span></header><section class="board"><div class="meta" id="period">Scoreboard</div><div class="teams"><div class="team" id="homePanel"><h2 id="home">Home</h2><div class="score" id="homeScore">—</div></div><div class="team" id="awayPanel"><h2 id="away">Away</h2><div class="score" id="awayScore">—</div></div></div><div class="meta" id="clock">—</div><p id="status" class="status" role="status">Connecting…</p></section><div class="actions"><button id="share">Copy scoreboard link</button><button id="refresh">Refresh</button></div><p class="note">This universal public scoreboard shows only published team scores and clock data. It does not assume a sport, verify the result, or expose private rosters and events. The clock shows the last saved value, not a continuously running clock.</p></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="live.js"></script><script src="assets/js/view.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Live scoreboard · Larson Live Stats</title>
+ <link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg">
+ <link rel="stylesheet" href="lls-brand-consistency.css?v=1">
+ <link rel="stylesheet" href="assets/css/view.css?v=media-1">
+</head>
+<body>
+ <main>
+  <header class="masthead"><span class="brandHome">Live Stats</span><a href="games.html">Public scores</a></header>
+  <section class="scoreboard" aria-label="Game scoreboard">
+   <div class="game-state"><span id="period">Scoreboard</span><span id="clock"></span></div>
+   <div class="matchup">
+    <div class="side" id="awayPanel"><span class="location">Visitor</span><h1 id="away">Visitor</h1><strong class="score" id="awayScore">—</strong></div>
+    <div class="side" id="homePanel"><span class="location">Home</span><h2 id="home">Home</h2><strong class="score" id="homeScore">—</strong></div>
+   </div>
+  </section>
+  <section id="box" class="box" aria-labelledby="boxTitle" hidden>
+   <h2 id="boxTitle">Box score</h2>
+   <div id="lineScore"></div><p id="coverage" class="muted" hidden></p><div id="teamBoxes"></div>
+  </section>
+  <footer>
+   <span id="status" class="muted" role="status">Loading scoreboard…</span>
+   <div class="actions"><button type="button" id="share">Copy link</button><button type="button" id="refresh">Refresh</button></div>
+  </footer>
+ </main>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+ <script src="live.js"></script><script src="assets/js/view.js?v=media-1"></script>
+</body>
+</html>
