@@ -47,7 +47,7 @@
 
   function matches(game) {
     if (sport.value !== 'all' && game.sport !== sport.value) return false;
-    if (scope.value === 'all') return true;
+    if (!account || scope.value === 'all') return true;
     const sides = Object.values(game.teams);
     if (scope.value === 'mine') {
       const myTeams = new Set(teams.map(team => Affiliations.teamKey(team.name)));
@@ -61,7 +61,7 @@
 
   function gameLink(game) {
     const path = game.status === 'upcoming' || game.sport === 'volleyball' ? './?match=' :
-      game.sport === 'soccer' ? 'soccer-broadcast.html?game=' : 'basketball.html?game=';
+      game.sport === 'soccer' ? 'soccer-broadcast.html?game=' : account ? 'basketball.html?game=' : 'view.html?game=';
     return path + encodeURIComponent(game.id);
   }
 
@@ -115,7 +115,7 @@
       article.append(link);
     } else if (game.status !== 'upcoming' && game.sport !== 'volleyball') {
       const link = element('a', 'Open scoreboard');
-      link.href = (game.sport === 'soccer' ? 'soccer-broadcast.html' : 'basketball.html')+'?game='+encodeURIComponent(game.id);
+      link.href = gameLink(game);
       article.append(link);
     }
     const action = adminActions.get(game.id);
@@ -193,7 +193,7 @@
   function render() {
     const visible = detail ? rows : rows.filter(matches);
     const today = day.format(new Date());
-    const signature = JSON.stringify([visible, loaded, loadError, scope.value, sport.value, today, [...adminActions.values()], changingGame]);
+    const signature = JSON.stringify([account, visible, loaded, loadError, scope.value, sport.value, today, [...adminActions.values()], changingGame]);
     if (signature === lastRender) return;
     lastRender = signature;
     if (!detail) renderTicker(visible.filter(game => {
@@ -276,6 +276,9 @@
     const changed = newAccount !== account;
     let choice = scope.value;
     account = newAccount;
+    document.body.classList.toggle('signed-in', Boolean(account));
+    if (!account) host.open = true;
+    else if (changed && location.hash !== '#gameCenter') host.open = false;
     if (changed) {
       adminActions.clear();
       changingGame = '';
@@ -294,11 +297,13 @@
       option.disabled = !labels.length;
     }
     const selected = Array.from(scope.options).find(option => option.value === choice && !option.disabled);
-    scope.value = selected?.value || 'mine';
+    scope.value = account ? (selected?.value || 'mine') : 'all';
     render();
   }
 
   if (detail) {
+    document.getElementById('publicIntro').hidden = true;
+    document.getElementById('basketballPreview').hidden = true;
     filters.hidden = true;
     host.open = true;
     host.querySelector('summary').hidden = true;
@@ -309,9 +314,9 @@
     host.querySelector('.game-back').hidden = false;
   } else {
     if (location.hash === '#gameCenter') host.open = true;
-    document.getElementById('browseScores').addEventListener('click', () => {
-      host.open = true;
-    });
+    for (const link of document.querySelectorAll('a[href="#gameCenter"]')) {
+      link.addEventListener('click', () => { host.open = true; });
+    }
     try { scope.value = localStorage.getItem(storageKey()) || 'mine'; } catch {}
     TeamBrands.subscribe(applyBrands);
     TeamBrands.connect(Live.client);
