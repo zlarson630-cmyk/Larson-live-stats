@@ -58,7 +58,7 @@ window.ProfileData=(()=>{
  }
  function score(g){const s=g.state;if(s.scores)return `${s.scores.away??0} – ${s.scores.home??0}`;const goals=t=>(s.events||[]).filter(e=>e.team===t&&['Goal','Own goal'].includes(e.kind)).length;return `${goals('away')} – ${goals('home')}`}
  async function cloud(client,userId){const rows=[];for(let page=0;;page++){const {data,error}=await client.from('live_games').select('id,state,updated_at').eq('owner_id',userId).order('updated_at',{ascending:false}).order('id').range(page*100,page*100+99);if(error)throw error;rows.push(...(data||[]).filter(r=>r.state).map(r=>game(r.id,r.state,'account',r.updated_at)));if(!data||data.length<100)break}return rows}
- function status(game){return game.state.libraryStatus==='trash'?(game.sport==='volleyball'?'unpublished':'trash'):game.state.finished||game.state.libraryStatus==='completed'?'completed':'active'}
+ function status(game){return game.state.libraryStatus==='trash'?(game.sport==='volleyball'?'unpublished':'trash'):game.state.finished||game.state.libraryStatus==='completed'?'completed':game.state.libraryStatus==='scheduled'?'scheduled':'active'}
  async function setGameTrash(client,userId,gameId,trash,stillCurrent){
   for(let attempt=0;attempt<5;attempt++){
    if(!stillCurrent())throw Error('Account changed.');
@@ -71,7 +71,7 @@ window.ProfileData=(()=>{
    if(isTrashed===trash)return old;
    const next={...old,version:Math.max(Date.now(),Math.floor(Number(old.version)||0)+1)};
    if(trash){
-    next.statusBeforeTrash=old.finished||old.libraryStatus==='completed'?'completed':'active';
+    next.statusBeforeTrash=status({state:old});
     next.libraryStatus='trash';
     if(next.running&&next.startedAt){
      const elapsed=Math.max(0,Math.floor((Date.now()-next.startedAt)/1000));
@@ -81,7 +81,7 @@ window.ProfileData=(()=>{
     next.running=false;
     next.startedAt=null;
    }else{
-    next.libraryStatus=old.statusBeforeTrash==='completed'||old.finalAt||old.finished?'completed':'active';
+    next.libraryStatus=old.statusBeforeTrash==='completed'||old.finalAt||old.finished?'completed':old.statusBeforeTrash==='scheduled'?'scheduled':'active';
     delete next.statusBeforeTrash;
    }
    const query=table.update({state:next}).eq('id',gameId).eq('owner_id',userId);
@@ -103,6 +103,7 @@ window.ProfileData=(()=>{
  let removedTeams=new Set(), removalsReady=false, savedTeams=[];
  if(dashboard){
   const params=new URLSearchParams(window.location?.search),view=params.get('view'),sport=params.get('sport');
+  if(params.get('status')==='scheduled')$('profileGameStatus').value='scheduled';
   if(['games','teams'].includes(view)){
    document.body.dataset.management=view;
    $('profileHeading').textContent=view==='games'?'My Games':'My Teams';
@@ -206,16 +207,26 @@ window.ProfileData=(()=>{
   const gameStatus=ProfileData.status(g);
   return (sport==='all'||sport===g.sport)&&(status==='saved'?gameStatus!=='trash':status===gameStatus)&&
    matches(g.state.home,g.state.away,g.id,g.sport);
- }).sort((a,b)=>(descending?-1:1)*String(a.updated||a.id).localeCompare(String(b.updated||b.id)));
+ }).sort((a,b)=>status==='scheduled'?String(a.state.scheduledAt).localeCompare(String(b.state.scheduledAt)):(descending?-1:1)*String(a.updated||a.id).localeCompare(String(b.updated||b.id)));
  for(const g of games){
   const e=card($('profileGames'),g.state.away+' at '+g.state.home),status=ProfileData.status(g);
   badge(e,g.source);
   e.append(node('p',g.sport[0].toUpperCase()+g.sport.slice(1)),
-   node('p',ProfileData.score(g)+' · '+(status==='unpublished'?'Unpublished':status==='trash'?'In Trash':status==='completed'?'Final':'Active')),
+   node('p',ProfileData.score(g)+' · '+(status==='unpublished'?'Unpublished':status==='trash'?'In Trash':status==='scheduled'?'Scheduled':status==='completed'?'Final':'Active')),
    node('p','Game '+g.id));
+  if(g.state.scheduledAt)e.append(node('p',new Date(g.state.scheduledAt).toLocaleString()+(g.state.venue?' · '+g.state.venue:'')));
   if(g.updated){const date=new Date(g.updated);if(!isNaN(date))e.append(node('p','Updated '+date.toLocaleString()));}
   const actions=node('div',undefined,'gameActions');
-  if(!['trash','unpublished'].includes(status))link(actions,status==='completed'?'Review game':'Open game',ProfileData.href(g));
+  if(status==='scheduled'){
+   const start=node('button','Start scoring');
+   start.type='button';start.onclick=async()=>{
+    const owner=user?.id;if(!owner)return;
+    start.disabled=true;
+    try{await Pregame.start(Live.client,owner,g.id);if(user?.id===owner)location.assign(ProfileData.href(g));}
+    catch(error){$('profileGameActionStatus').textContent=error.message;start.disabled=false;}
+   };
+   actions.append(start);
+  }else if(!['trash','unpublished'].includes(status))link(actions,status==='completed'?'Review game':'Open game',ProfileData.href(g));
   if(g.sport==='basketball'||g.sport==='soccer'){
    const button=node('button',status==='trash'?'Restore':'Move to Trash');
    button.type='button';

@@ -57,6 +57,8 @@ joinGame=async function(code){
  try{
   let privateRow=null;
   if(Live.client){const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(data.session)privateRow=await Live.read(Live.client,'live_games',next);}
+  if(epoch!==sessionEpoch)return;
+  if(privateRow?.state.libraryStatus==='scheduled'){location.assign(Pregame.list);return;}
   const row=await Live.read(Live.client,'live_scoreboards',next);
   if(epoch!==sessionEpoch)return;
   if(!row)throw Error('Game not found in your cloud account.');
