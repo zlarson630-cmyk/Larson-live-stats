@@ -110,6 +110,7 @@ window.ProfileData=(()=>{
  const $=id=>document.getElementById(id),dashboard=document.body.hasAttribute('data-profile-page');
  const chip=document.createElement('a');chip.className='profileChip';chip.href='profile.html';chip.setAttribute('aria-label','My profile and sign-in status');const dot=document.createElement('span'),chipText=document.createElement('span');dot.className='profileDot';dot.setAttribute('aria-hidden','true');chipText.textContent='Checking account…';chip.append(dot,chipText);document.querySelector('header')?.append(chip);
  let user=null,generation=0,cloudGames=[],seasonRosters={},cloudError='';
+ const rosterFilters=['season','program','level','league','state'];
  const changingGames=new Set();
  const changingTeams=new Set(), openTeams=new Set();
  let removedTeams=new Set(), removalsReady=false, savedTeams=[];
@@ -130,7 +131,7 @@ window.ProfileData=(()=>{
  function identity(next,error){
   if(user?.id!==next?.id){
    removedTeams=new Set();savedTeams=[];openTeams.clear();removalsReady=false;
-   if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';for(const field of ['season','level','league','state'])$('teamFilter-'+field).value='';}
+   if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';for(const field of rosterFilters)$('teamFilter-'+field).value='';}
   }
   user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
   if(!dashboard)return;
@@ -150,18 +151,18 @@ window.ProfileData=(()=>{
  const removed=t=>removedTeams.has(t.key)||removedTeams.has(t.school);
  const activeCount=allTeams.filter(t=>!removed(t)).length;
  let teams=allTeams.filter(t=>removed(t)===showRemoved);
- for(const field of ['season','level','league','state']){
+ for(const field of rosterFilters){
   const select=$('teamFilter-'+field),selected=select.value;
   const values=[...new Set([...teams.map(t=>t[field]||'Unspecified'),...(selected?[selected]:[])])].sort();
   const signature=JSON.stringify(values);
   if(select.dataset.options!==signature){
    select.dataset.options=signature;select.textContent='';
    const any=node('option','All');any.value='';select.append(any);
-   for(const value of values){const option=node('option',value==='jv'?'JV':value);option.value=value;select.append(option);}
+   for(const value of values){const option=node('option',field==='program'?value.charAt(0).toUpperCase()+value.slice(1):value==='jv'?'JV':value);option.value=value;select.append(option);}
    select.value=values.includes(selected)?selected:'';
   }
  }
- teams=teams.filter(t=>['season','level','league','state'].every(f=>!$('teamFilter-'+f).value||$('teamFilter-'+f).value===(t[f]||'Unspecified')));
+ teams=teams.filter(t=>rosterFilters.every(f=>!$('teamFilter-'+f).value||$('teamFilter-'+f).value===(t[f]||'Unspecified')));
  const yearList=$('seasonGames');
  yearList.hidden=!$('teamFilter-season').value||showRemoved;
  const gameList=$('seasonGameLinks');gameList.textContent='';
@@ -289,7 +290,7 @@ window.ProfileData=(()=>{
    if(create){
     $('createTeamPanel').open=false;$('newTeamName').value='';$('newTeamBrand').value='';
     $('teamListView').value='active';$('profileSearch').value='';
-    for(const field of ['season','level','league','state'])$('teamFilter-'+field).value='';
+    for(const field of rosterFilters)$('teamFilter-'+field).value='';
    }
    openTeams.add(team.key);$('teamActionStatus').textContent=create?'Team saved.':'Brand assignment saved.';
    await refresh();
@@ -364,7 +365,7 @@ window.ProfileData=(()=>{
    await saveTeam(team,$('newTeamBrand').value,true);
   };
  }
- if(dashboard){for(const field of ['season','level','league','state'])$('teamFilter-'+field).addEventListener('change',render);$('teamListView').addEventListener('change',render);$('profileSearch').addEventListener('input',render);$('profileSport').addEventListener('change',render);$('profileGameStatus').addEventListener('change',render);$('profileGameSort').addEventListener('change',render);$('profileRefresh').onclick=async()=>{await Promise.allSettled([refresh(),window.TeamBrands?.refresh?.(),window.CloudLibrary?.refresh?.()])};$('profileSignIn').onsubmit=async e=>{e.preventDefault();const button=e.submitter||e.target.querySelector('button');button.disabled=true;const password=$('profilePassword').value;$('profilePassword').value='';try{if(!window.Live?.client)throw Error('Account service unavailable. Refresh and retry.');const {error}=await Live.client.auth.signInWithPassword({email:$('profileEmail').value.trim(),password});if(error)throw error;$('profileAuthMessage').textContent='';await refresh()}catch(e){$('profileAuthMessage').textContent='Sign-in failed: '+e.message}finally{button.disabled=false}};
+ if(dashboard){for(const field of rosterFilters)$('teamFilter-'+field).addEventListener('change',render);$('teamListView').addEventListener('change',render);$('profileSearch').addEventListener('input',render);$('profileSport').addEventListener('change',render);$('profileGameStatus').addEventListener('change',render);$('profileGameSort').addEventListener('change',render);$('profileRefresh').onclick=async()=>{await Promise.allSettled([refresh(),window.TeamBrands?.refresh?.(),window.CloudLibrary?.refresh?.()])};$('profileSignIn').onsubmit=async e=>{e.preventDefault();const button=e.submitter||e.target.querySelector('button');button.disabled=true;const password=$('profilePassword').value;$('profilePassword').value='';try{if(!window.Live?.client)throw Error('Account service unavailable. Refresh and retry.');const {error}=await Live.client.auth.signInWithPassword({email:$('profileEmail').value.trim(),password});if(error)throw error;$('profileAuthMessage').textContent='';await refresh()}catch(e){$('profileAuthMessage').textContent='Sign-in failed: '+e.message}finally{button.disabled=false}};
  $('profileSignOut').onclick=async()=>{const button=$('profileSignOut');button.disabled=true;try{const {error}=await Live.client.auth.signOut();if(error)throw error;generation++;cloudGames=[];identity(null);render();await refresh()}catch(e){$('profileStatus').textContent='Sign-out failed: '+e.message}finally{button.disabled=false}};
  window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
  }
