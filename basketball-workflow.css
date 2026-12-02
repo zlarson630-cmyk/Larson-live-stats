@@ -192,8 +192,8 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
 #basketballViewDock .pa-view-link{align-self:center;font-weight:700;padding:8px 10px}
 
 #score[data-controls=phone] #wfPanel,#score[data-controls=phone] #wfLineups,
-#score[data-controls=phone] .wf-tools,#score[data-controls=phone] .wf-guide,
-#score[data-controls=phone] .wf-live-box{display:none}
+#score[data-controls=phone] .wf-tools,#score[data-controls=phone] .wf-guide,.phone-report-intro{display:none}
+#score[data-controls=phone] .phone-report-intro{display:block}
 #score[data-controls=phone] .wf-phone{padding:4px}
 .phone-clock,.phone-recent{display:flex;align-items:center;gap:4px}
 .phone-clock button,.phone-recent button,#phoneRoster button,#phoneEditor button{min-height:44px;margin:0}
@@ -225,9 +225,9 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
  }
  body:not(.phoneGameMenuOpen) #app:not(.hide) #score[data-controls=phone]:not(.hide){
   position:fixed;inset:0;z-index:20;box-sizing:border-box;margin:0;border:none;border-radius:0;
-  height:var(--card-height);padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:#f5f6f8;
+  overflow-y:auto;overscroll-behavior-y:contain;height:var(--card-height);padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:#f5f6f8;
  }
- body:not(.phoneGameMenuOpen) #score[data-controls=phone]>:not(.wf-phone,dialog){display:none!important}
+ body:not(.phoneGameMenuOpen) #score[data-controls=phone]>:not(.wf-phone,.wf-live-box,dialog){display:none!important}
  body:not(.phoneGameMenuOpen) #score[data-controls=phone] .wf-phone{
   display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;gap:3px;padding:0
  }
@@ -269,3 +269,16 @@ body:has(#app:not(.hide) #score[data-controls=phone]:not(.hide)):not(.phoneGameM
  #phonePlayers button{font:700 13px/1.1 system-ui;padding:3px;min-height:42px}
  body:not(.phoneGameMenuOpen):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){position:fixed;inset:0;margin:0}
 }
+
+#score[data-controls=phone] #phoneReport{margin:8px 0 0;padding:8px;background:white;color:#172332}
+.phone-report-actions{display:flex;gap:6px;justify-content:space-between}
+.phone-report-actions button{min-height:40px;margin:0}
+#phoneShareStatus:empty{display:none}
+#phoneShareFallback{width:100%}
+#phoneFive{margin:0 0 10px;padding:0;list-style:none}
+#phoneFive li{padding:4px 0;border-bottom:1px solid #d7dde3;font-size:14px}
+#phoneFive time{font-weight:bold;font-variant-numeric:tabular-nums}
+#phonePeriods{margin-bottom:12px;overflow-x:auto}
+#phonePeriods table{width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+#phonePeriods td,#phonePeriods th{text-align:right;padding:3px}
+#phonePeriods th:first-child{text-align:left}

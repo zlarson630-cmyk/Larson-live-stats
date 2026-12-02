@@ -1120,6 +1120,23 @@ function wfRenderLineups(){
  }).join('');
  box.hidden=order.every(team=>!(state.rosters?.[team]?.length||state.startingLineups?.[team]?.length));
 }
+function wfPhoneReview(stats){
+ const plays=state.events.slice(0,5);
+ el('phoneFive').innerHTML=plays.map(e=>{
+  const scorer=['score','miss'].includes(e.kind)&&e.scorer!=null?' · '+wfPlayerName(e.team,e.scorer):'';
+  const text=SoccerBrand.name(state,e.team)+' · '+playLabel(e)+scorer;
+  return '<li><time>'+escapeHtml(basketballPeriodLabel(state,e.period)+' '+e.time)+'</time> '+escapeHtml(text)+'</li>';
+ }).join('')||'<li>No plays yet.</li>';
+ const count=Math.max(basketballRegulationPeriods(state.clockFormat),state.period||1);
+ const periods=Array.from({length:count},(_,i)=>i+1);
+ const rows=['away','home'].map(team=>{
+  const scores=stats.periods[team],total=state.scores[team];
+  const balanced=Object.values(scores).reduce((sum,n)=>sum+n,0)===total;
+  const cells=periods.map(p=>'<td>'+(p>state.period||!balanced?'—':scores[p]||0)+'</td>').join('');
+  return '<tr><th scope="row">'+escapeHtml(SoccerBrand.name(state,team))+'</th>'+cells+'<td><b>'+total+'</b></td></tr>';
+ });
+ el('phonePeriods').innerHTML='<table><thead><tr><th>Team</th>'+periods.map(p=>'<th>'+basketballPeriodLabel(state,p)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
 function wfRenderBox(){
  const box=el('wfBox');if(!box)return;
  const teamOnly=wfMode(state)==='basic'&&!wfIsPhone();
@@ -1127,6 +1144,7 @@ function wfRenderBox(){
  el('wfBoxTitle').textContent=wfMode(state)==='streamlined'?'Streamlined scorebook':'Live box score';
  if(teamOnly){box.innerHTML='<p>Basic records team totals. Choose Streamlined to track player points and fouls.</p>';return;}
  const mode=wfMode(state),stats=basketballBoxScore(state),full=wfIsFull(mode);
+ if(wfIsPhone())wfPhoneReview(stats);
  const byPoints=el('wfBoxSort').value==='points';
  const book=basketballMakesOnly(state);
  const shootingHeaders=book?['2PM','3PM','FTM']:['FG','3PT','FT'];
