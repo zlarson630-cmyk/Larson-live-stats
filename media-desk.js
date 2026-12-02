@@ -18,9 +18,22 @@
   const a=node('a',game.status==='upcoming'?'View matchup':'View game and stats');
   a.href=page+encodeURIComponent(game.id);return a;
  }
+ function teamLine(name,logo){
+  const line=node('span','');line.className='scoreboard-team';
+  if(typeof logo==='string' && /^(https:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(logo)){
+   const image=document.createElement('img');
+   image.alt='';image.width=24;image.height=24;image.loading='lazy';
+   image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();
+   image.src=logo;line.append(image);
+  }
+  line.append(node('span',name));return line;
+ }
  function card(away,home,score,label,game){
   const c=node('article','');c.className='game-card';
-  c.append(node('h3',away+' at '+home),node('p',score),node('small',label));
+  const teams=node('h3','');
+  teams.setAttribute('aria-label',away+' at '+home);
+  teams.append(teamLine(away,game?.logos?.away),teamLine(home,game?.logos?.home));
+  c.append(teams,node('p',score),node('small',label));
   if(game)c.append(boxLink(game));
   return c;
  }
