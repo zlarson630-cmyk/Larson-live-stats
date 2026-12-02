@@ -35,6 +35,10 @@ Supabase API references: https://supabase.com/docs/reference/javascript/auth-sig
 
 Open `brands.html` to save team/school names, nicknames, short names, logos and whites/primary uniform schemes and an optional alternate. Upload PNG/JPG/WebP logos or use HTTPS image links. Select a saved team and uniform in either sport’s setup. The library is stored in your account. Use **Make discoverable** to let other signed-in users find a brand by school name or nickname and add an independent copy. Official brands appear first. Export/import JSON is available for backups. Games retain brand snapshots.
 
+### Basketball roster editor
+
+Game Lobby and **Teams → Season rosters** use the same player-row editor. Select **Add player**, then Tab across jersey number, name, height, weight and position. Only jersey number and name are needed for a new player. Use **Show year and pronunciation** for the existing extra fields. Game-day edits do not change a saved season roster.
+
 ### Public basketball rosters
 
 In **Basketball → New Game → Teams**, choose a team, program, season and level. Check **Make roster public** and save to publish player rows. Uncheck it and save to remove the public copy. Rosters already copied into games remain part of those games. Previously saved rosters without a level are treated as varsity.
@@ -79,7 +83,7 @@ An assigned program administrator can choose **Move false start to Trash** on a 
 
 Open **Public Address** from a basketball game to see both rosters, pronunciation guides, points, personal fouls, coaches and officials. The read-only sheet opens in a separate tab in the scorer’s signed-in browser. Move that tab onto the PA table’s display.
 
-Enter coaches and officials in game setup or edit them under **Rosters** in an active game. Pronunciation is the optional fifth field on a season or game roster row. Points and fouls follow the scorer’s saved plays, including corrections and undo. Basic team-only scoring shows a dash for individual stats.
+Enter coaches and officials in game setup or edit them under **Rosters** in an active game. Open **Show year and pronunciation** to edit player pronunciations. Points and fouls follow the scorer’s saved plays, including corrections and undo. Basic team-only scoring shows a dash for individual stats.
 
 ## Basketball media links
 

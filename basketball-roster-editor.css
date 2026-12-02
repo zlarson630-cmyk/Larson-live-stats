@@ -1,0 +1,26 @@
+.basketball-roster-editor{min-width:0;margin:8px 0}
+.bre-help{margin:0 0 6px}
+.bre-scroll{overflow-x:auto}
+.basketball-roster-editor table{border-collapse:collapse;width:100%;min-width:350px}
+.basketball-roster-editor.bre-show-details table{min-width:590px}
+.basketball-roster-editor th,.basketball-roster-editor td{text-align:left;padding:4px 3px}
+.basketball-roster-editor th{font-size:.78rem;white-space:nowrap}
+.basketball-roster-editor :is(td,th).bre-extra{display:none}
+.basketball-roster-editor.bre-show-details :is(td,th).bre-extra{display:table-cell}
+.basketball-roster-editor .bre-number{width:4em}
+.basketball-roster-editor :is(.bre-height,.bre-weight,.bre-position,.bre-year){width:4.5em}
+.basketball-roster-editor td input:not([type=checkbox]){box-sizing:border-box;width:100%;max-width:none;min-width:0;margin:0;padding:7px 5px;font-size:16px}
+.basketball-roster-editor td button{margin:0;padding:5px 9px;min-height:36px}
+.bre-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:7px}
+.basketball-roster-editor .bre-actions label{display:flex;align-items:center;gap:5px;font-size:.8rem}
+.basketball-roster-editor .bre-actions input[type=checkbox]{width:auto;margin:0}
+.bre-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:530px){
+ .basketball-roster-editor:not(.bre-show-details) table{min-width:310px}
+ .basketball-roster-editor :is(.bre-number,.bre-height,.bre-weight,.bre-position){width:3.3em}
+ .basketball-roster-editor td button{padding-inline:6px}
+}
+
+#lobby .lobbyTeam{min-width:0}
+#seasonEditor{min-inline-size:0}
+#lobby .basketball-roster-editor .bre-details{width:auto;margin:0}
