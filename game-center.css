@@ -129,7 +129,7 @@ main { padding-block: 18px 44px; }
 .game-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .game-filters[hidden] { display: none; }
 .game-filters label { display: grid; gap: 4px; font-weight: 700; }
-.game-filters select { background: #fff; color: #252b34; border: 1px solid #909aa8; border-radius: 6px; padding: 8px; font: inherit; }
+.game-filters input, .game-filters select { background: #fff; color: #252b34; border: 1px solid #909aa8; border-radius: 6px; padding: 8px; font: inherit; }
 .game-group { border-top: 1px solid var(--line); padding: 12px 0; }
 .game-group h2 { margin: 0 0 8px; font: 700 23px 'Barlow Condensed', Barlow, sans-serif; text-transform: uppercase; }
 .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 10px; }

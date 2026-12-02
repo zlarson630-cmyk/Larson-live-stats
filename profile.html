@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const callbackType=new URLSearchParams(location.hash.slice(1)).get("type")||new URLSearchParams(location.search).get("type");if(["invite","recovery"].includes(callbackType))location.replace("create-account.html"+location.search+location.hash);</script><title>My Profile · Larson Live Stats</title><link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg?v=official-20261107"><link rel="stylesheet" href="athletic-ui.css"><link rel="stylesheet" href="profile.css?v=teams-and-rosters"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" defer></script><script src="profile-password.js?v=1" defer></script><script src="live.js" defer></script><script src="team-brands.js" defer></script><script src="cloud-library.js?v=legacy-game-key" defer></script><script src="profile.js?v=teams-and-rosters" defer></script><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const callbackType=new URLSearchParams(location.hash.slice(1)).get("type")||new URLSearchParams(location.search).get("type");if(["invite","recovery"].includes(callbackType))location.replace("create-account.html"+location.search+location.hash);</script><title>Sign in · Larson Live Stats</title><link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg?v=official-20261107"><link rel="stylesheet" href="athletic-ui.css"><link rel="stylesheet" href="profile.css?v=teams-and-rosters"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" defer></script><script src="profile-password.js?v=1" defer></script><script src="live.js" defer></script><script src="team-brands.js" defer></script><script src="cloud-library.js?v=legacy-game-key" defer></script><script src="profile.js?v=profile-access" defer></script><style>
+body:not([data-auth="signed-in"]) :is([data-account-only],.profileChip,.lls-help-launch),
+body[data-profile-page] [hidden]{display:none!important}
+
 body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),body[data-management="teams"] :is(#brands,#games){display:none}
 #games .gameLibraryFilters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
 #games .gameLibraryFilters label{display:grid;gap:4px}
@@ -8,10 +11,10 @@ body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),
 </style><link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head>
 <body data-profile-page><main>
 <header class="profileHeader"><a class="brandHome" href="./">Live Stats</a></header>
-<nav data-site-nav="main" data-page="profile"></nav>
-<section class="accountHero"><div class="profileAvatar" id="profileAvatar" aria-hidden="true">?</div><div><p class="profileEyebrow">YOUR LIVE STATS</p><h1 id="profileHeading">My profile</h1><p id="profileIdentity" role="status">Checking sign-in…</p></div><button id="profileSignOut" hidden>Sign out</button></section>
-<section id="profileLogin"><h2>Sign in to your account</h2><p>Your account connects your team brands and cloud games across devices.</p><form id="profileSignIn"><label>Email<input id="profileEmail" type="email" autocomplete="username" required></label><label>Password<input id="profilePassword" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Sign in</button></form><button id="profileResetPassword" type="button">Email me a password reset link</button><p id="profilePasswordEmailStatus" role="status"></p><p id="profileAuthMessage" role="status" aria-live="polite"></p></section>
-<section id="profilePasswordSection" hidden>
+<nav data-account-only data-site-nav="main" data-page="profile"></nav>
+<section data-account-only class="accountHero"><div class="profileAvatar" id="profileAvatar" aria-hidden="true">?</div><div><p class="profileEyebrow">YOUR LIVE STATS</p><h1 id="profileHeading">My profile</h1><p id="profileIdentity" role="status">Checking sign-in…</p></div><button id="profileSignOut" hidden>Sign out</button></section>
+<section id="profileLogin"><h1>Sign in to Larson Live Stats</h1><form id="profileSignIn"><label>Email<input id="profileEmail" type="email" autocomplete="username" required></label><label>Password<input id="profilePassword" type="password" autocomplete="current-password" required></label><button type="submit" class="primary">Sign in</button></form><button id="profileResetPassword" type="button">Email me a password reset link</button><p id="profilePasswordEmailStatus" role="status"></p><p id="profileAuthMessage" role="status" aria-live="polite"></p></section>
+<section data-account-only id="profilePasswordSection" hidden>
  <details id="profilePasswordDetails">
   <summary>Set or change your password</summary>
   <p id="profilePasswordIntro">Choose a password to sign in to LLS again.</p>
@@ -23,7 +26,7 @@ body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),
   <p id="profilePasswordStatus" role="status"></p>
  </details>
 </section>
-<section id="legacyImport" hidden><h2>Bring older records into the cloud</h2><p class="profileHint">If you used this app before cloud saving, open this page in the original browser to bring those brands, rosters and games into your account. Existing cloud records stay intact. Imported games get a game code for the scoreboard; rosters and play details stay in your account.</p><p id="legacyImportStatus" role="status"></p><button id="legacyImportButton">Import older records to my account</button></section><p id="profileStatus" role="status" aria-live="polite"></p>
+<div data-account-only><section id="legacyImport" hidden><h2>Bring older records into the cloud</h2><p class="profileHint">If you used this app before cloud saving, open this page in the original browser to bring those brands, rosters and games into your account. Existing cloud records stay intact. Imported games get a game code for the scoreboard; rosters and play details stay in your account.</p><p id="legacyImportStatus" role="status"></p><button id="legacyImportButton">Import older records to my account</button></section><p id="profileStatus" role="status" aria-live="polite"></p>
 <nav class="profileTabs" aria-label="Profile sections">
  <a href="profile.html?view=teams#teams"><span>My Teams<small>Teams and player rosters</small></span><b id="teamsCount">0</b></a>
  <a href="profile.html#brands"><span>My saved brands<small>Logos, colors, and uniforms</small></span><b id="brandsCount">0</b></a>
@@ -37,4 +40,4 @@ body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),
 <label>Sort<select id="profileGameSort"><option value="newest">Recently updated</option><option value="oldest">Oldest updated</option></select></label></div>
 <p class="profileHint">Open a saved game to continue scoring or review its stats. Basketball games can be moved to Trash and restored later.</p>
 <p id="profileGameActionStatus" role="status" aria-live="polite"></p><div id="profileGames" class="profileGrid"></div></section>
-</main></body></html>
+</div></main></body></html>

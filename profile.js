@@ -85,7 +85,10 @@ window.ProfileData=(()=>{
  function link(host,text,href){const a=node('a',text);a.href=href;host.append(a)}
  function empty(host,text){host.append(node('p',text,'profileHint'))}
  function identity(next,error){user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
-  if(!dashboard)return;$('profileIdentity').textContent=error?'Unable to verify sign-in. Reconnect and refresh.':user?'Signed in as '+(user.email||'your scorer account'):'Signed out · Sign in to view your cloud library';$('profileAvatar').textContent=user?.email?.slice(0,2).toUpperCase()||'?';$('profileLogin').hidden=!!user;$('profileSignOut').hidden=!user;
+  if(!dashboard)return;
+  document.body.dataset.auth = user ? 'signed-in' : 'signed-out';
+  document.title=(user ? $('profileHeading').textContent : 'Sign in')+' · Larson Live Stats';
+  $('profileIdentity').textContent=error?'Unable to verify sign-in. Reconnect and refresh.':user?'Signed in as '+(user.email||'your scorer account'):'Signed out · Sign in to view your cloud library';$('profileAvatar').textContent=user?.email?.slice(0,2).toUpperCase()||'?';$('profileLogin').hidden=!!user;$('profileSignOut').hidden=!user;
  }
  function render(){if(!dashboard)return;const all=cloudGames,q=$('profileSearch').value.trim().toLowerCase(),matches=(...parts)=>parts.join(' ').toLowerCase().includes(q);let brands=[];try{brands=window.TeamBrands?.list()||[]}catch(e){$('profileBrandStatus').textContent=e.message}
  const current=window.TeamBrands?.state?.();if(current?.owner&&current.owner!==user?.id)brands=[];if(current)$('profileBrandStatus').textContent=current.message;else $('profileBrandStatus').textContent='Sign in to view your cloud brands.';

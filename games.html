@@ -1,1 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Public Scores · Larson Live Stats</title><link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg?v=official-20261107"><link rel="stylesheet" href="assets/css/games.css"><link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head><body><main><a href="./" style="display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:800"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt="Larson Live Stats" width="32" height="32"> <span>Larson Live Stats</span></a> <nav data-site-nav="main" data-page=""></nav><h1>Public scoreboards</h1><p>Read-only view of existing published Larson Live Stats scoreboards. Open a game to follow its live score.</p><div class="top"><span id="status" role="status" class="sub">Loading published scores…</span><button id="refresh">Refresh</button></div><div class="notice">These are existing public scoreboards, not a verified league schedule. Game status and sport aren't available in the current public schema; older or test games may appear. Fan reports are not enabled.</div><label for="filter" style="display:block;margin-top:18px">Find a team</label><input id="filter" type="search" placeholder="Search home or away team" aria-label="Search teams" style="width:100%;padding:13px;border-radius:10px;background:#14243a;border:1px solid #526a87;color:white;font:inherit"><div id="games"></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="live.js"></script><script src="assets/js/games.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Public Scores · Larson Live Stats</title>
+<link rel="icon" href="assets/brand/larson-z-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="game-center.css?v=score-directory">
+<link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script>
+</head><body><header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a><a data-guest-only class="profile-link" href="profile.html#profileLogin">Log in</a></div></header>
+<main><div data-member-only><nav data-site-nav="main" data-page="scores"></nav></div>
+
+<section id="gameCenter" aria-labelledby="directoryTitle">
+<div class="sectionheading"><h1 id="directoryTitle">Public scores</h1></div>
+<p>Follow live games, see upcoming matchups, and browse finals from the past week.</p>
+<p data-member-only><a href="profile.html?view=games#games">Manage my saved games</a></p>
+<div class="game-filters" id="gameFilters">
+<label>Find a team <input id="directorySearch" type="search" placeholder="Team name"></label>
+<label>Sport <select id="gameSport"><option value="all">All Sports</option><option value="basketball">Basketball</option><option value="soccer">Soccer</option><option value="volleyball">Volleyball</option></select></label>
+</div>
+<p id="gameNotice" role="status">Loading public games…</p>
+<p id="gameAdminStatus" role="status"></p>
+<div id="gameSections"></div>
+<details id="gameAdminTrash" hidden><summary>False starts in Trash</summary><div id="gameAdminTrashList"></div></details>
+<noscript>Enable JavaScript to load public game scores.</noscript>
+</section>
+</main><footer>Larson Live Stats · Designed for the game.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="live.js?v=game-center"></script><script src="affiliations.js"></script>
+<script src="team-brands.js?v=game-center"></script><script src="game-center.js?v=score-directory"></script>
+</body></html>
