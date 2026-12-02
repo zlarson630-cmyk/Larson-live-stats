@@ -56,7 +56,7 @@ test('trash and restore preserve final status, stop a running clock, and retry a
    }};
   return q;
  }};
- const action=trash=>ctx.ProfileData.setBasketballTrash(client,'A','ABC123',trash,()=>true);
+ const action=trash=>ctx.ProfileData.setGameTrash(client,'A','ABC123',trash,()=>true);
  await action(true);
  assert.equal(writes,2);
  assert.equal(state.libraryStatus,'trash');
@@ -69,10 +69,16 @@ test('trash and restore preserve final status, stop a running clock, and retry a
  await action(true);
  await action(false);
  assert.equal(state.libraryStatus,'completed');
+ state={sport:'soccer',seconds:120,clockMode:'up',running:true,startedAt:Date.now()-2000,version:4};
+ await action(true);
+ assert.equal(state.libraryStatus,'trash');
+ assert.ok(state.seconds>=122);
+ await action(false);
+ assert.equal(state.libraryStatus,'active');
 });
 
 test('season and game rosters share their team card and player search finds it',async()=>{
- const state={home:'Jefferson',away:'Guilford',rosters:{home:[{number:'11',name:'Jordan Robinson'}]}};
+ const state={home:'Jefferson',away:'Guilford',teamSeasons:{home:{season:'2026-2027',program:'boys',level:'varsity'}},rosters:{home:[{number:'11',name:'Jordan Robinson'}]}};
  const h=harness({user:{id:'A'},rows:[{id:'ABC123',state}]});
  await h.flush();
  const {rosters,teams}=h.ctx.ProfileData;
@@ -87,7 +93,7 @@ test('season and game rosters share their team card and player search finds it',
  h.node('profileSearch').input();
  const [card]=h.node('profileTeams').children;
  assert.equal(h.node('profileTeams').children.length,1);
- assert.equal(card.children[0].textContent,'Jefferson');
+ assert.match(card.children[0].textContent,/2026–2027.*boys.*basketball.*varsity.*Jefferson/);
  assert.match(card.children[2].children[0].textContent,/Game roster.*ABC123/);
 });
 
@@ -98,12 +104,25 @@ test('remove and restore a team independently of saved games',async()=>{
  ]});
  await h.flush();
  const cards=()=>h.node('profileTeams').children;
- assert.deepEqual(cards().map(c=>c.children[0].textContent),['Central','West']);
+ assert.deepEqual(cards().map(c=>c.children[0].textContent),['Year unspecified · basketball · Central','Year unspecified · basketball · West']);
  await cards()[0].children.at(-1).onclick();
  assert.equal(h.node('teamsCount').textContent,1);
  assert.equal(h.node('gamesCount').textContent,2);
  h.node('teamListView').value='removed';h.node('teamListView').change();
- assert.equal(cards()[0].children[0].textContent,'Central');
+ assert.match(cards()[0].children[0].textContent,/Central$/);
  await cards()[0].children.at(-1).onclick();
  assert.equal(h.node('teamsCount').textContent,2);
+});
+
+test('filters season squads without duplicating their shared game',async()=>{
+ const home={season:'2026–27',program:'girls',level:'jv'};
+ const h=harness({user:{id:'A'},rows:[{id:'MATCH1',state:{home:'Central',away:'West',teamSeasons:{home,away:home},teamBrands:{home:{state:'IL',conference:'NIC-10'}}}}]});
+ await h.flush();
+ for(const [key,value] of [['season','2026–2027'],['level','jv'],['league','NIC-10'],['state','IL']]){
+  const el=h.node('teamFilter-'+key);el.value=value;el.change();
+ }
+ assert.equal(h.node('seasonGameLinks').children.length,1);
+ assert.match(h.node('seasonGameLinks').children[0].textContent,/West at Central/);
+ assert.equal(h.node('profileTeams').children.length,1);
+ assert.match(h.node('profileTeams').children[0].children[0].textContent,/Central/);
 });
