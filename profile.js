@@ -71,6 +71,8 @@ window.ProfileData=(()=>{
  const chip=document.createElement('a');chip.className='profileChip';chip.href='profile.html';chip.setAttribute('aria-label','My profile and sign-in status');const dot=document.createElement('span'),chipText=document.createElement('span');dot.className='profileDot';dot.setAttribute('aria-hidden','true');chipText.textContent='Checking account…';chip.append(dot,chipText);document.querySelector('header')?.append(chip);
  let user=null,generation=0,cloudGames=[],seasonRosters={},cloudError='';
  const changingGames=new Set();
+ const changingTeams=new Set(), openTeams=new Set();
+ let removedTeams=new Set(), removalsReady=false;
  if(dashboard){
   const params=new URLSearchParams(window.location?.search),view=params.get('view'),sport=params.get('sport');
   if(['games','teams'].includes(view)){
@@ -84,7 +86,12 @@ window.ProfileData=(()=>{
  function card(host,title){const e=node('article',undefined,'profileCard');e.append(node('h3',title));host.append(e);return e}
  function link(host,text,href){const a=node('a',text);a.href=href;host.append(a)}
  function empty(host,text){host.append(node('p',text,'profileHint'))}
- function identity(next,error){user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
+ function identity(next,error){
+  if(user?.id!==next?.id){
+   removedTeams=new Set();openTeams.clear();removalsReady=false;
+   if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';}
+  }
+  user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
   if(!dashboard)return;
   document.body.dataset.auth = user ? 'signed-in' : 'signed-out';
   document.title=(user ? $('profileHeading').textContent : 'Sign in')+' · Larson Live Stats';
@@ -92,15 +99,23 @@ window.ProfileData=(()=>{
  }
  function render(){if(!dashboard)return;const all=cloudGames,q=$('profileSearch').value.trim().toLowerCase(),matches=(...parts)=>parts.join(' ').toLowerCase().includes(q);let brands=[];try{brands=window.TeamBrands?.list()||[]}catch(e){$('profileBrandStatus').textContent=e.message}
  const current=window.TeamBrands?.state?.();if(current?.owner&&current.owner!==user?.id)brands=[];if(current)$('profileBrandStatus').textContent=current.message;else $('profileBrandStatus').textContent='Sign in to view your cloud brands.';
- const rosters=ProfileData.rosters(all,user&&window.CloudLibrary?.state().owner===user.id?seasonRosters:{});
- const teams=ProfileData.teams(brands,all,rosters);
- for(const [name,count] of [['teams',teams.length],['brands',brands.length],['games',all.length]])$(name+'Count').textContent=count;
+ const keptGames=all.filter(g=>g.state.libraryStatus!=='trash');
+ const rosters=ProfileData.rosters(keptGames,user&&window.CloudLibrary?.state().owner===user.id?seasonRosters:{});
+ const allTeams=ProfileData.teams(brands,keptGames,rosters);
+ const showRemoved=$('teamListView').value==='removed';
+ const activeCount=allTeams.filter(t=>!removedTeams.has(t.name.toLowerCase())).length;
+ const teams=allTeams.filter(t=>removedTeams.has(t.name.toLowerCase())===showRemoved);
+ for(const [name,count] of [['teams',activeCount],['brands',brands.length],['games',all.length]])$(name+'Count').textContent=count;
  for(const name of ['Teams','Brands','Games'])$('profile'+name).textContent='';
  for(const team of teams){
   const teamMatches=matches(team.name,team.brand?.nickname||'');
   const visibleRosters=teamMatches?team.rosters:team.rosters.filter(r=>matches(r.kind,r.detail,r.text));
   if(!teamMatches&&!visibleRosters.length)continue;
-  const e=card($('profileTeams'),team.name);
+  const key=team.name.toLowerCase(),e=node('details',undefined,'profileCard');
+  e.open=openTeams.has(key);
+  e.ontoggle=()=>{if(e.isConnected){if(e.open)openTeams.add(key);else openTeams.delete(key);}};
+  e.append(node('summary',team.name));
+  $('profileTeams').append(e);
   e.append(node('p',team.gameCount+' saved game'+(team.gameCount===1?'':'s')));
   if(!team.rosters.length)empty(e,'No saved player roster.');
   for(const r of visibleRosters){
@@ -110,6 +125,11 @@ window.ProfileData=(()=>{
    e.append(details);
   }
   if(team.brand)link(e,'View team brand','brands.html?team='+encodeURIComponent(team.brand.id));
+  const button=node('button',showRemoved?'Restore to My Teams':'Remove from My Teams');
+  button.type='button';
+  button.disabled=!removalsReady||changingTeams.has(key);
+  button.onclick=()=>changeTeam(team.name,showRemoved);
+  e.append(button);
  }
  for(const b of brands.filter(b=>matches(b.name,b.nickname,b.shortName))){const e=card($('profileBrands'),b.name);badge(e,'account');const safeLogo=window.TeamBrands?.logo(b.logo);if(safeLogo){const img=node('img');img.className='profileLogo';img.src=safeLogo;img.alt=b.name+' logo';e.append(img)}e.append(node('p',[b.nickname,b.shortName].filter(Boolean).join(' · ')));for(const [name,kit] of Object.entries(b.kits||{})){if(!kit)continue;const row=node('div',undefined,'profileSwatches');for(const color of Object.values(kit)){if(!/^#[0-9a-f]{6}$/i.test(color))continue;const swatch=node('span');swatch.style.background=color;swatch.title=name+' '+color;row.append(swatch)}e.append(node('p',name),row)}link(e,'Edit brand','brands.html?team='+encodeURIComponent(b.id))}
  const sport=$('profileSport').value,status=$('profileGameStatus').value||'saved';
@@ -137,7 +157,34 @@ window.ProfileData=(()=>{
   }
   e.append(actions);
  }
- for(const name of ['Teams','Brands','Games']){const host=$('profile'+name);if(!host.children.length)empty(host,q?'No matching '+name.toLowerCase()+'.':name==='Games'?(!user?'Sign in to see your saved games.':all.length?'No games match these filters.':'No saved games here yet. Create a game in Basketball or Soccer.'):name==='Teams'?'No teams here yet. Save a season roster or score a game.':'No team brands here yet.')}
+ for(const name of ['Teams','Brands','Games']){const host=$('profile'+name);if(!host.children.length)empty(host,q?'No matching '+name.toLowerCase()+'.':name==='Games'?(!user?'Sign in to see your saved games.':all.length?'No games match these filters.':'No saved games here yet. Create a game in Basketball or Soccer.'):name==='Teams'?(showRemoved?'No removed teams.':'No teams to show.'):'No team brands here yet.')}
+ }
+ async function changeTeam(name,restore){
+  const owner=user?.id,key=name.toLowerCase();
+  if(!owner||!removalsReady||changingTeams.has(key))return;
+  changingTeams.add(key);render();
+  try{
+   const table=Live.client.from('removed_profile_teams');
+   const {error}=restore
+    ?await table.delete().eq('owner_id',owner).eq('team_key',key)
+    :await table.upsert({owner_id:owner,team_key:key},{ignoreDuplicates:true});
+   if(error)throw error;
+   if(user?.id!==owner)return;
+   if(restore)removedTeams.delete(key);else removedTeams.add(key);
+   openTeams.delete(key);
+   $('teamActionStatus').textContent=restore?name+' restored.':name+' removed. Find it under Removed teams to restore it.';
+   await refresh();
+  }catch(e){if(user?.id===owner)$('teamActionStatus').textContent=e.message;}
+  finally{changingTeams.delete(key);render();}
+ }
+ async function readRemoved(owner){
+  const keys=new Set();
+  for(let offset=0;;offset+=500){
+   const {data,error}=await Live.client.from('removed_profile_teams').select('team_key').eq('owner_id',owner).order('team_key').range(offset,offset+499);
+   if(error)throw error;
+   for(const row of data)keys.add(row.team_key);
+   if(data.length<500)return keys;
+  }
  }
  async function changeGameTrash(game,trash,button){
   const owner=user?.id,message=$('profileGameActionStatus');
@@ -154,13 +201,14 @@ window.ProfileData=(()=>{
   finally{changingGames.delete(game.id);render();}
  }
  async function refresh(){const token=++generation;cloudGames=[];cloudError='';if(dashboard){seasonRosters=window.CloudLibrary?.rosters()||{};$('profileStatus').textContent='Checking account and loading saved items…';render()}
-  try{if(!window.Live?.client)throw Error('Account service unavailable');const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(token!==generation)return;identity(data?.session?.user||null);if(dashboard&&user){const accountId=user.id;const loaded=await ProfileData.cloud(Live.client,accountId);if(token!==generation)return;cloudGames=loaded;await window.CloudLibrary?.ready?.();if(token!==generation)return;seasonRosters=window.CloudLibrary?.rosters()||{}}}
+  try{if(!window.Live?.client)throw Error('Account service unavailable');const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(token!==generation)return;identity(data?.session?.user||null);if(dashboard&&user){const accountId=user.id;const [loaded,removed]=await Promise.all([ProfileData.cloud(Live.client,accountId),readRemoved(accountId)]);
+  if(token!==generation)return;cloudGames=loaded;removedTeams=removed;removalsReady=true;await window.CloudLibrary?.ready?.();if(token!==generation)return;seasonRosters=window.CloudLibrary?.rosters()||{}}}
   catch(e){if(token!==generation)return;cloudGames=[];cloudError=e.message;if(!user)identity(null,true)}
   if(token!==generation)return;if(dashboard){render();$('profileStatus').textContent=cloudError?'Account games could not be loaded: '+cloudError+' · Use Refresh to retry.':(user&&window.CloudLibrary?.state().phase==='offline'?window.CloudLibrary.state().message:'Your library is saved in the cloud and available on every device where you sign in.')}
  }
  window.CloudLibrary?.connect?.(window.Live?.client);window.CloudLibrary?.subscribe?.(()=>{seasonRosters=window.CloudLibrary.rosters();render()});window.TeamBrands?.connect?.(window.Live?.client);window.TeamBrands?.subscribe?.(()=>render());
  window.Live?.client?.auth.onAuthStateChange((event,session)=>{generation++;cloudGames=[];identity(session?.user||null);render();setTimeout(refresh,0)});
- if(dashboard){$('profileSearch').addEventListener('input',render);$('profileSport').addEventListener('change',render);$('profileGameStatus').addEventListener('change',render);$('profileGameSort').addEventListener('change',render);$('profileRefresh').onclick=async()=>{await Promise.allSettled([refresh(),window.TeamBrands?.refresh?.(),window.CloudLibrary?.refresh?.()])};$('profileSignIn').onsubmit=async e=>{e.preventDefault();const button=e.submitter||e.target.querySelector('button');button.disabled=true;const password=$('profilePassword').value;$('profilePassword').value='';try{if(!window.Live?.client)throw Error('Account service unavailable. Refresh and retry.');const {error}=await Live.client.auth.signInWithPassword({email:$('profileEmail').value.trim(),password});if(error)throw error;$('profileAuthMessage').textContent='';await refresh()}catch(e){$('profileAuthMessage').textContent='Sign-in failed: '+e.message}finally{button.disabled=false}};
+ if(dashboard){$('teamListView').addEventListener('change',render);$('profileSearch').addEventListener('input',render);$('profileSport').addEventListener('change',render);$('profileGameStatus').addEventListener('change',render);$('profileGameSort').addEventListener('change',render);$('profileRefresh').onclick=async()=>{await Promise.allSettled([refresh(),window.TeamBrands?.refresh?.(),window.CloudLibrary?.refresh?.()])};$('profileSignIn').onsubmit=async e=>{e.preventDefault();const button=e.submitter||e.target.querySelector('button');button.disabled=true;const password=$('profilePassword').value;$('profilePassword').value='';try{if(!window.Live?.client)throw Error('Account service unavailable. Refresh and retry.');const {error}=await Live.client.auth.signInWithPassword({email:$('profileEmail').value.trim(),password});if(error)throw error;$('profileAuthMessage').textContent='';await refresh()}catch(e){$('profileAuthMessage').textContent='Sign-in failed: '+e.message}finally{button.disabled=false}};
  $('profileSignOut').onclick=async()=>{const button=$('profileSignOut');button.disabled=true;try{const {error}=await Live.client.auth.signOut();if(error)throw error;generation++;cloudGames=[];identity(null);render();await refresh()}catch(e){$('profileStatus').textContent='Sign-out failed: '+e.message}finally{button.disabled=false}};
  window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
  }

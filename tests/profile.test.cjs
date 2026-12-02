@@ -3,13 +3,16 @@ const script=fs.readFileSync('profile.js','utf8');
 function harness({user=null,rows=[],storageEntries=[],deferred=null}={}){
  const nodes=new Map(),storage=new Map(storageEntries),listeners={};
  const node=id=>{if(!nodes.has(id)){const e={value:'',hidden:false,dataset:{},style:{},children:[],text:'',set textContent(v){this.text=v;this.children=[]},get textContent(){return this.text},append(...v){this.children.push(...v)},setAttribute(){},addEventListener(k,v){this[k]=v}};nodes.set(id,e)}return nodes.get(id)};
- let current=user;const queryCalls=[];
- const client={auth:{getSession:async()=>({data:{session:current?{user:current}:null}}),onAuthStateChange(fn){listeners.auth=fn},signOut:async()=>{current=null;listeners.auth('SIGNED_OUT',null);return {}}},from(table){const q={select(){return q},eq(k,v){queryCalls.push([table,k,v]);return q},order(){return q},async range(start,end){return deferred?await deferred:{data:rows.slice(start,end+1)}}};return q}};
+ let current=user;const queryCalls=[],removed=new Set();
+ const client={auth:{getSession:async()=>({data:{session:current?{user:current}:null}}),onAuthStateChange(fn){listeners.auth=fn},signOut:async()=>{current=null;listeners.auth('SIGNED_OUT',null);return {}}},from(table){let deleting=false;const q={select(){return q},
+ upsert(row){removed.add(row.team_key);return {error:null}},
+ delete(){deleting=true;return q},
+ eq(k,v){queryCalls.push([table,k,v]);if(deleting&&k==='team_key')removed.delete(v);return q},order(){return q},async range(start,end){if(table==='removed_profile_teams')return {data:[...removed].map(team_key=>({team_key}))};return deferred?await deferred:{data:rows.slice(start,end+1)}}};return q}};
  const ctx=vm.createContext({window:{},document:{body:{dataset:{},hasAttribute:()=>true},createElement:()=>node(Symbol()),getElementById:node,querySelector:()=>node('header')},localStorage:{get length(){return storage.size},key:i=>[...storage.keys()][i],getItem:k=>storage.get(k)||null},setTimeout,URLSearchParams,encodeURIComponent,console});ctx.window=ctx;ctx.addEventListener=()=>{};ctx.Live={client};node('profileSport').value='all';vm.runInContext(script,ctx);
  return {ctx,node,storage,queryCalls,async flush(){await new Promise(r=>setTimeout(r,15))},signOut:()=>node('profileSignOut').onclick()};
 }
 test('signed-out profile does not list old browser-only games as account history',async()=>{const h=harness({storageEntries:[['lls-game-OLD123',JSON.stringify({home:'Old',away:'Game'})]]});await h.flush();assert.equal(h.node('gamesCount').textContent,0);assert.match(h.node('profileIdentity').textContent,/Signed out/);});
-test('account games use owner-filtered paginated reads, correct sport links and account status',async()=>{const h=harness({user:{id:'A',email:'z@example.com'},rows:[{id:'ABC123',state:{sport:'soccer',home:'Home',away:'Away',scores:{home:1,away:0}},updated_at:'2026-11-06T12:00:00Z'}]});await h.flush();assert.deepEqual(h.queryCalls,[['live_games','owner_id','A']]);assert.equal(h.node('gamesCount').textContent,1);assert.match(h.node('profileIdentity').textContent,/Signed in as z@example.com/);assert.equal(h.ctx.ProfileData.href({id:'ABC123',sport:'soccer',source:'account'}),'soccer.html?game=ABC123');assert.equal(h.node('profileLogin').hidden,true);assert.equal(h.ctx.document.body.dataset.auth,'signed-in');});
+test('account games use owner-filtered paginated reads, correct sport links and account status',async()=>{const h=harness({user:{id:'A',email:'z@example.com'},rows:[{id:'ABC123',state:{sport:'soccer',home:'Home',away:'Away',scores:{home:1,away:0}},updated_at:'2026-11-06T12:00:00Z'}]});await h.flush();assert.deepEqual(h.queryCalls,[['live_games','owner_id','A'],['removed_profile_teams','owner_id','A']]);assert.equal(h.node('gamesCount').textContent,1);assert.match(h.node('profileIdentity').textContent,/Signed in as z@example.com/);assert.equal(h.ctx.ProfileData.href({id:'ABC123',sport:'soccer',source:'account'}),'soccer.html?game=ABC123');assert.equal(h.node('profileLogin').hidden,true);assert.equal(h.ctx.document.body.dataset.auth,'signed-in');});
 test('signing out hides private games and an in-flight read cannot restore them',async()=>{let release;const pending=new Promise(r=>release=r);const h=harness({user:{id:'A',email:'a@example.com'},deferred:pending});await h.flush();await h.signOut();assert.equal(h.ctx.document.body.dataset.auth,'signed-out');release({data:[{id:'SECRET',state:{home:'Private',away:'Hidden'}}]});await h.flush();assert.equal(h.node('gamesCount').textContent,0);assert.match(h.node('profileIdentity').textContent,/Signed out/);});
 test('search filters cloud game history',async()=>{const h=harness({user:{id:'A'},rows:[{id:'ABC123',state:{home:'Safe',away:'Team'}}]});await h.flush();assert.equal(h.node('gamesCount').textContent,1);h.node('profileSearch').value='missing';h.node('profileSearch').input();assert.equal(h.node('profileGames').children[0].textContent,'No matching games.');});
 
@@ -86,4 +89,21 @@ test('season and game rosters share their team card and player search finds it',
  assert.equal(h.node('profileTeams').children.length,1);
  assert.equal(card.children[0].textContent,'Jefferson');
  assert.match(card.children[2].children[0].textContent,/Game roster.*ABC123/);
+});
+
+test('remove and restore a team independently of saved games',async()=>{
+ const h=harness({user:{id:'A'},rows:[
+  {id:'GAME01',state:{home:'Central',away:'West'}},
+  {id:'GAME02',state:{home:'Old',away:'Fake',libraryStatus:'trash'}}
+ ]});
+ await h.flush();
+ const cards=()=>h.node('profileTeams').children;
+ assert.deepEqual(cards().map(c=>c.children[0].textContent),['Central','West']);
+ await cards()[0].children.at(-1).onclick();
+ assert.equal(h.node('teamsCount').textContent,1);
+ assert.equal(h.node('gamesCount').textContent,2);
+ h.node('teamListView').value='removed';h.node('teamListView').change();
+ assert.equal(cards()[0].children[0].textContent,'Central');
+ await cards()[0].children.at(-1).onclick();
+ assert.equal(h.node('teamsCount').textContent,2);
 });
