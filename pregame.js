@@ -3,7 +3,8 @@ window.Pregame = (() => {
  const query=new URLSearchParams(location.search);
  const source=query.get('draft')||'';
  const validSource=/^[A-Za-z0-9-]{1,90}$/.test(source)?source:'';
- const requestKey=validSource||crypto.randomUUID();
+ const existingKey=query.get('scheduleRequest');
+ let requestKey=validSource||(/^[a-f0-9-]{36}$/i.test(existingKey)?existingKey:'');
  const list='profile.html?view=games&status=scheduled#games';
 
  function prepareForm(){
@@ -25,6 +26,11 @@ window.Pregame = (() => {
  async function save(client,owner,id,state){
   if(!state.scheduledAt)throw Error('Choose a scheduled date and time.');
   if(!state.home.trim()||!state.away.trim())throw Error('Enter both team names.');
+  if(!requestKey){
+   requestKey=crypto.randomUUID();
+   query.set('scheduleRequest',requestKey);
+   history.replaceState({},'',location.pathname+'?'+query.toString());
+  }
   const key=(state.sport||'basketball')+'-'+requestKey;
   state.scheduleKey=key;
   state.libraryStatus='scheduled';
@@ -37,6 +43,10 @@ window.Pregame = (() => {
    if(error.code!=='23505')throw error;
    const {data,error:lookup}=await client.from('live_games').select('id').eq('owner_id',owner).eq('state->>scheduleKey',key).maybeSingle();
    if(lookup||!data)throw lookup||error;
+  }
+  if(!validSource){
+   query.delete('scheduleRequest');
+   history.replaceState({},'',location.pathname+(query.size?'?'+query.toString():''));
   }
   location.assign(list);
  }

@@ -1,6 +1,14 @@
 let cloudMode=false,owner=false,ownerId=null,stopWatch=null,sessionEpoch=0,writeQueue=Promise.resolve(),pendingWrites=0;
 const localHome=goHome,baseRender=render;
-let retryBasketballSave=null;
+let retryBasketballSave=null,basketballProjection=null,basketballConflict=false;
+window.addEventListener('beforeunload',event=>{
+ if(!pendingWrites&&!basketballConflict)return;
+ event.preventDefault();event.returnValue='';
+});
+function reviewBasketballChanges(){
+ if(!owner||!basketballConflict||pendingWrites)return;
+ if(PendingSaves.review(PendingSaves.list(ownerId,id)))location.reload();
+}
 function setBasketballSaveStatus(message){
  const node=el('basketballSaveStatus');
  node.textContent=message;
@@ -42,7 +50,7 @@ function updateAccess(){
   if(!canWrite()||gameLocked(state))closePicker();
 }
 render=function(){baseRender();updateAccess();if(cloudMode)el('overlay').href='overlay.html?game='+id;else el('overlay').href='overlay.html?game='+id+'&local=1';};
-function stopCloud(){setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
+function stopCloud(){el('basketballReviewChanges').hidden=true;basketballConflict=false;basketballProjection=null;setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
 async function signIn(){
  try{if(!Live.client)throw Error('Cloud library unavailable');const {error}=await Live.client.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('password').value='';if(error)throw error;syncStatus('Signed in');if(id&&cloudMode)await joinGame(id);}
  catch(e){syncStatus(e.message);}
@@ -66,6 +74,9 @@ joinGame=async function(code){
   id=next;owner=!!privateRow;ownerId=privateRow?.owner_id||null;state=privateRow?.state||Live.publicState(row);
   history.replaceState({},'',location.pathname+'?game='+id);
   el('lobby').classList.add('hide');el('app').classList.remove('hide');render();
+  if(owner){
+   for(const record of PendingSaves.list(ownerId,id))write(null,record.field,record);
+  }
   clockTimer=setInterval(tickBasketballClock,250);
   stopWatch=Live.watch(id,async publicRow=>{
    if(epoch!==sessionEpoch||!publicRow||pendingWrites)return;
@@ -87,18 +98,32 @@ joinGame=async function(code){
 };
 goHome=function(event){if(pendingWrites){event?.preventDefault();alert('Wait for the current save to finish.');return false;}stopCloud();return localHome(event);};
 reload=function(){};
-write=function(fn,gameTextField){
+write=function(fn,gameTextField,recovered){
  if(!cloudMode){syncStatus('Open a cloud game before scoring.');return Promise.resolve(false);}
  if(!owner){syncStatus('Read only · sign in as the game owner to score');return Promise.resolve(false);}
- if(retryBasketballSave||el('basketballSaveRecovery').open)return Promise.resolve(false);
- if(basketballWriteLocked(state,gameTextField)){syncStatus('Game is final or trashed · move it to Active to edit');return Promise.resolve(false);}
- const game=id,epoch=sessionEpoch,operation=crypto.randomUUID();
+ if(basketballConflict||retryBasketballSave||el('basketballSaveRecovery').open)return Promise.resolve(false);
+ if(!recovered&&basketballWriteLocked(state,gameTextField)){syncStatus('Game is final or trashed · move it to Active to edit');return Promise.resolve(false);}
+ const game=id,epoch=sessionEpoch,operation=recovered?.operation||crypto.randomUUID();
+ let record=recovered;
+ function prepare(base){
+  const draft=structuredClone(base);
+  fn(draft);
+  return PendingSaves.prepare(ownerId,game,base,draft,operation,gameTextField,record?.version);
+ }
+ try{
+  if(!record){
+   const base=basketballProjection||state;
+   record=prepare(base);
+   basketballProjection=PendingSaves.apply(record,base);
+  }
+ }catch(error){syncStatus('Not saved: '+error.message);return Promise.resolve(false);}
+
  pendingWrites++;
  setBasketballSaveStatus('Saving…');
  const task=writeQueue.then(async()=>{
-  let uncertain=false,submitted=null;
+  let uncertain=false;
   let conflicts=0;
-  while(epoch===sessionEpoch&&owner){
+  while(epoch===sessionEpoch&&owner&&!basketballConflict){
    try{
     let row;
     try{row=await readBasketballSaveState(game);}
@@ -113,7 +138,7 @@ write=function(fn,gameTextField){
     const current=row.state;
     const receipts=current.saveReceipts||[];
     if(receipts.includes(operation)){
-     state=current;
+     PendingSaves.clear(record);state=current;
      render();
      setBasketballSaveStatus(pendingWrites>1?'Saving…':'Saved');
      return true;
@@ -123,22 +148,17 @@ write=function(fn,gameTextField){
      throw Error('Game is final or trashed · move it to Active to edit');
     }
     const previousVersion=current.version;
-    if(uncertain&&submitted.version!==previousVersion){
-     state=current;render();
-     uncertain=false;
-     throw Error('The game changed during the disconnect. Check Game Flow before re-entering the action.');
+    if(!PendingSaves.matches(record,current)){
+     if(uncertain||recovered){
+      basketballConflict=true;state=current;render();
+      el('basketballReviewChanges').hidden=false;
+      syncStatus('The game changed. Review pending changes before scoring.');
+      setBasketballSaveStatus('Pending changes need review');
+      return false;
+     }
+     record=prepare(current);
     }
-    let next;
-    if(uncertain){
-     next=submitted.state;
-    }else{
-     next=structuredClone(current);
-     fn(next);
-     next.version=Math.max(Date.now(),Math.floor(Number(previousVersion)||0)+1);
-     // Store the receipt in the same guarded update as the action.
-     next.saveReceipts=[...receipts,operation];
-     submitted={version:previousVersion,state:next};
-    }
+    const next=PendingSaves.apply(record,current);
     const update=Live.client.from('live_games').update({state:next}).eq('id',game);
     const guarded=previousVersion==null
       ?update.is('state->>version',null)
@@ -157,7 +177,7 @@ write=function(fn,gameTextField){
      continue;
     }
     if(result.data?.length){
-     state=result.data[0].state;
+     PendingSaves.clear(record);state=result.data[0].state;
      render();
      setBasketballSaveStatus(pendingWrites>1?'Saving…':'Saved');
      return true;
@@ -170,14 +190,17 @@ write=function(fn,gameTextField){
      if(epoch===sessionEpoch&&owner)setBasketballSaveStatus('Checking save…');
      continue;
     }
+    if(recovered){
+     basketballConflict=true;el('basketballReviewChanges').hidden=false;
+    }else PendingSaves.clear(record);
     setBasketballSaveStatus(pendingWrites>1?'Saving…':'Not saved');
     syncStatus('Not saved: '+error.message);
     return false;
    }
   }
-  setBasketballSaveStatus('');
+  if(!basketballConflict)setBasketballSaveStatus('');
   return false;
- }).finally(()=>pendingWrites--);
+ }).finally(()=>{if(--pendingWrites===0)basketballProjection=null;});
  writeQueue=task.catch(()=>{});
  return task;
 };

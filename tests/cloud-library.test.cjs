@@ -32,7 +32,7 @@ test('basketball saves separate season rosters and applies game-day edits only t
  assert.equal(state.teamSeasons.home.seasonId,'jefferson|girls|2026–27');
  assert.equal(a.ctx.CloudLibrary.rosters()['jefferson|girls|2026–27'],'24, Player Two');
  assert.equal(a.ctx.CloudLibrary.rosters()['jefferson|boys|2026–27'],'11, Player One');
- assert.deepEqual(a.writes,[]);
+ assert.equal(a.storage.size,0);
 });
 test('basketball snapshots five starters and updates the on-court lineup after substitutions',async()=>{
  const a=fixtureApp();a.file('soccer-brand.js');a.file('basketball-jersey.js');a.file('basketball-box-score.js');a.html('basketball.html');a.file('cloud.js');await a.ready();
@@ -64,7 +64,13 @@ test('basketball can import and review a PDF before loading a season',async()=>{
  assert.match(a.run('BasketballRosterEditor.serialize(rosterEditors.season.players())'),/11, Jordan Robinson/);
  assert.equal(a.db.tables.account_roster_libraries.length,0);
 });
-test('soccer creates a cloud match, confirms edits, and rolls back an unsuccessful save without writing to the browser',async()=>{const a=fixtureApp({sport:'soccer'});a.file('soccer-brand.js');a.file('soccer-clock.js');a.html('soccer.html');await a.ready();a.node('home').value='Jefferson';a.node('away').value='Visitor';a.node('soccerSeason').value='2026–27';a.node('soccerProgram').value='boys';a.node('hr').value='9, Soccer Player';assert.equal(await a.run('createCloudMatch()'),true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.equal(a.db.tables.live_games[0].state.scores.home,1);assert.equal(a.ctx.CloudLibrary.rosters()['soccer|jefferson|boys|2026–27'],'9, Soccer Player');a.db.setOffline(true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.match(a.node('status').textContent,/NOT SAVED/);assert.equal(a.run('s.events.length'),1);assert.deepEqual(a.writes,[])});
+test('soccer creates a cloud match, confirms edits, and recovers two offline goals after a reload',async()=>{const a=fixtureApp({sport:'soccer'});a.file('soccer-brand.js');a.file('soccer-clock.js');a.html('soccer.html');await a.ready();a.node('home').value='Jefferson';a.node('away').value='Visitor';a.node('soccerSeason').value='2026–27';a.node('soccerProgram').value='boys';a.node('hr').value='9, Soccer Player';assert.equal(await a.run('createCloudMatch()'),true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.equal(a.db.tables.live_games[0].state.scores.home,1);assert.equal(a.ctx.CloudLibrary.rosters()['soccer|jefferson|boys|2026–27'],'9, Soccer Player');a.db.setOffline(true);await a.run("choose('Goal','home');saveEvent();cloudQueue");assert.match(a.node('status').textContent,/NOT SAVED/);assert.equal(a.run('s.events.length'),2);
+ await a.run("choose('Goal','away');saveEvent();cloudQueue");assert.equal(a.storage.size,2);
+ a.db.setOffline(false);
+ const reopened=fixtureApp({sport:'soccer',db:a.db,storageEntries:[...a.storage]});
+ reopened.file('soccer-brand.js');reopened.file('soccer-clock.js');reopened.html('soccer.html');await reopened.ready();
+ reopened.node('cloudCode').value=a.db.tables.live_games[0].id;await reopened.run('joinCloudMatch()');
+ assert.equal(reopened.storage.size,0);assert.deepEqual(a.db.tables.live_games[0].state.scores,{home:2,away:1})});
 test('Team Brands renders the complete account shelf and exposes shared brands without opening the editor',async()=>{const db=database(),a=fixtureApp({db}),b=fixtureApp({db,user:{id:'B',email:'b@example.com'}});await Promise.all([a.ready(),b.ready()]);await Promise.all([a.ctx.TeamBrands.save(brand),a.ctx.TeamBrands.save({...brand,id:'another',name:'Another School'})]);await b.ctx.TeamBrands.save({...brand,id:'visitor',name:'Visitor School'});await b.ctx.SharedBrands.publish({id:'visitor'});a.file('soccer-brand.js');a.file('brands-editor.js');await a.settle();assert.equal(a.node('brandCount').textContent,2);assert.equal(a.node('brandLibrary').children.length,2);assert.equal(a.node('sharedLibrary').children.length,1);assert.equal(a.node('sharedLibrary').children[0].children.find(e=>e.textContent==='Add to my library').disabled,false);a.node('brandSearch').value='Another';a.node('brandSearch').input();assert.equal(a.node('brandLibrary').children.length,1);assert.deepEqual(a.writes,[])});
 
 test('shared brand discovery matches the nickname and sorts official listings first',async()=>{
@@ -113,4 +119,26 @@ test('basketball suggests an official roster and copies it only into the game dr
  assert.match(a.run('BasketballRosterEditor.serialize(rosterEditors.home.players())'),/05, Player One/);
  assert.equal(a.ctx.CloudLibrary.rosters()['harlem|girls|2026–27'],undefined);
  assert.equal(a.run('gameTeamSeasons().home.sharedRosterId'),a.db.tables.shared_season_rosters[0].id);
+});
+
+test('soccer confirms a lost response and preserves pending plays when another scorer edits the match',async()=>{
+ const a=fixtureApp({sport:'soccer'});a.file('soccer-brand.js');a.file('soccer-clock.js');a.html('soccer.html');
+ await a.ready();a.node('home').value='Jefferson';a.node('away').value='Auburn';a.node('setupHalfMinutes').value='40';
+ assert.equal(await a.run('createCloudMatch()'),true);
+ const query=a.ctx.fixtureQuery;
+ let loseResponse=true;
+ a.ctx.fixtureQuery=async request=>{
+  const result=await query(request);
+  if(request.op==='update'&&loseResponse){loseResponse=false;throw Error('response lost');}
+  return result;
+ };
+ await a.run("choose('Goal','home');saveEvent();cloudQueue");
+ assert.equal(a.storage.size,1);
+ await a.run('drainSoccerSaves()');assert.equal(a.storage.size,0);
+ const row=a.db.tables.live_games[0];assert.equal(row.state.scores.home,1);
+ a.db.setOffline(true);await a.run("choose('Goal','away');saveEvent();cloudQueue");
+ row.state.version++;row.state.period=2;a.db.setOffline(false);
+ await a.run('drainSoccerSaves()');
+ assert.equal(row.state.period,2);assert.equal(row.state.scores.away,0);
+ assert.equal(a.node('soccerReviewChanges').hidden,false);assert.equal(a.storage.size,1);
 });
