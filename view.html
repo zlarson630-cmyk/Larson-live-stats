@@ -6,11 +6,15 @@
  <title>Live scoreboard · Larson Live Stats</title>
  <link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg">
  <link rel="stylesheet" href="lls-brand-consistency.css?v=1">
- <link rel="stylesheet" href="assets/css/view.css?v=media-facts-2">
+ <link rel="stylesheet" href="assets/css/view.css?v=public-broadcast-1">
 <link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=main4"></script></head>
 <body>
  <main>
   <header class="masthead"><a class="brandHome" href="./" aria-label="Larson Live Stats home">Larson Live Stats</a><a href="media.html">Public scores</a></header>
+  <div id="viewSwitch" role="group" aria-label="Game view" hidden>
+   <button type="button" id="standardView" aria-pressed="true">Game stats</button>
+   <button type="button" id="broadcastView" aria-pressed="false">Broadcaster view</button>
+  </div>
   <section class="scoreboard" aria-label="Game scoreboard">
    <div class="game-state"><span id="period">Scoreboard</span><span id="clock"></span></div>
    <div class="matchup">
@@ -28,12 +32,16 @@
    <h2 id="boxTitle">Box score</h2>
    <div id="lineScore"></div><p id="coverage" class="muted" hidden></p><div id="teamBoxes"></div>
   </section>
+  <section id="broadcastContext" class="box" hidden>
+   <div><h2>Recent plays</h2><ol id="broadcastPlays"></ol></div>
+   <div><h2>Team comparison</h2><div id="broadcastCompare"></div><p id="broadcastRun"></p></div>
+  </section>
   <footer>
    <span id="status" class="muted" role="status">Loading scoreboard…</span>
    <div class="actions"><button type="button" id="share">Copy link</button><button type="button" id="refresh">Refresh</button></div>
   </footer>
  </main>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
- <script src="live.js"></script><script src="assets/js/view.js?v=phone-attempts"></script>
+ <script src="live.js"></script><script src="assets/js/view.js?v=public-broadcast-1"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
   'use strict';
   const el = id => document.getElementById(id);
   const game = new URLSearchParams(location.search).get('game');
+  let broadcaster = new URLSearchParams(location.search).get('view') === 'broadcast';
   const sides = ['away', 'home'];
   let board = null, box = null, busy = false, lastRender = '';
   const node = (tag, text) => {
@@ -158,9 +159,49 @@
       }
       const totals = {...team.totals, pts: board[side + '_score']};
       const headers = [playerBook ? 'Player' : 'Team', 'PTS', ...(book ? ['2PM','3PM','FTM'] : ['FG','3PT','FT']), 'PF', ...(full ? ['REB','AST','STL','BLK','TO'] : [])];
-      el('teamBoxes').append(node('h3', team.name), table(team.name + ' box score', headers, rows, ['Total', ...cells(totals)]));
+      const card = document.createElement('div');
+      card.append(node('h3', team.name), table(team.name + ' box score', headers, rows, ['Total', ...cells(totals)]));
+      el('teamBoxes').append(card);
     }
   }
+
+  function renderBroadcast() {
+    const active = Boolean(box && broadcaster);
+    el('viewSwitch').hidden = !box;
+    el('broadcastContext').hidden = !active;
+    document.body.classList.toggle('broadcast-layout', active);
+    el('standardView').setAttribute('aria-pressed', String(!active));
+    el('broadcastView').setAttribute('aria-pressed', String(active));
+    if (!active) return;
+    const context = box.broadcast || {};
+    const descriptions = {score:'Made',miss:'Missed',foul:'Foul',timeout:'Timeout',rebound:'Rebound',steal:'Steal',block:'Block',turnover:'Turnover',sub:'Substitution'};
+    const plays = el('broadcastPlays');
+    plays.replaceChildren();
+    for (const p of context.plays || []) {
+      const action = ['score','miss'].includes(p.kind) && p.points ? descriptions[p.kind]+' '+({1:'free throw',2:'two-pointer',3:'three-pointer'}[p.points]) : descriptions[p.kind];
+      const player = box.teams[p.side].players.find(row => row.number === p.jersey);
+      plays.append(node('li', [p.period && phase(p.period), p.clock, box.teams[p.side].name, action, player ? playerLabel(player) : p.jersey && '#'+p.jersey].filter(Boolean).join(' · ')));
+    }
+    if (!plays.children.length) plays.append(node('li','No recent plays available.'));
+    const rows = [['Points', ...sides.map(side => board[side+'_score'])]];
+    for (const [label,key] of [['3PT made','tm'],['FT made','ftm'],['Personal fouls','pf'],['Rebounds','reb'],['Assists','ast']]) {
+      if (['reb','ast'].includes(key) && !['full','fullchart'].includes(box.mode)) continue;
+      if (box.mode !== 'basic' || box.phoneBook) rows.push([label,...sides.map(side => box.teams[side].totals[key] || 0)]);
+    }
+    el('broadcastCompare').replaceChildren(table('Team comparison',['Stat',...sides.map(side=>box.teams[side].name)],rows));
+    el('broadcastRun').textContent = context.run ? 'Current run · '+box.teams[context.run.side].name+' '+context.run.points+'–0' : '';
+  }
+
+  function chooseView(value) {
+    broadcaster = value;
+    const url = new URL(location.href);
+    if (value) url.searchParams.set('view','broadcast');
+    else url.searchParams.delete('view');
+    history.replaceState(null,'',url);
+    renderBroadcast();
+  }
+  el('standardView').addEventListener('click',()=>chooseView(false));
+  el('broadcastView').addEventListener('click',()=>chooseView(true));
 
   function render() {
     clock();
@@ -178,6 +219,7 @@
     el('period').textContent = !board ? 'Scoreboard' : box?.final ? 'Final' : box ? phase(board.period) : 'Period ' + board.period;
     renderBox();
     renderFacts();
+    renderBroadcast();
   }
 
   async function refresh() {
