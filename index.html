@@ -4,7 +4,7 @@
 <link rel="icon" href="assets/brand/larson-z-mark.svg?v=official-20261107" type="image/svg+xml">
 <link rel="stylesheet" href="game-center.css?v=public-home">
 <style>.login-button{background:#a31723;color:white;border-radius:6px;padding:9px 18px;font-weight:700;text-decoration:none}#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
-<script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
+<script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(auth.get('type')==='signup'){location.replace('start.html'+location.search+location.hash);return;}if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
 <link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head><body>
 <header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a><a data-guest-only class="login-button" href="profile.html#profileLogin">Log in</a></div></header>
 <main><div data-member-only><nav data-site-nav="main" data-page="home"></nav></div>
@@ -12,7 +12,8 @@
   <div><h1 id="followTitle">Follow the game live.</h1>
   <p>Catch the score from the bleachers, the newsroom, or home.</p>
   <a class="score-button" href="#gameCenter">View live scores</a>
-  <a class="learn-link" href="#basketballPreview">Explore basketball ↓</a></div>
+  <a class="learn-link" href="#basketballPreview">Explore basketball ↓</a>
+  <a class="learn-link" href="start.html">New scorer? Start here →</a></div>
 </section>
 <section class="ticker" id="scoreTicker" aria-labelledby="tickerTitle">
   <h2 id="tickerTitle">Live &amp; today</h2>
