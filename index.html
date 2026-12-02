@@ -3,10 +3,10 @@
 <meta name="theme-color" content="#f3f4f6"><title>Larson Live Stats | Home</title>
 <link rel="icon" href="assets/brand/larson-z-mark.svg?v=official-20261107" type="image/svg+xml">
 <link rel="stylesheet" href="game-center.css?v=false-starts">
-<style>#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
-<script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(['invite','recovery'].includes(auth.get('type'))&&auth.has('access_token')){location.replace('profile.html'+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
+<style>.login-button{background:#a31723;color:white;border-radius:6px;padding:9px 18px;font-weight:700;text-decoration:none}#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
+<script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
 <link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head><body>
-<header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a></div></header>
+<header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a><a class="login-button" href="profile.html#profileLogin">Log in</a></div></header>
 <main><nav data-site-nav="main" data-page="home"></nav>
 <section class="ticker" id="scoreTicker" aria-labelledby="tickerTitle">
   <h2 id="tickerTitle">Live &amp; today</h2>
