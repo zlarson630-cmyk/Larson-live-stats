@@ -1009,7 +1009,7 @@ test('Last five adds a steal and changes team rebound credit in either direction
  await correct(turnover.id,'steal','04');
  assert.equal(a.db.row().events[0].steal.player,'04');
  assert.equal(a.db.row().offenseTeam,'away');
- const miss=(await a.command('U 24 D M')).events[0];
+ const miss=(await a.command('D 24 D M')).events[0];
  assert.equal(miss.shotType,'dunk');
  await correct(miss.id,'rebound','02');
  assert.equal(a.db.row().events[0].rebound.player,'02');
