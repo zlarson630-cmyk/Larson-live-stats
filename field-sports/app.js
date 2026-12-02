@@ -286,7 +286,7 @@
   $('sportLabel').textContent=isBroadcast?config.name+' · Broadcast view':'Larson Live Stats · Local beta';
   const lobby='sport-home.html?sport='+sport;
   $('fieldHeaderSport').textContent=config.name+' · Beta';
-  $('fieldNavSport').textContent='· '+config.name;
+
   $('fieldLobbyLink').href=lobby;
   document.querySelector('.sportsMenu a[href="'+lobby+'"]').setAttribute('aria-current','page');
   $('minutesField').hidden=!football;

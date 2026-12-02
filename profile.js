@@ -118,7 +118,7 @@ window.ProfileData=(()=>{
   if(params.get('status')==='scheduled')$('profileGameStatus').value='scheduled';
   if(['games','teams'].includes(view)){
    document.body.dataset.management=view;
-   $('profileHeading').textContent=view==='games'?'My Games':'My Teams';
+   $('profileHeading').textContent=view==='games'?'My Games':'My Rosters';
   }
   if(['basketball','soccer','volleyball'].includes(sport))$('profileSport').value=sport;
  }
@@ -206,7 +206,7 @@ window.ProfileData=(()=>{
    label.append(select);e.append(label);
   }
   if(team.brand)link(e,'View team brand','brands.html?team='+encodeURIComponent(team.brand.id));
-  const button=node('button',showRemoved?'Restore to My Teams':'Remove from My Teams');
+  const button=node('button',showRemoved?'Restore to My Rosters':'Remove from My Rosters');
   button.type='button';
   button.disabled=!removalsReady||changingTeams.has(key);
   button.onclick=()=>changeTeam(team.title,showRemoved,removedTeams.has(team.school)?team.school:key);

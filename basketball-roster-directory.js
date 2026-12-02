@@ -5,7 +5,7 @@
   ?{team:el('seasonTeam').value,season:el('seasonYear').value,program:el('seasonProgram').value,level:rosterLevel('season')}
   :{team:el(side).value,season:el(side+'Season').value,program:el(side+'Program').value,level:rosterLevel(side)};
  const signature=value=>JSON.stringify(value);
- let editingRequest=0,loadedKey='',staff=false;
+ let editingRequest=0,loadedKey='',staff=false,schools=[];
  async function refreshEditor(){
   const token=++editingRequest,selected=selection('season'),owner=CloudLibrary.state().owner;
   loadedKey='';
@@ -19,7 +19,7 @@
    form.checked=!!row?.published;
    loadedKey=signature(selected);
    form.disabled=false;
-   if(row?.official&&row.published)el('seasonRosterPublicStatus').textContent='Official · Verified by LLS';
+   if(row?.official&&row.published)el('seasonRosterPublicStatus').textContent='Official roster';
   }catch{
    if(token===editingRequest)el('seasonRosterPublicStatus').textContent='Could not load sharing settings.';
   }
@@ -39,7 +39,7 @@
   const host=el(side+'SharedRosters');
   host.replaceChildren();
   host.hidden=true;
-  if(!selected.team.trim()||!selected.season)return;
+  if((!selected.team.trim()&&side!=='season')||!selected.season)return;
   try{
    let rows=await SchoolDirectory.browse(selected);
    if(!rows.length&&search)rows=await SchoolDirectory.browse(selected,{partial:true});
@@ -67,7 +67,7 @@
    function label(){
     use.textContent=row()?.official?'Use official roster':'Use public roster';
     verify.textContent=row()?.official?'Remove official badge':'Verify as official';
-    verify.hidden=!staff;
+    verify.hidden=!staff&&!schools.includes(SchoolDirectory.teamKey(row()?.team||''));
    }
    select.onchange=label;
    select.value=rows[0].id;
@@ -75,6 +75,19 @@
    use.onclick=()=>{
     const roster=row();
     if(!roster||token!==request[side]||signature(selected)!==signature(selection(side)))return;
+    if(side==='season'){
+     if(!CloudLibrary.state().canWrite){status.textContent='Sign in to save a roster.';return;}
+     if(rosterEditors.season.hasRows()&&!confirm('Replace the players in this roster draft?'))return;
+     if(SchoolDirectory.teamKey(selected.team)!==SchoolDirectory.teamKey(roster.team)){
+      el('seasonTeam').value=roster.team;
+      el('seasonTeam').dispatchEvent(new Event('change'));
+     }
+     rosterEditors.season.load(roster.roster);
+     if(managedRoster)managedRoster.copied=true;
+     refreshEditor();
+     status.textContent='Roster copied. Save the season roster to keep it.';
+     return;
+    }
     const editor=rosterEditors[side];
     if(editor.hasRows()&&!confirm('Replace the roster for this game?'))return;
     editor.load(roster.roster);
@@ -99,6 +112,7 @@
    }
   }
  }
+ el('seasonFindRoster').onclick=()=>suggest('season',true,true);
  for(const field of ['seasonTeam','seasonProgram','seasonYear','seasonLevel'])el(field).addEventListener('change',refreshEditor);
  for(const side of ['home','away']){
   el(side+'FindRoster').onclick=()=>suggest(side,true,true);
@@ -106,11 +120,21 @@
  CloudLibrary.subscribe(current=>{
   if(!rosterSaving||!current.owner)refreshEditor();
  });
- SchoolDirectory.isStaff().then(value=>{staff=value;for(const side of ['home','away'])suggest(side,true);});
- Live.client?.auth.onAuthStateChange(()=>setTimeout(async()=>{
-  staff=await SchoolDirectory.isStaff();
+ let permissionRequest=0;
+ async function permissions(){
+  const version=++permissionRequest;
+  let assignments=[];
+  try{
+   const result=await Live.client.from('official_scorekeepers').select('school');
+   assignments=(result.data||[]).map(item=>SchoolDirectory.teamKey(item.school));
+  }catch{}
+  const currentStaff=await SchoolDirectory.isStaff();
+  if(version!==permissionRequest)return;
+  staff=currentStaff;schools=assignments;
   for(const side of ['home','away'])suggest(side,true);
- },0));
+ }
+ permissions();
+ Live.client?.auth.onAuthStateChange(()=>setTimeout(permissions,0));
  window.BasketballRosterDirectory={
   refreshEditor,suggest,publishSaved,
   requested:key=>isCurrent(key)&&!form.disabled?{selected:selection('season'),published:form.checked}:null,
