@@ -10,7 +10,7 @@
   const byId = id => document.getElementById(id);
   const request = byId('requestRole');
   const more = byId('moreUsers');
-  const label = role => role === 'director' ? 'Athletic director' : 'Official scorer';
+  const label = role => role === 'director' ? 'Athletic director' : role === 'coach' ? 'Coach' : 'Official scorer';
   function clearLists() {
     for (const id of ['roleInbox','userDirectory','requestRole']) byId(id).hidden = true;
     for (const id of ['inboxRows','directoryRows','myRequests']) byId(id).replaceChildren();
@@ -26,11 +26,11 @@
     const list = byId('directoryRows');
     more.disabled = true;
     try {
-      const {data,error} = await client.rpc('admin_account_directory',{page_offset:list.children.length});
+      const {data,error} = await client.rpc('admin_account_directory_with_coaches',{page_offset:list.children.length});
       if (token !== generation) return;
       if (error) throw error;
       for (const user of data) {
-        const roles = [user.admin && 'Administrator', ...user.director.map(s=>'AD · '+s), ...user.scorer.map(s=>'Official scorer · '+s)].filter(Boolean);
+        const roles = [user.admin && 'Administrator', ...user.coach.map(s=>'Coach · '+s), ...user.director.map(s=>'AD · '+s), ...user.scorer.map(s=>'Official scorer · '+s)].filter(Boolean);
         item(list,'li',[user.email,roles.join(', ') || 'Fan',user.confirmed ? '' : 'Email unconfirmed'].filter(Boolean).join(' — '));
       }
       more.hidden = data.length < 50;
@@ -84,6 +84,7 @@
     const roles = [];
     if (data.admin) roles.push('Administrator');
     if (data.director.length) roles.push('Athletic director · ' + data.director.join(', '));
+    if (data.coach?.length) roles.push('Coach · ' + data.coach.join(', '));
     if (data.scorer.length) roles.push('Official scorer · ' + data.scorer.join(', '));
     roleText.textContent = roles.join(' / ') || 'Fan';
     fields.role.value = 'scorer';

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const callbackType=new URLSearchParams(location.hash.slice(1)).get("type")||new URLSearchParams(location.search).get("type");if(["invite","recovery"].includes(callbackType))location.replace("create-account.html"+location.search+location.hash);</script><title>Sign in · Larson Live Stats</title><link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg?v=official-20261107"><link rel="stylesheet" href="athletic-ui.css"><link rel="stylesheet" href="profile.css?v=teams-and-rosters"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" defer></script><script src="profile-password.js?v=1" defer></script><script src="live.js" defer></script><script src="affiliations.js" defer></script><script src="team-brands.js?v=brand-city" defer></script><script src="cloud-library.js?v=legacy-game-key" defer></script><script src="pregame.js?v=scheduled-practice" defer></script><script defer src="school-access.js?v=inbox"></script><script src="profile.js?v=season-stats" defer></script><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const callbackType=new URLSearchParams(location.hash.slice(1)).get("type")||new URLSearchParams(location.search).get("type");if(["invite","recovery"].includes(callbackType))location.replace("create-account.html"+location.search+location.hash);</script><title>Sign in · Larson Live Stats</title><link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg?v=official-20261107"><link rel="stylesheet" href="athletic-ui.css"><link rel="stylesheet" href="profile.css?v=teams-and-rosters"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" defer></script><script src="profile-password.js?v=1" defer></script><script src="live.js" defer></script><script src="affiliations.js" defer></script><script src="team-brands.js?v=brand-city" defer></script><script src="cloud-library.js?v=legacy-game-key" defer></script><script src="pregame.js?v=scheduled-practice" defer></script><script defer src="school-access.js?v=coach"></script><script src="profile.js?v=season-preview" defer></script><style>
 body:not([data-auth="signed-in"]) :is([data-account-only],.profileChip,.lls-help-launch),
 body[data-profile-page] [hidden]{display:none!important}
 
@@ -21,11 +21,11 @@ body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),
 <section id="roleInbox" hidden><h3>Approval inbox</h3><div id="inboxRows"></div></section>
 <section id="userDirectory" hidden><h3>All users</h3><ul id="directoryRows"></ul><button type="button" id="moreUsers" hidden>Show more users</button></section>
 <form id="requestRole" hidden><h3>Request school access</h3><label>School<input name="school" maxlength="80" required placeholder="School name used on the scoreboard"></label>
-<label>Role<select name="role"><option value="scorer">Official scorer</option><option value="director">Athletic director</option></select></label>
+<label>Role<select name="role"><option value="scorer">Official scorer</option><option value="coach">Coach</option><option value="director">Athletic director</option></select></label>
 <button type="submit">Send request</button></form><ul id="myRequests"></ul>
 <form id="approveRole" hidden>
 <h3>Approve by email</h3><label>Account email<input name="email" type="email" required></label>
-<label>Role<select name="role"><option value="scorer">Official scorer</option><option value="director">Athletic director</option></select></label>
+<label>Role<select name="role"><option value="scorer">Official scorer</option><option value="coach">Coach</option><option value="director">Athletic director</option></select></label>
 <label>School<input name="schoolName" required maxlength="80" placeholder="School name used on the scoreboard"></label>
 <label hidden>School<select name="assignedSchool"></select></label>
 <button type="submit">Approve access</button></form><p id="approvalStatus" role="status"></p></details></section>
@@ -48,7 +48,7 @@ body[data-management="games"] :is(#teams,#brands,#games .profileSectionHeading),
  <a href="profile.html?view=games#games"><span>My Games<small>Saved games and results</small></span><b id="gamesCount">0</b></a>
 </nav>
 <div class="profileTools"><label>Search your library<input id="profileSearch" type="search" placeholder="Team, season, player or game code"></label><button id="profileRefresh">Refresh</button></div>
-<section id="teams"><div class="profileSectionHeading"><h2>My Rosters</h2><a href="season-stats.html">Season stats</a><a href="basketball.html#teams">Find a public basketball roster</a></div><details id="createTeamPanel"><summary>Create team</summary>
+<section id="teams"><div class="profileSectionHeading"><h2>My Rosters</h2><a id="seasonPreviewLink" hidden href="season-stats.html">Season stats</a><a href="basketball.html#teams">Find a public basketball roster</a></div><details id="createTeamPanel"><summary>Create team</summary>
 <form id="createSeasonTeam" class="team-filters">
 <label>Brand<select id="newTeamBrand"></select></label>
 <label>Team name<input id="newTeamName" required maxlength="100" placeholder="Jefferson"></label>

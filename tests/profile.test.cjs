@@ -1,10 +1,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const script=fs.readFileSync('profile.js','utf8');
-function harness({user=null,rows=[],storageEntries=[],deferred=null}={}){
+function harness({user=null,preview=false,rows=[],storageEntries=[],deferred=null}={}){
  const nodes=new Map(),storage=new Map(storageEntries),listeners={};
  const node=id=>{if(!nodes.has(id)){const e={value:'',hidden:false,dataset:{},style:{},children:[],text:'',set textContent(v){this.text=v;this.children=[]},get textContent(){return this.text},append(...v){this.children.push(...v)},setAttribute(){},addEventListener(k,v){this[k]=v}};nodes.set(id,e)}return nodes.get(id)};
  let current=user;const queryCalls=[],removed=new Set();
- const client={auth:{getSession:async()=>({data:{session:current?{user:current}:null}}),onAuthStateChange(fn){listeners.auth=fn},signOut:async()=>{current=null;listeners.auth('SIGNED_OUT',null);return {}}},from(table){let deleting=false;const q={select(){return q},
+ const client={rpc:async name=>({data:name==="has_season_preview"&&preview}),auth:{getSession:async()=>({data:{session:current?{user:current}:null}}),onAuthStateChange(fn){listeners.auth=fn},signOut:async()=>{current=null;listeners.auth('SIGNED_OUT',null);return {}}},from(table){let deleting=false;const q={select(){return q},
  upsert(row){removed.add(row.team_key);return {error:null}},
  delete(){deleting=true;return q},
  eq(k,v){queryCalls.push([table,k,v]);if(deleting&&k==='team_key')removed.delete(v);return q},order(){return q},async range(start,end){if(table==='account_season_teams')return {data:[]};if(table==='removed_profile_teams')return {data:[...removed].map(team_key=>({team_key}))};return deferred?await deferred:{data:rows.slice(start,end+1).map(r=>({owner_id:current?.id,...r}))}}};return q}};
@@ -166,4 +166,13 @@ test('My Rosters filters boys and girls within the selected season',async()=>{
   assert.equal(titles.length,value?1:2);
   if(value)assert.ok(titles[0].includes(value));
  }
+});
+
+test('season preview link appears only for the enabled account and disappears at sign-out',async()=>{
+ const normal=harness({user:{id:'A'}}),owner=harness({user:{id:'B'},preview:true});
+ await Promise.all([normal.flush(),owner.flush()]);
+ assert.equal(normal.node('seasonPreviewLink').hidden,true);
+ assert.equal(owner.node('seasonPreviewLink').hidden,false);
+ await owner.signOut();
+ assert.equal(owner.node('seasonPreviewLink').hidden,true);
 });
