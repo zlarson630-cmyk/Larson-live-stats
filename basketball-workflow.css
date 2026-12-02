@@ -190,3 +190,20 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
 #runningScoreTable td strong{font-weight:800;color:#172332}
 
 #basketballViewDock .pa-view-link{align-self:center;font-weight:700;padding:8px 10px}
+
+#score[data-controls=phone] #wfPanel,#score[data-controls=phone] #wfLineups,
+#score[data-controls=phone] .wf-tools,#score[data-controls=phone] .wf-guide,
+#score[data-controls=phone] .wf-live-box{display:none}
+#score[data-controls=phone] .wf-phone{padding:4px}
+.phone-clock,.phone-recent{display:flex;align-items:center;gap:4px}
+.phone-clock button,.phone-recent button,#phoneRoster button,#phoneEditor button{min-height:44px;margin:0}
+.phone-clock button{padding:6px 9px}
+#phoneClockToggle{flex:1;font-variant-numeric:tabular-nums}
+.phone-recent{margin:6px 0;font-size:.9rem}
+#phoneLast{flex:1}
+#wfPhoneTeams .phone-makes button{min-height:58px;font-weight:800;font-size:clamp(16px,4vw,22px)}
+#wfPhoneTeams .phone-misses button{font-size:13px;line-height:1.12}
+#wfPhoneTeams summary{cursor:pointer}
+#phonePlayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#phoneRoster,#phoneEditor{max-width:min(94vw,440px);max-height:85dvh;overflow:auto}
+#phoneEditor label{display:grid;margin:8px 0}

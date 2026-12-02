@@ -462,7 +462,7 @@ function basketballBoxScorePdf(game,gameClock,preset='one',selected=[]){
  const pages=doc.getNumberOfPages();
  for(let p=1;p<=pages;p++){
   doc.setPage(p);
-  text(['basic','streamlined'].includes(game.scoringMode)?'Book scoring: missed shots and advanced stats are untracked. Shooting columns show makes only.':game.statCoveragePartial?'Tracking changed during the game. Shooting and advanced totals may be partial.':'Shooting columns use makes-attempts. Log scores reflect recorded plays.',margin,pageHeight-19,{size:8,color:muted,maxWidth:width-40});
+  text(basketballMakesOnly(game)?'Book scoring: missed shots and advanced stats are untracked. Shooting columns show makes only.':game.statCoveragePartial?'Tracking changed during the game. Shooting and advanced totals may be partial.':'Shooting columns use makes-attempts. Log scores reflect recorded plays.',margin,pageHeight-19,{size:8,color:muted,maxWidth:width-40});
   text(p+' / '+pages,margin+width,pageHeight-19,{size:8,color:muted,align:'right'});
  }
  return doc;

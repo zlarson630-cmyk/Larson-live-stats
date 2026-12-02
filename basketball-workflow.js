@@ -424,6 +424,7 @@ function wfRender(){
 }
 function wfCoverage(game){
  if(game.statCoveragePartial)return 'Tracking changed during this game. Some shooting and advanced totals cover only part of the game.';
+ if(basketballPhoneAttempts(game))return 'Made and missed shots are tracked.';
  if(!wfIsFull(wfMode(game)))return 'Missed shots are untracked in this mode. Shooting percentages are unavailable.';
  if(!game.scoringMode)return 'Earlier tracking coverage is unknown. Confirm that all attempts were recorded before using percentages.';
  return '';
@@ -525,12 +526,14 @@ async function wfCommit(d){
    if(existing.kind!==kind||existing.team!==d.team||existing.player!==d.player)throw Error('This play was already saved. Check Game Flow.');
    return;
   }
+  if(!d.phone&&basketballPhoneAttempts(s)&&!wfIsFull(wfMode(s))&&d.action==='shot')s.statCoveragePartial=true;
   if(d.phone){s.phoneBookStats=true;if(s.events.some(e=>e.individualTracking===false))s.statCoveragePartial=true;}
   const e={id:eid,kind:d.action==='shot'?(d.made?'score':'miss'):d.action,team:d.team,period:s.period,time:stamp(s),seconds:remaining(s),player:d.player,workflow:true};
+  if(d.phone)e.phoneEntry=true;
   if(d.action==='shot'){
    e.individualTracking=wfMode(s)!=='basic'||!!d.phone;
    if(!e.individualTracking){e.player=null;d.player=null;}
-   if(d.phone&&wfIsFull(wfMode(s)))s.statCoveragePartial=true;
+   if(d.phone&&!basketballPhoneAttempts(s)&&wfIsFull(wfMode(s)))s.statCoveragePartial=true;
    e.points=d.points;e.scorer=d.player;e.shotType=d.shotType||(d.points===1?'free throw':d.points===3?'three-pointer':'jumper');
    if(d.made){s.scores[d.team]+=d.points;e.assist=d.points===1?'na':wfIsFull(wfMode(s))&&!d.phone?null:'untracked';}
   }
@@ -712,7 +715,7 @@ async function wfApplyToken(raw,fromCommand=false){
  const number=d.stage==='player'&&d.action==='turnover'&&token==='TEAM'?'team':wfValidPlayer(d.team,token);
  if(number===null){wfMessage='Enter a jersey number from '+SoccerBrand.name(state,d.team)+'’s roster.';wfRender();return false;}
  if(d.stage==='phonePlayer'){
-  if(!await wfPatch(d,e=>{e.scorer=String(number);e.player=String(number);}))return false;
+  if(!await wfPatch(d,e=>{if(e.kind!=='foul')e.scorer=String(number);e.player=String(number);}))return false;
   wfAddJerseyChip(d,'scorer',number);wfFinish();return true;
  }
  if(d.stage==='assist'){
@@ -834,7 +837,7 @@ async function wfProcessKey(key){
 document.removeEventListener('keydown',basketballKeydown);
 document.addEventListener('keydown',event=>{
  if(event.defaultPrevented||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||!state||!canWrite()||gameLocked(state)||el('app').classList.contains('hide'))return;
- if(el('basketballSaveRecovery').open||el('basketballNextPeriod').open||el('wfRecentEdit').open||el('wfTimeoutEdit').open||el('basketballGameText').open||el('basketballClockSettings').open||el('basketballPdfDialog').open||el('shotLocationDialog').open||pickerEvent)return;
+ if(el('phoneRoster').open||el('phoneEditor').open||el('basketballSaveRecovery').open||el('basketballNextPeriod').open||el('wfRecentEdit').open||el('wfTimeoutEdit').open||el('basketballGameText').open||el('basketballClockSettings').open||el('basketballPdfDialog').open||el('shotLocationDialog').open||pickerEvent)return;
  if(!el('subSheet').classList.contains('hide'))return basketballSubKeys(event);
  if(event.target?.closest?.('#basketballClockEditor')?.id==='basketballClockEditor')return;
  if(event.key==='F8'){event.preventDefault();if(!event.repeat)toggleClock();return;}
@@ -1150,12 +1153,41 @@ function wfOpenLatestChart(){const e=state.events.find(e=>['score','miss'].inclu
 function wfRenderPhone(){
  const box=el('wfPhoneTeams');if(!box)return;
  el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);
- box.innerHTML=['away','home'].map(t=>'<section style="--phone-jersey:'+uniform(t)+';--phone-ink:'+uniformInk(t)+'"><h3>'+escapeHtml(SoccerBrand.name(state,t))+'</h3><strong>'+state.scores[t]+'</strong><p>Fouls '+state.fouls[t]+' · Timeouts '+state.timeouts[t]+'</p><div>'+[1,2,3].map(n=>'<button type="button" '+(wfBusy||wfDraft||!canWrite()||gameLocked(state)?'disabled':'')+' onclick="wfPhoneShot(\''+t+'\','+n+')">+'+n+'</button>').join('')+'</div><button '+(wfBusy||wfDraft?'disabled':'')+' onclick="wfPhoneFoul(\''+t+'\')">Foul</button><button '+(wfBusy||wfDraft||!canWrite()||gameLocked(state)?'disabled':'')+' onclick="wfPhoneTechnical(\''+t+'\')">Technical</button><button '+(wfBusy||wfDraft?'disabled':'')+' onclick="wfPhoneTimeout(\''+t+'\')">Timeout</button></section>').join('');
+ const disabled=wfBusy||!!wfDraft||!canWrite()||gameLocked(state);
+ const attempts=basketballPhoneAttempts(state);
+ el('phoneTracking').value=attempts?'all':'makes';
+ el('phoneTracking').disabled=disabled;
+ const btn=(label,action)=>'<button type="button" '+(disabled?'disabled ':'')+'onclick="'+action+'">'+label+'</button>';
+ box.innerHTML=['away','home'].map(team=>{
+  const arg="'"+team+"'";
+  const shots=made=>[2,3,1].map(points=>{
+   const label=made?(points===1?'FT +1':'+'+points):'Missed '+(points===1?'FT':points);
+   return btn(label,'wfPhoneShot('+arg+','+points+(made?'':',false')+')');
+  }).join('');
+  return '<section style="--phone-jersey:'+uniform(team)+';--phone-ink:'+uniformInk(team)+'"><h3>'+escapeHtml(SoccerBrand.name(state,team))+'</h3><strong>'+state.scores[team]+'</strong><small>Fouls '+state.fouls[team]+'</small><div class="phone-makes">'+shots(true)+'</div>'+(attempts?'<div class="phone-misses">'+shots(false)+'</div>':'')+btn('Foul','wfPhoneFoul('+arg+')')+'<details><summary>More</summary>'+btn('Technical','wfPhoneTechnical('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</details></section>';
+ }).join('');
+ const last=state.events[0];
+ el('phoneLast').textContent=last?[SoccerBrand.name(state,last.team),last.kind==='foul'?'Foul':playLabel(last),last.scorer??last.player].map((v,i)=>i===2&&v!=null?'#'+basketballJerseyLabel(v):v).filter(Boolean).join(' · '):'No plays yet';
+ el('phoneUndo').disabled=disabled||!last;
+ el('phoneEdit').disabled=disabled||!last;
+ el('phoneClockAction').textContent=state.running?'Stop':'Start';
+ for(const control of ['phoneMinus','phonePlus','phoneClockToggle'])el(control).disabled=disabled;
+ const picker=el('phoneRoster');
+ if(wfIsPhone()&&wfDraft?.phone&&['phonePlayer','player'].includes(wfDraft.stage)){
+  const d=wfDraft;
+  el('phoneRosterTitle').textContent=SoccerBrand.name(state,d.team)+' · '+d.trail.at(-1);
+  const roster=[...(state.rosters?.[d.team]||[])].sort((a,b)=>Number(a.number)-Number(b.number));
+  el('phonePlayers').innerHTML=roster.filter(p=>/^\d{1,2}$/.test(p.number)).map(p=>wfButton(wfPlayerName(d.team,p.number),String(p.number))).join('');
+  el('phoneRosterStatus').textContent=wfBusy?'Saving…':wfMessage;
+  picker.querySelectorAll('button').forEach(button=>button.disabled=wfBusy);
+  if(!picker.open)picker.showModal();
+ }else if(picker.open)picker.close();
  el('wfReporter').textContent=state.demo?'Practice game':canWrite()?'Signed-in scorer':'Public viewer · sign in to score';
 }
-async function wfPhoneShot(team,points){
+async function wfPhoneShot(team,points,made=true){
+ if(!made&&!basketballPhoneAttempts(state))return;
  if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;
- wfDraft={action:'shot',team,offense:team,points,made:true,player:null,phone:true,stage:'phonePlayer',trail:[SoccerBrand.name(state,team),'Made '+points]};
+ wfDraft={action:'shot',team,offense:team,points,made,player:null,phone:true,stage:'phonePlayer',trail:[SoccerBrand.name(state,team),(made?'Made ':'Missed ')+(points===1?'FT':points+'PT')]};
  wfMessage='';
  if(!await wfCommit(wfDraft)){wfDraft=null;wfRender();return;}
  wfRender();
@@ -1165,8 +1197,78 @@ function wfPhoneTechnical(team){
  wfDraft={action:'foul',technical:true,phone:true,team,stage:'player',trail:['Technical foul',SoccerBrand.name(state,team)]};
  wfRender();
 }
-async function wfPhoneFoul(team){if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;if(await wfCommit({action:'foul',team,phone:true}))wfFinish('Team foul saved.');}
+async function wfPhoneFoul(team){if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;wfDraft={action:'foul',team,player:null,phone:true,stage:'phonePlayer',trail:['Personal foul']};if(!await wfCommit(wfDraft)){wfDraft=null;}wfRender();}
 async function wfPhoneTimeout(team){if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;if(await wfCommit({action:'timeout',team,phone:true}))wfFinish('Timeout saved.');}
 window.addEventListener('resize',()=>{if(state)wfRender();});
 const wfBaseClockTick=tickBasketballClock;
 tickBasketballClock=function(){wfBaseClockTick();if(state&&el('wfPhoneClock'))el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);};
+
+async function wfPhoneTracking(all){
+ if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;
+ await wfSave(s=>{
+  if(basketballPhoneAttempts(s)===all)return;
+  if(s.events.length||s.period>1||s.running||remaining(s)<basketballPeriodSeconds(s))s.statCoveragePartial=true;
+  (s.modeHistory||=[]).push({mode:wfMode(s),phoneAttempts:all,period:s.period,time:stamp(s)});
+ });
+}
+function wfPhoneClockAction(delta){
+ if(!canWrite()||gameLocked(state)||wfDraft)return;
+ const game=id,period=state.period;
+ wfKeyQueue=wfKeyQueue.then(()=>{
+  if(id===game&&state.period===period&&canWrite()&&!gameLocked(state))
+   return delta?adjustBasketballClock(delta,period):toggleClock();
+ });
+ return wfKeyQueue;
+}
+let phoneEditSnapshot;
+function wfPhoneEditRoster(selected){
+ const team=el('phoneEditTeam').value;
+ const players=state.rosters?.[team]||[];
+ el('phoneEditPlayer').innerHTML='<option value="">Player unknown</option>'+players.map(p=>'<option value="'+escapeHtml(String(p.number))+'">'+escapeHtml(wfPlayerName(team,p.number))+'</option>').join('');
+ el('phoneEditPlayer').value=selected??'';
+}
+function wfPhoneEdit(){
+ const e=state.events[0];
+ if(!e||wfBusy||!canWrite()||gameLocked(state))return;
+ if(!e.phoneEntry||!['score','miss','foul'].includes(e.kind)||e.foulType==='technical'||state.tagTeam?.mode){
+  if(e.kind==='timeout')return wfOpenTimeoutTeam(e.id,e.team,'wfPhoneTeams');
+  return correctEvent(e.id);
+ }
+ phoneEditSnapshot={game:id,play:JSON.stringify(e)};
+ el('phoneEditTeam').innerHTML=['away','home'].map(t=>'<option value="'+t+'">'+escapeHtml(SoccerBrand.name(state,t))+'</option>').join('');
+ el('phoneEditTeam').value=e.team;
+ el('phoneEditKind').innerHTML='<option value="foul">Personal foul</option>'+['score','miss'].map(kind=>[2,3,1].map(p=>'<option value="'+kind+p+'">'+(kind==='score'?'Made ':'Missed ')+(p===1?'free throw':p+'-pointer')+'</option>').join('')).join('');
+ el('phoneEditKind').value=e.kind==='foul'?'foul':e.kind+e.points;
+ wfPhoneEditRoster(e.scorer??e.player);
+ el('phoneEditStatus').textContent='';
+ el('phoneEditor').showModal();
+}
+async function wfSavePhoneEdit(){
+ if(!phoneEditSnapshot||wfBusy||!canWrite()||gameLocked(state))return;
+ const {game,play}=phoneEditSnapshot,team=el('phoneEditTeam').value,player=el('phoneEditPlayer').value||null;
+ const selection=el('phoneEditKind').value;
+ if(id!==game||!['away','home'].includes(team)||!/^((score|miss)[123]|foul)$/.test(selection))return;
+ const ok=await wfSave(s=>{
+  const e=s.events[0];
+  if(JSON.stringify(e)!==play||s.tagTeam?.mode)throw Error('The play changed. Reopen it to edit.');
+  if(player!==null&&wfValidPlayer(team,player,s)===null)throw Error('The roster changed.');
+  if(e.kind==='score')s.scores[e.team]-=e.points;
+  if(e.kind==='foul')s.fouls[e.team]--;
+  wfRestorePossession(s,e);
+  delete e.beforePossession;
+  e.kind=selection==='foul'?'foul':selection.slice(0,-1);
+  e.team=team;e.player=player;
+  for(const key of ['scorer','assist','points','shotType'])delete e[key];
+  if(e.kind==='foul')s.fouls[team]++;
+  else{
+   e.points=Number(selection.slice(-1));e.scorer=player;
+   e.shotType=e.points===1?'free throw':e.points===3?'three-pointer':'jumper';
+   if(e.kind==='score'){
+    e.assist=e.points===1?'na':'untracked';s.scores[team]+=e.points;
+    if(wfMode(s)==='streamlined'&&e.points>1)wfSwitchOffense(s,e);
+   }
+  }
+ });
+ if(ok){el('phoneEditor').close();phoneEditSnapshot=null;}
+ else el('phoneEditStatus').textContent='Could not save. Check the latest play and retry.';
+}
