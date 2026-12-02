@@ -32,10 +32,10 @@ window.SchoolDirectory=(()=>{
  }
  async function browse(selection,{partial=false}={}){
   const school=teamKey(selection.team);
-  if(!school)return [];
+  if(!school&&!partial)return [];
   const base=seasonFilters(client().from('shared_season_rosters')
    .select('id,team,roster,player_count,official,updated_at').eq('published',true),selection);
-  const match=partial?base.ilike('team_key','%'+school.replace(/[\\%_]/g,'\\$&')+'%'):base.eq('team_key',school);
+  const match=!school?base:partial?base.ilike('team_key','%'+school.replace(/[\\%_]/g,'\\$&')+'%'):base.eq('team_key',school);
   const {data,error}=await match.order('official',{ascending:false}).order('updated_at',{ascending:false}).order('id').range(0,19);
   if(error)throw error;
   return data||[];

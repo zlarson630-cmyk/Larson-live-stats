@@ -1,50 +1,33 @@
-/* One destination per sport. Page-specific subnavigation stays with its workflow. */
 (() => {
- const routes=[
-  ['Basketball','basketball-home.html','basketball'],
-  ['Soccer','sport-home.html?sport=soccer','soccer'],
-  ['Volleyball','sport-home.html?sport=volleyball','volleyball'],
-  ['Wrestling','wrestling.html','wrestling'],
-  ['Football','sport-home.html?sport=football','football'],
-  ['Baseball','sport-home.html?sport=baseball','baseball'],
-  ['Softball','sport-home.html?sport=softball','softball'],
- ];
- const currentSport=new URLSearchParams(location.search).get('sport')||document.body.dataset.sport;
- function link(label,href,active){
-  const a=document.createElement('a');
-  a.href=href;
-  a.textContent=label;
-  if(active)a.setAttribute('aria-current','page');
-  return a;
+ const page=location.pathname.split('/').pop()||'index.html';
+ const bar=document.createElement('div');
+ bar.id='llsHeader';
+ bar.innerHTML='<nav aria-label="Main navigation"><a class="llsMark" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg" alt=""></a><a href="./">Dashboard</a><a href="media.html">Scoreboard</a><a href="calendar.html">Schedule</a><details hidden><summary>My Stuff</summary><div><a href="profile.html?view=games#games">My Games</a><a href="profile.html?view=teams#teams">My Rosters</a><a href="brands.html">My Schools</a><a href="profile.html">My Profile</a></div></details><a class="navLogin" href="profile.html#profileLogin">Log in</a></nav><a class="exitGame" href="./">‹ Exit game view</a>';
+ document.body.prepend(bar);
+ const menu=bar.querySelector('details');
+ function auth(session){
+  menu.hidden=!session;
+  if(!session)menu.open=false;
+  bar.querySelector('.navLogin').hidden=!!session;
  }
- for(const nav of document.querySelectorAll('[data-site-nav]')){
-  const variant=nav.dataset.siteNav;
-  const current=nav.dataset.page;
-  const sports=document.createElement('details');
-  const summary=document.createElement('summary');
-  summary.textContent='Sports';
-  const selected=routes.find(route=>route[2]===currentSport);
-  if(selected){
-   const label=document.createElement('span');
-   if(variant==='field')label.id='fieldNavSport';
-   label.textContent=' · '+selected[0];
-   summary.append(label);
-  }else if(variant==='field'){
-   const label=document.createElement('span');
-   label.id='fieldNavSport';
-   summary.append(label);
-  }
-  const menu=document.createElement('div');
-  menu.className='sportsMenu';
-  for(const [label,href,sport] of routes)menu.append(link(label,href,currentSport===sport&&current==='sport'));
-  sports.append(summary,menu);
-  nav.classList.add('navHierarchy');
-  nav.setAttribute('aria-label',variant==='game'?'Game site menu':'Site navigation');
-  nav.replaceChildren(link('Home','./',current==='home'),sports,
-   link('Team Brands','brands.html',current==='brands'),link('My Profile','profile.html',current==='profile'));
-  if(variant==='game')nav.append(link('Game Lobby','basketball.html'),link('Teams','basketball.html#teams'));
-  nav.addEventListener('keydown',event=>{
-   if(event.key==='Escape'&&sports.open){sports.open=false;summary.focus();}
-  });
+ const client=window.Live?.client;
+ if(client)client.auth.onAuthStateChange((_event,session)=>auth(session));
+ for(const a of bar.querySelectorAll('nav a:not(.llsMark)')){
+  const target=new URL(a.href);
+  if((target.pathname.split('/').pop()||'index.html')===page&&target.search===location.search)a.setAttribute('aria-current','page');
+ }
+ document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false;});
+ bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus();}});
+ const active={
+  'basketball.html':'#app:not(.hide)','soccer.html':'#game:not(.hide)',
+  'wrestling.html':'#scorer:not([hidden])','field-sports.html':'#game:not([hidden])',
+  'volleyball.html':'body[data-volleyball-live]'
+ }[page];
+ const operator=['basketball-operator.html','basketball-tag-team.html','basketball-pa.html'].includes(page);
+ function gameNav(){bar.classList.toggle('inGame',operator||!!(active&&document.querySelector(active)));}
+ gameNav();
+ if(active){
+  const root=document.querySelector(active.split(/[:\[]/)[0]);
+  if(root)new MutationObserver(gameNav).observe(root,{attributes:true,attributeFilter:['class','hidden','style','data-volleyball-live']});
  }
 })();

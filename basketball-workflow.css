@@ -207,3 +207,60 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
 #phonePlayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}
 #phoneRoster,#phoneEditor{max-width:min(94vw,440px);max-height:85dvh;overflow:auto}
 #phoneEditor label{display:grid;margin:8px 0}
+.phoneBar{display:flex;align-items:center;gap:.3rem}
+.phoneBar label{margin-left:auto}
+.phoneBar :is(a,button,select){padding:3px 6px;margin:0}
+#phoneGameType{font-size:.78rem}
+#wfPhoneTeams h3{color:var(--phone-ink)}
+#score #wfPhoneTeams .phone-admin-row{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:700px),(max-height:520px) and (pointer:coarse){
+ body:not(.phoneGameMenuOpen):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){
+  overflow:hidden;
+  --card-height:100dvh;
+ }
+ body:not(.phoneGameMenuOpen) #app:not(.hide) #score[data-controls=phone]:not(.hide){
+  position:fixed;inset:0;z-index:20;box-sizing:border-box;margin:0;border:none;border-radius:0;
+  height:var(--card-height);padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:#f5f6f8;
+ }
+ body:not(.phoneGameMenuOpen) #score[data-controls=phone]>:not(.wf-phone,dialog){display:none!important}
+ body:not(.phoneGameMenuOpen) #score[data-controls=phone] .wf-phone{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;gap:3px;padding:0
+ }
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams{min-height:0;gap:4px}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section{
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(42px,2fr) minmax(42px,1fr);
+  gap:3px;align-content:stretch;align-items:stretch;margin:0;padding:4px;
+ }
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:auto auto minmax(42px,2fr) minmax(42px,1.35fr) minmax(42px,1fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams h3{grid-column:1/-1;align-self:center;font:800 clamp(14px,4.2vw,20px)/1.05 system-ui;margin:0}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams strong{grid-column:1;grid-row:2;font:800 clamp(23px,6vw,32px)/1 system-ui}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams small{align-self:center;font-size:12px}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section>div{grid-column:1/-1}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams button{min-height:0;margin:0;border-radius:7px;padding:2px;line-height:1.1;overflow-wrap:anywhere}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams details{display:none}
+ body:not(.phoneGameMenuOpen) .phone-recent{margin:0}
+ body:not(.phoneGameMenuOpen) #phoneLast{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:has(#score[data-controls=phone]:not(.hide)):not(.phoneGameMenuOpen) :is(.lls-help-launch,#llsHeader){display:none!important}
+ .phoneBar :is(a,button,select){display:inline-flex;align-items:center;min-height:36px}
+ body.phoneGameMenuOpen #phoneGameMenu{position:fixed;top:4px;right:6px;z-index:35}
+}
+@media(max-height:440px) and (pointer:coarse){
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section,
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){min-height:0;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:26px minmax(0,2fr) minmax(0,1fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:26px minmax(0,2fr) minmax(0,1.35fr) minmax(0,1fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams h3{grid-column:1;grid-row:1;font-size:14px}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams strong{grid-column:2;grid-row:1;font-size:20px}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams small{grid-column:3;grid-row:1}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams{min-height:0;grid-template-rows:minmax(0,1fr)}
+}
+body:has(#app:not(.hide) #score[data-controls=phone]:not(.hide)):not(.phoneGameMenuOpen) #basketballReviewChanges:not([hidden]){
+ position:fixed;bottom:54px;left:5px;z-index:30
+}
+@media(max-width:700px),(max-height:520px) and (pointer:coarse){
+ #phoneRoster{width:min(98vw,700px);max-height:98dvh;margin:auto;padding:8px}
+ #phoneRoster h2{font-size:18px;margin:0 0 5px}
+ #phoneRosterStatus:empty{display:none}
+ #phonePlayers{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:3px}
+ #phonePlayers button{font:700 13px/1.1 system-ui;padding:3px;min-height:42px}
+ body:not(.phoneGameMenuOpen):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){position:fixed;inset:0;margin:0}
+}

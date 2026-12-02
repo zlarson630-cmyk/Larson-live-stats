@@ -5,22 +5,22 @@
 <link rel="stylesheet" href="game-center.css?v=public-home">
 <style>.login-button{background:#a31723;color:white;border-radius:6px;padding:9px 18px;font-weight:700;text-decoration:none}#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
 <script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(auth.get('type')==='signup'){location.replace('start.html'+location.search+location.hash);return;}if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
-<link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script></head><body>
-<header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a><a data-guest-only class="login-button" href="profile.html#profileLogin">Log in</a></div></header>
+<link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=main4"></script></head><body>
+
 <main><div data-member-only><nav data-site-nav="main" data-page="home"></nav></div>
 <section data-guest-only class="public-intro" id="publicIntro" aria-labelledby="followTitle">
   <div><h1 id="followTitle">Follow the game live.</h1>
-  <a class="score-button" href="#gameCenter">View live scores</a>
+  <a class="score-button" href="media.html">View live scores</a>
   <a class="learn-link" href="#basketballPreview">Explore basketball ↓</a>
   <a class="learn-link" href="start.html">New scorer? Start here →</a></div>
 </section>
 <section class="ticker" id="scoreTicker" aria-labelledby="tickerTitle">
   <h2 id="tickerTitle">Live &amp; today</h2>
   <div id="tickerGames" class="ticker-games" role="group" aria-label="Live and today’s games" tabindex="0">Loading scores…</div>
-  <a href="#gameCenter" id="browseScores">Browse scores</a>
+  <a href="media.html" id="browseScores">Browse scores</a>
 </section>
 <section id="destinations" data-member-only aria-labelledby="destinationTitle">
-<div class="sectionheading"><h1 id="destinationTitle">Choose a sport</h1><p>Open a sport to start scoring or view its tools.</p></div>
+<div id="nextAssignment" hidden></div><p><a href="profile.html?view=games&amp;status=scheduled#games">Open my scheduled games</a></p><div class="sectionheading"><h1 id="destinationTitle">Choose a sport</h1><p>Open a sport to start scoring or view its tools.</p></div>
 <div class="grid">
 <a class="tile basketball" href="basketball-home.html"><span class="symbol" aria-hidden="true">🏀</span><h2>Basketball</h2><p>Live scoring, player stats &amp; Quick Roster Editor</p><span class="arrow" aria-hidden="true">↗</span></a>
 <a class="tile soccer" href="sport-home.html?sport=soccer"><span class="symbol" aria-hidden="true">⚽</span><h2>Soccer</h2><p>Live matches, game events &amp; reports</p><span class="arrow" aria-hidden="true">↗</span></a>
@@ -35,8 +35,8 @@
 <div class="sectionheading"><h2 id="managementTitle">Management</h2><p>Manage teams and player rosters, team branding, and saved games.</p></div>
 <div class="grid">
 <a class="tile games" href="profile.html?view=games#games"><span class="symbol" aria-hidden="true">▤</span><h2>My Games</h2><p>Search, filter, and organize saved games</p><span class="arrow" aria-hidden="true">↗</span></a>
-<a class="tile teams" href="profile.html?view=teams#teams"><span class="symbol" aria-hidden="true">👥</span><h2>My Teams</h2><p>Find player rosters by team</p><span class="arrow" aria-hidden="true">↗</span></a>
-<a class="tile brands" href="brands.html"><span class="symbol" aria-hidden="true">🛡️</span><h2>Team Brands</h2><p>Logos, colors, and uniforms</p><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile teams" href="profile.html?view=teams#teams"><span class="symbol" aria-hidden="true">👥</span><h2>My Rosters</h2><p>Find player rosters by team</p><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile brands" href="brands.html"><span class="symbol" aria-hidden="true">🛡️</span><h2>School branding</h2><p>Logos, colors, and uniforms</p><span class="arrow" aria-hidden="true">↗</span></a>
 </div>
 </section>
 <details id="gameCenter">
@@ -46,7 +46,7 @@
 <a class="game-back" href="./" hidden>Back to home</a>
 <div class="game-filters" id="gameFilters">
   <label data-member-only>Game scope <select id="gameScope">
-    <option value="mine">My Teams</option><option value="conference">NIC-10</option>
+    <option value="mine">My Rosters</option><option value="conference">NIC-10</option>
     <option value="association">IHSA</option><option value="all">All Games</option>
   </select></label>
   <label>Sport <select id="gameSport">
@@ -73,4 +73,4 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script src="live.js?v=game-center"></script><script src="affiliations.js"></script>
 <script src="team-brands.js?v=brand-city"></script><script src="game-center.js?v=public-home"></script>
-</body></html>
+<script src="pregame.js"></script><script src="dashboard-assignment.js"></script></body></html>

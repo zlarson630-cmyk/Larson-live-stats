@@ -3,7 +3,7 @@ const wfModes={basic:'Basic · team totals',streamlined:'Streamlined · scoreboo
 const wfIsFull=mode=>mode==='full'||mode==='fullchart';
 let wfLayout='auto';
 try{wfLayout=localStorage.getItem('lls-basketball-control-layout')||'auto';}catch{}
-function wfIsPhone(){return wfLayout==='phone'||(wfLayout==='auto'&&matchMedia('(max-width:700px)').matches);}
+function wfIsPhone(){return wfLayout==='phone'||(wfLayout==='auto'&&matchMedia('(max-width:700px), (max-height:520px) and (pointer:coarse)').matches);}
 function wfSetLayout(layout){if(wfDraft){wfMessage='Finish or skip the current play first.';wfRender();return;}wfLayout=layout;try{localStorage.setItem('lls-basketball-control-layout',layout);}catch{}wfRender();}
 let wfDraft=null,wfBusy=false,wfSubmitting=false,wfGame=null,wfInput='',wfMessage='';
 let wfDigits='',wfLastTrail=[],wfLastPlay=null,wfChipEdit=null,wfSteps=[],wfKeyQueue=Promise.resolve(),wfKeyGeneration=0;
@@ -1150,10 +1150,18 @@ function wfRenderBox(){
 
 function wfExplainAction(action){wfMessage=action==='assist'?'Record a made field goal to credit its assist.':'Choose a shot type and player, then select Missed.';wfRender();}
 function wfOpenLatestChart(){const e=state.events.find(e=>['score','miss'].includes(e.kind)&&e.points>1);if(e)openBasketballShotLocation(e.id);else{wfMessage='Record a field-goal attempt first.';wfRender();}}
+function wfTogglePhoneMenu(){
+ const open=document.body.classList.toggle('phoneGameMenuOpen');
+ el('phoneGameMenu').setAttribute('aria-expanded',String(open));
+ el('phoneGameMenu').textContent=open?'Back to scoring':'Menu';
+ if(open)el('basketballGameControls').open=true;
+ window.scrollTo(0,0);
+}
 function wfRenderPhone(){
  const box=el('wfPhoneTeams');if(!box)return;
  el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);
  const disabled=wfBusy||!!wfDraft||!canWrite()||gameLocked(state);
+ el('phoneGameType').textContent=state.demo?'Practice':'Live';
  const attempts=basketballPhoneAttempts(state);
  el('phoneTracking').value=attempts?'all':'makes';
  el('phoneTracking').disabled=disabled;
@@ -1164,7 +1172,7 @@ function wfRenderPhone(){
    const label=made?(points===1?'FT +1':'+'+points):'Missed '+(points===1?'FT':points);
    return btn(label,'wfPhoneShot('+arg+','+points+(made?'':',false')+')');
   }).join('');
-  return '<section style="--phone-jersey:'+uniform(team)+';--phone-ink:'+uniformInk(team)+'"><h3>'+escapeHtml(SoccerBrand.name(state,team))+'</h3><strong>'+state.scores[team]+'</strong><small>Fouls '+state.fouls[team]+'</small><div class="phone-makes">'+shots(true)+'</div>'+(attempts?'<div class="phone-misses">'+shots(false)+'</div>':'')+btn('Foul','wfPhoneFoul('+arg+')')+'<details><summary>More</summary>'+btn('Technical','wfPhoneTechnical('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</details></section>';
+  return '<section style="--phone-jersey:'+uniform(team)+';--phone-ink:'+uniformInk(team)+'"><h3>'+escapeHtml(SoccerBrand.name(state,team))+'</h3><strong>'+state.scores[team]+'</strong><small>Fouls '+state.fouls[team]+'</small><div class="phone-makes">'+shots(true)+'</div>'+(attempts?'<div class="phone-misses">'+shots(false)+'</div>':'')+'<div class="phone-admin-row">'+btn('Foul','wfPhoneFoul('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</div><details><summary>More</summary>'+btn('Technical','wfPhoneTechnical('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</details></section>';
  }).join('');
  const last=state.events[0];
  el('phoneLast').textContent=last?[SoccerBrand.name(state,last.team),last.kind==='foul'?'Foul':playLabel(last),last.scorer??last.player].map((v,i)=>i===2&&v!=null?'#'+basketballJerseyLabel(v):v).filter(Boolean).join(' · '):'No plays yet';

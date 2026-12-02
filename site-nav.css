@@ -15,3 +15,17 @@
 [data-site-nav=game] .sportsMenu{top:auto;bottom:calc(100% + 4px)}
 [data-site-nav=main] a[aria-current=page]{background:#fce9ed;color:#871d31}
 @media(max-width:500px){.navHierarchy{gap:4px 8px}.navHierarchy>a{padding:6px}.navHierarchy>details>summary{padding:6px 8px}}
+[data-site-nav]{display:none!important}
+#llsHeader{position:relative;z-index:8;background:#152236;color:white;font:700 16px/1.2 system-ui,sans-serif}
+#llsHeader nav{display:flex;align-items:center;gap:4px;max-width:1120px;margin:auto;padding:3px 10px;color:white}
+#llsHeader a,#llsHeader summary{display:inline-flex;align-items:center;min-height:44px;padding:4px 12px;color:inherit;text-decoration:none;cursor:pointer;font:inherit;border:0;background:transparent}
+#llsHeader img{width:30px;height:30px}
+#llsHeader details{position:relative;margin:0;padding:0;border:0;background:none}
+#llsHeader summary::after{content:'▾';margin-left:4px}
+#llsHeader details div{position:absolute;right:0;min-width:150px;background:#152236;color:white;box-shadow:0 5px 15px #0004}
+#llsHeader details a{display:flex}
+#llsHeader [aria-current=page]{text-decoration:underline;text-underline-offset:5px}
+#llsHeader [hidden],#llsHeader .exitGame,#llsHeader.inGame nav{display:none}
+#llsHeader.inGame{background:transparent;color:#823042}
+#llsHeader.inGame .exitGame{display:inline-flex;font-size:14px}
+@media(max-width:500px){#llsHeader nav{gap:0;padding:0 3px}#llsHeader nav a,#llsHeader summary{padding:3px 6px;font-size:14px}#llsHeader img{width:23px}}
