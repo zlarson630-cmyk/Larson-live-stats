@@ -2,12 +2,13 @@
   const host = document.getElementById('gameCenter');
   const filters = document.getElementById('gameFilters');
   const scope = document.getElementById('gameScope');
+  const directorySearch = document.getElementById('directorySearch');
   const sport = document.getElementById('gameSport');
   const notice = document.getElementById('gameNotice');
   const sections = document.getElementById('gameSections');
   const ticker = document.getElementById('tickerGames');
   const requestedMatch = new URLSearchParams(location.search).get('match');
-  const detail = /^[A-Z0-9]{6}$/.test(requestedMatch || '') ? requestedMatch : '';
+  const detail = !directorySearch && /^[A-Z0-9]{6}$/.test(requestedMatch || '') ? requestedMatch : '';
   const sports = {basketball:'Basketball', soccer:'Soccer', volleyball:'Volleyball'};
   const groups = [
     ['live', 'Live now', 'updated_at', false],
@@ -47,6 +48,10 @@
 
   function matches(game) {
     if (sport.value !== 'all' && game.sport !== sport.value) return false;
+    if (directorySearch) {
+      const query = directorySearch.value.trim().toLocaleLowerCase();
+      return Object.values(game.teams).some(team => team.name.toLocaleLowerCase().includes(query));
+    }
     if (!account || scope.value === 'all') return true;
     const sides = Object.values(game.teams);
     if (scope.value === 'mine') {
@@ -61,7 +66,7 @@
 
   function gameLink(game) {
     const path = game.status === 'upcoming' || game.sport === 'volleyball' ? './?match=' :
-      game.sport === 'soccer' ? 'soccer-broadcast.html?game=' : account ? 'basketball.html?game=' : 'view.html?game=';
+      game.sport === 'soccer' ? 'soccer-broadcast.html?game=' : account && !directorySearch ? 'basketball.html?game=' : 'view.html?game=';
     return path + encodeURIComponent(game.id);
   }
 
@@ -193,10 +198,10 @@
   function render() {
     const visible = detail ? rows : rows.filter(matches);
     const today = day.format(new Date());
-    const signature = JSON.stringify([account, visible, loaded, loadError, scope.value, sport.value, today, [...adminActions.values()], changingGame]);
+    const signature = JSON.stringify([account, visible, loaded, loadError, scope?.value, sport.value, today, [...adminActions.values()], changingGame]);
     if (signature === lastRender) return;
     lastRender = signature;
-    if (!detail) renderTicker(visible.filter(game => {
+    if (ticker && !detail) renderTicker(visible.filter(game => {
       if (game.status === 'live') return true;
       const timestamp = game.status === 'upcoming' ? game.scheduled_at : game.final_at;
       return timestamp && day.format(new Date(timestamp)) === today;
@@ -274,17 +279,18 @@
   function applyBrands({owner, phase}) {
     const newAccount = owner || '';
     const changed = newAccount !== account;
-    let choice = scope.value;
+    let choice = scope?.value;
     account = newAccount;
     document.body.classList.toggle('signed-in', Boolean(account));
-    if (!account) host.open = true;
-    else if (changed && location.hash !== '#gameCenter') host.open = false;
+    if (!directorySearch && !account) host.open = true;
+    else if (!directorySearch && changed && location.hash !== '#gameCenter') host.open = false;
     if (changed) {
       adminActions.clear();
       changingGame = '';
       adminStatus.textContent = '';
       loadAdminActions();
     }
+    if (directorySearch) { render(); return; }
     if (changed || phase === 'ready') {
       try { choice = localStorage.getItem(storageKey()) || 'mine'; } catch { choice = 'mine'; }
     }
@@ -317,10 +323,11 @@
     for (const link of document.querySelectorAll('a[href="#gameCenter"]')) {
       link.addEventListener('click', () => { host.open = true; });
     }
-    try { scope.value = localStorage.getItem(storageKey()) || 'mine'; } catch {}
+    if (scope) try { scope.value = localStorage.getItem(storageKey()) || 'mine'; } catch {}
     TeamBrands.subscribe(applyBrands);
     TeamBrands.connect(Live.client);
-    scope.addEventListener('change', () => {
+    directorySearch?.addEventListener('input', render);
+    scope?.addEventListener('change', () => {
       try { localStorage.setItem(storageKey(), scope.value); } catch {}
       render();
     });

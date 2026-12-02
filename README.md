@@ -58,7 +58,7 @@ The connected database has the public display updates in `supabase/002_soccer_cl
 - `quick-game.html`: sport launcher. Basketball and soccer retain their existing setup; volleyball accepts team-name prefill.
 - `volleyball.html`: local event-replay scoring, undo and validated JSON export/import, with opt-in public score publishing.
 - `schedule.html`: browser-local drafts with duplicate warnings and JSON export/import, plus authenticated owner-private Supabase scheduling (`scheduled_games`) and explicit local-draft upload. Cloud schedules are not public, and signed-in cross-device behavior still needs manual testing.
-- `games.html`: read-only recent public scoreboard directory, limited to the 40 most recently updated records, with team search and 30-second refresh. The existing public table does not contain sport or official verification state; directory links now open the read-only sport-neutral `view.html` page; sport-specific labels and clock semantics still require a sport-aware public projection.
+- `games.html`: branded public Game Center directory with team search, live scores, upcoming matchups, and recent finals.
 - `shared/game-identity.cjs`: conservative possible-duplicate matching. It never merges records automatically.
 - `supabase/PROPOSAL_community_scoring.sql`: **not applied**. Community reporting and moderation are not active.
 
