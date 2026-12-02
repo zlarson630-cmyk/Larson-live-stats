@@ -212,7 +212,12 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
 .phoneBar :is(a,button,select){padding:3px 6px;margin:0}
 #phoneGameType{font-size:.78rem}
 #wfPhoneTeams h3{color:var(--phone-ink)}
-#score #wfPhoneTeams .phone-admin-row{display:grid;grid-template-columns:1fr 1fr}
+#score #wfPhoneTeams section>div{display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr)}
+#score #wfPhoneTeams section{background:#eef1f5;color:#172332}
+#score #wfPhoneTeams h3{color:inherit}
+#score #wfPhoneTeams button{background:var(--phone-jersey);color:var(--phone-ink);border:1px solid color-mix(in srgb,var(--phone-jersey),#172332 40%)}
+#score #wfPhoneTeams .phone-misses button{font-weight:600}
+
 @media(max-width:700px),(max-height:520px) and (pointer:coarse){
  body:not(.phoneGameMenuOpen):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){
   overflow:hidden;
@@ -226,12 +231,12 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
  body:not(.phoneGameMenuOpen) #score[data-controls=phone] .wf-phone{
   display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;gap:3px;padding:0
  }
- body:not(.phoneGameMenuOpen) #wfPhoneTeams{min-height:0;gap:4px}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams{min-height:0;grid-template-rows:minmax(0,1fr);gap:4px}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams section{
-  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(42px,2fr) minmax(42px,1fr);
+  min-height:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:2.1em auto minmax(0,3.6fr) minmax(0,2fr);
   gap:3px;align-content:stretch;align-items:stretch;margin:0;padding:4px;
  }
- body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:auto auto minmax(42px,2fr) minmax(42px,1.35fr) minmax(42px,1fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:2.1em auto minmax(0,3.6fr) minmax(0,3fr) minmax(0,2fr)}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams h3{grid-column:1/-1;align-self:center;font:800 clamp(14px,4.2vw,20px)/1.05 system-ui;margin:0}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams strong{grid-column:1;grid-row:2;font:800 clamp(23px,6vw,32px)/1 system-ui}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams small{align-self:center;font-size:12px}
@@ -244,10 +249,10 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
  .phoneBar :is(a,button,select){display:inline-flex;align-items:center;min-height:36px}
  body.phoneGameMenuOpen #phoneGameMenu{position:fixed;top:4px;right:6px;z-index:35}
 }
-@media(max-height:440px) and (pointer:coarse){
+@media(max-height:440px){
  body:not(.phoneGameMenuOpen) #wfPhoneTeams section,
- body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){min-height:0;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:26px minmax(0,2fr) minmax(0,1fr)}
- body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:26px minmax(0,2fr) minmax(0,1.35fr) minmax(0,1fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){min-height:0;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:26px minmax(0,3.6fr) minmax(0,2fr)}
+ body:not(.phoneGameMenuOpen) #wfPhoneTeams section:has(.phone-misses){grid-template-rows:26px minmax(0,3.6fr) minmax(0,3fr) minmax(0,2fr)}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams h3{grid-column:1;grid-row:1;font-size:14px}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams strong{grid-column:2;grid-row:1;font-size:20px}
  body:not(.phoneGameMenuOpen) #wfPhoneTeams small{grid-column:3;grid-row:1}

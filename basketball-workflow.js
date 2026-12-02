@@ -1168,8 +1168,8 @@ function wfRenderPhone(){
  const btn=(label,action)=>'<button type="button" '+(disabled?'disabled ':'')+'onclick="'+action+'">'+label+'</button>';
  box.innerHTML=['away','home'].map(team=>{
   const arg="'"+team+"'";
-  const shots=made=>[2,3,1].map(points=>{
-   const label=made?(points===1?'FT +1':'+'+points):'Missed '+(points===1?'FT':points);
+  const shots=made=>(made?[3,2,1]:[1,2,3]).map(points=>{
+   const label=made?'+'+points+(points===1?' FT':''):'−'+points+' · Missed '+(points===1?'FT':points+'PT');
    return btn(label,'wfPhoneShot('+arg+','+points+(made?'':',false')+')');
   }).join('');
   return '<section style="--phone-jersey:'+uniform(team)+';--phone-ink:'+uniformInk(team)+'"><h3>'+escapeHtml(SoccerBrand.name(state,team))+'</h3><strong>'+state.scores[team]+'</strong><small>Fouls '+state.fouls[team]+'</small><div class="phone-makes">'+shots(true)+'</div>'+(attempts?'<div class="phone-misses">'+shots(false)+'</div>':'')+'<div class="phone-admin-row">'+btn('Foul','wfPhoneFoul('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</div><details><summary>More</summary>'+btn('Technical','wfPhoneTechnical('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</details></section>';
