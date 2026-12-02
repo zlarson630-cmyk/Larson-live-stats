@@ -27,7 +27,7 @@ function wfComputerActions(mode){
  const actions=[
   ['2-point shot · J',"wfToken('J')",true],
   ['Layup · L',"wfToken('L')",true],
-  ['Dunk · U',"wfToken('U')",true],
+  ['Dunk · D',"wfToken('D')",true],
   ['3-point shot · Y',"wfToken('Y')",true],
   ['Free throw · E',"wfToken('E')",true],
   ['Personal foul · F',"wfToken('F')",true],
@@ -633,9 +633,9 @@ async function wfApplyToken(raw,fromCommand=false){
   if(token==='H'||token==='V')return wfSetTeam(token==='H'?'home':'away',fromCommand);
   if(token==='G'){return true;}
   const team=wfOffense(state),full=wfIsFull(wfMode(state));
-  const shotLabel={J:'2-point shot',Y:'3-point shot',E:'Free throw',L:'Layup',U:'Dunk'}[token];
+  const shotLabel={J:'2-point shot',Y:'3-point shot',E:'Free throw',L:'Layup',D:'Dunk'}[token];
   if(token==='I'&&full){openBasketballSubs(team,true);return true;}
-  if(shotLabel)wfDraft={action:'shot',points:token==='Y'?3:token==='E'?1:2,shotType:{L:'layup',U:'dunk'}[token],team,offense:team,stage:'player',trail:[SoccerBrand.name(state,team),shotLabel]};
+  if(shotLabel)wfDraft={action:'shot',points:token==='Y'?3:token==='E'?1:2,shotType:{L:'layup',D:'dunk'}[token],team,offense:team,stage:'player',trail:[SoccerBrand.name(state,team),shotLabel]};
   else if(token==='F'||token==='C'){
    const technical=token==='C';
    wfDraft={action:'foul',technical,team:wfOther(team),stage:'team',trail:[technical?'Technical foul':'Personal foul']};
