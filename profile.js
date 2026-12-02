@@ -116,7 +116,7 @@ window.ProfileData=(()=>{
  function identity(next,error){
   if(user?.id!==next?.id){
    removedTeams=new Set();openTeams.clear();removalsReady=false;
-   if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';}
+   if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';for(const field of ['season','level','league','state'])$('teamFilter-'+field).value='';}
   }
   user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
   if(!dashboard)return;
@@ -135,7 +135,7 @@ window.ProfileData=(()=>{
  let teams=allTeams.filter(t=>removed(t)===showRemoved);
  for(const field of ['season','level','league','state']){
   const select=$('teamFilter-'+field),selected=select.value;
-  const values=[...new Set(teams.map(t=>t[field]||'Unspecified'))].sort();
+  const values=[...new Set([...teams.map(t=>t[field]||'Unspecified'),...(selected?[selected]:[])])].sort();
   const signature=JSON.stringify(values);
   if(select.dataset.options!==signature){
    select.dataset.options=signature;select.textContent='';
