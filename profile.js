@@ -17,28 +17,29 @@ window.ProfileData=(()=>{
   }
   return out;
  }
- function teams(brands,games,rosters){
+ function teams(brands,games,rosters,saved=[]){
   const groups=new Map(),gameSides=new Map();
   const normalizeYear=value=>{
    const text=String(value||'').trim(),match=/^(\d{4})\s*[-–—/]\s*(\d{2}|\d{4})$/.exec(text);
    return match?match[1]+'–'+(match[2].length===2?String(Number(match[1])+1).slice(0,2)+match[2]:match[2]):text;
   };
-  function group(name,sport,meta,brandId,snapshot={}){
+  function group(name,sport,meta,brandId,snapshot={},explicit=false){
    if(typeof name!=='string'||!name.trim())return;
    const school=name.trim().toLowerCase();
-   const brand=brands.find(b=>brandId&&b.id===brandId)||brands.find(b=>b.name.trim().toLowerCase()===school);
+   const brand=brands.find(b=>brandId&&b.id===brandId)||(!explicit&&brands.find(b=>b.name.trim().toLowerCase()===school));
    const season=normalizeYear(meta.season),program=(meta.program||'').toLowerCase(),level=(meta.level||'').toLowerCase();
    const key=JSON.stringify([school,sport,season,program,level]);
    if(!groups.has(key)){
     const fallback=window.Affiliations?.defaults(name)||{};
     const association=snapshot.association||brand?.association||fallback.association;
-    const title=[season||'Year unspecified',program,sport,level==='jv'?'JV':level,brand?.name||name.trim()].filter(Boolean).join(' · ');
-    groups.set(key,{key,name:brand?.name||name.trim(),school,title,season,program,sport,level,brand,
+    const title=[season||'Year unspecified',program,sport,level==='jv'?'JV':level,name.trim()].filter(Boolean).join(' · ');
+    groups.set(key,{key,name:name.trim(),school,title,season,program,sport,level,brand,
      league:snapshot.conference||brand?.conference||fallback.conference||'',
      state:snapshot.state||brand?.state||(association==='IHSA'?'IL':''),games:[],rosters:[]});
    }
    return groups.get(key);
   }
+  for(const row of saved)group(row.name,row.sport,row,row.brand_id,{},true);
   for(const g of games)for(const side of ['home','away']){
    const s=g.state,metadata=s.teamSeasons?.[side]||{},sport=g.sport||s.sport||'basketball';
    const played=/^(\d{4})-(\d{2})-/.exec(s.scheduledAt||s.finalAt||'');
@@ -99,7 +100,7 @@ window.ProfileData=(()=>{
  let user=null,generation=0,cloudGames=[],seasonRosters={},cloudError='';
  const changingGames=new Set();
  const changingTeams=new Set(), openTeams=new Set();
- let removedTeams=new Set(), removalsReady=false;
+ let removedTeams=new Set(), removalsReady=false, savedTeams=[];
  if(dashboard){
   const params=new URLSearchParams(window.location?.search),view=params.get('view'),sport=params.get('sport');
   if(['games','teams'].includes(view)){
@@ -115,7 +116,7 @@ window.ProfileData=(()=>{
  function empty(host,text){host.append(node('p',text,'profileHint'))}
  function identity(next,error){
   if(user?.id!==next?.id){
-   removedTeams=new Set();openTeams.clear();removalsReady=false;
+   removedTeams=new Set();savedTeams=[];openTeams.clear();removalsReady=false;
    if(dashboard){$('teamActionStatus').textContent='';$('teamListView').value='active';for(const field of ['season','level','league','state'])$('teamFilter-'+field).value='';}
   }
   user=next;chip.dataset.state=error?'unknown':user?'signed-in':'signed-out';chipText.textContent=error?'Account unavailable':user?'Profile · '+(user.email||'Signed in'):'Sign in · My profile';chip.title=user?.email||chipText.textContent;
@@ -128,7 +129,10 @@ window.ProfileData=(()=>{
  const current=window.TeamBrands?.state?.();if(current?.owner&&current.owner!==user?.id)brands=[];if(current)$('profileBrandStatus').textContent=current.message;else $('profileBrandStatus').textContent='Sign in to view your cloud brands.';
  const keptGames=all.filter(g=>g.state.libraryStatus!=='trash');
  const rosters=ProfileData.rosters(keptGames,user&&window.CloudLibrary?.state().owner===user.id?seasonRosters:{});
- const allTeams=ProfileData.teams(brands,keptGames,rosters);
+ const allTeams=ProfileData.teams(brands,keptGames,rosters,savedTeams);
+ const formBrand=$('newTeamBrand'),previous=formBrand.value;
+ brandOptions(formBrand,brands,previous);
+ $('newTeamSave').disabled=!removalsReady;
  const showRemoved=$('teamListView').value==='removed';
  const removed=t=>removedTeams.has(t.key)||removedTeams.has(t.school);
  const activeCount=allTeams.filter(t=>!removed(t)).length;
@@ -164,7 +168,13 @@ window.ProfileData=(()=>{
   const key=team.key,e=node('details',undefined,'profileCard');
   e.open=openTeams.has(key);
   e.ontoggle=()=>{if(e.isConnected){if(e.open)openTeams.add(key);else openTeams.delete(key);}};
-  e.append(node('summary',team.title));
+  const summary=node('summary',team.title);
+  if(team.brand){
+   const line=node('span',undefined,'team-brand-line'),logo=window.TeamBrands?.logo(team.brand.logo);
+   if(logo){const img=node('img');img.src=logo;img.alt='';line.append(img);}
+   line.append(node('span',team.brand.name));summary.append(line);
+  }
+  e.append(summary);
   $('profileTeams').append(e);
   e.append(node('p',team.games.length+' saved game'+(team.games.length===1?'':'s')));
   if(!team.rosters.length)empty(e,'No saved player roster.');
@@ -175,6 +185,13 @@ window.ProfileData=(()=>{
    e.append(details);
   }
   for(const g of team.games)link(e,g.state.away+' at '+g.state.home+' · '+ProfileData.score(g)+' · '+g.id,ProfileData.href(g));
+  if(!showRemoved){
+   const label=node('label','Assigned brand '),select=node('select');
+   brandOptions(select,brands,team.brand?.id||'');
+   select.disabled=!removalsReady;
+   select.onchange=async()=>{select.disabled=true;await saveTeam(team,select.value,false);};
+   label.append(select);e.append(label);
+  }
   if(team.brand)link(e,'View team brand','brands.html?team='+encodeURIComponent(team.brand.id));
   const button=node('button',showRemoved?'Restore to My Teams':'Remove from My Teams');
   button.type='button';
@@ -210,6 +227,32 @@ window.ProfileData=(()=>{
  }
  for(const name of ['Teams','Brands','Games']){const host=$('profile'+name);if(!host.children.length)empty(host,q?'No matching '+name.toLowerCase()+'.':name==='Games'?(!user?'Sign in to see your saved games.':all.length?'No games match these filters.':'No saved games here yet. Create a game in Basketball or Soccer.'):name==='Teams'?(showRemoved?'No removed teams.':'No teams to show.'):'No team brands here yet.')}
  }
+ function brandOptions(select,brands,selected){
+  select.textContent='';
+  const none=node('option','No brand');none.value='';select.append(none);
+  for(const b of brands){const option=node('option',b.name);option.value=b.id;select.append(option);}
+  select.value=selected||'';
+ }
+ async function saveTeam(team,brandId,create){
+  const owner=user?.id;
+  if(!owner||!removalsReady)return;
+  try{
+   if(removedTeams.has(team.key)||removedTeams.has(team.school))throw Error('This team is in Removed teams. Restore it there.');
+   const row={owner_id:owner,team_key:team.key,name:team.name,sport:team.sport,season:team.season,program:team.program,level:team.level,brand_id:brandId||null};
+   const table=Live.client.from('account_season_teams');
+   const {error}=create?await table.insert(row):await table.upsert(row,{onConflict:'owner_id,team_key'});
+   if(error)throw error.code==='23505'?Error('This team already exists. Open its card to change the brand.'):error;
+   if(user?.id!==owner)return;
+   if(create){
+    $('createTeamPanel').open=false;$('newTeamName').value='';$('newTeamBrand').value='';
+    $('teamListView').value='active';$('profileSearch').value='';
+    for(const field of ['season','level','league','state'])$('teamFilter-'+field).value='';
+   }
+   openTeams.add(team.key);$('teamActionStatus').textContent=create?'Team saved.':'Brand assignment saved.';
+   await refresh();
+  }catch(e){if(user?.id===owner)$('teamActionStatus').textContent=e.message;}
+  finally{render();}
+ }
  async function changeTeam(name,restore,key){
   const owner=user?.id;
   if(!owner||!removalsReady||changingTeams.has(key))return;
@@ -228,13 +271,13 @@ window.ProfileData=(()=>{
   }catch(e){if(user?.id===owner)$('teamActionStatus').textContent=e.message;}
   finally{changingTeams.delete(key);render();}
  }
- async function readRemoved(owner){
-  const keys=new Set();
+ async function readTeamRows(owner,table,fields){
+  const rows=[];
   for(let offset=0;;offset+=500){
-   const {data,error}=await Live.client.from('removed_profile_teams').select('team_key').eq('owner_id',owner).order('team_key').range(offset,offset+499);
+   const {data,error}=await Live.client.from(table).select(fields).eq('owner_id',owner).order('team_key').range(offset,offset+499);
    if(error)throw error;
-   for(const row of data)keys.add(row.team_key);
-   if(data.length<500)return keys;
+   rows.push(...data);
+   if(data.length<500)return rows;
   }
  }
  async function changeGameTrash(game,trash,button){
@@ -252,13 +295,32 @@ window.ProfileData=(()=>{
   finally{changingGames.delete(game.id);render();}
  }
  async function refresh(){const token=++generation;cloudGames=[];cloudError='';if(dashboard){seasonRosters=window.CloudLibrary?.rosters()||{};$('profileStatus').textContent='Checking account and loading saved items…';render()}
-  try{if(!window.Live?.client)throw Error('Account service unavailable');const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(token!==generation)return;identity(data?.session?.user||null);if(dashboard&&user){const accountId=user.id;const [loaded,removed]=await Promise.all([ProfileData.cloud(Live.client,accountId),readRemoved(accountId)]);
-  if(token!==generation)return;cloudGames=loaded;removedTeams=removed;removalsReady=true;await window.CloudLibrary?.ready?.();if(token!==generation)return;seasonRosters=window.CloudLibrary?.rosters()||{}}}
+  try{if(!window.Live?.client)throw Error('Account service unavailable');const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(token!==generation)return;identity(data?.session?.user||null);if(dashboard&&user){const accountId=user.id;const [loaded,removed,saved]=await Promise.all([ProfileData.cloud(Live.client,accountId),readTeamRows(accountId,'removed_profile_teams','team_key'),readTeamRows(accountId,'account_season_teams','team_key,name,sport,season,program,level,brand_id')]);
+  if(token!==generation)return;cloudGames=loaded;removedTeams=new Set(removed.map(r=>r.team_key));savedTeams=saved;removalsReady=true;await window.CloudLibrary?.ready?.();if(token!==generation)return;seasonRosters=window.CloudLibrary?.rosters()||{}}}
   catch(e){if(token!==generation)return;cloudGames=[];cloudError=e.message;if(!user)identity(null,true)}
   if(token!==generation)return;if(dashboard){render();$('profileStatus').textContent=cloudError?'Account games could not be loaded: '+cloudError+' · Use Refresh to retry.':(user&&window.CloudLibrary?.state().phase==='offline'?window.CloudLibrary.state().message:'Your library is saved in the cloud and available on every device where you sign in.')}
  }
  window.CloudLibrary?.connect?.(window.Live?.client);window.CloudLibrary?.subscribe?.(()=>{seasonRosters=window.CloudLibrary.rosters();render()});window.TeamBrands?.connect?.(window.Live?.client);window.TeamBrands?.subscribe?.(()=>render());
  window.Live?.client?.auth.onAuthStateChange((event,session)=>{generation++;cloudGames=[];identity(session?.user||null);render();setTimeout(refresh,0)});
+ if(dashboard){
+  const now=new Date(),year=now.getFullYear()-(now.getMonth()<6?1:0);
+  $('newTeamYear').value=year+'–'+(year+1);
+  $('newTeamBrand').onchange=()=>{
+   const brand=window.TeamBrands?.list().find(b=>b.id===$('newTeamBrand').value);
+   if(brand&&!$('newTeamName').value.trim())$('newTeamName').value=brand.name;
+  };
+  $('createSeasonTeam').onsubmit=async event=>{
+   event.preventDefault();
+   const name=$('newTeamName').value.trim(),season=$('newTeamYear').value.trim();
+   const [first,last]=season.split(/[-–/]/).map(v=>v.trim());
+   if(!name||!last||!(String(Number(first)+1)===last||String(Number(first)+1).slice(-2)===last)){
+    $('teamActionStatus').textContent='Enter a team name and consecutive school years.';return;
+   }
+   const [team]=ProfileData.teams([],[],[],[{name,season,sport:$('newTeamSport').value,program:$('newTeamProgram').value,level:$('newTeamLevel').value}]);
+   $('newTeamSave').disabled=true;
+   await saveTeam(team,$('newTeamBrand').value,true);
+  };
+ }
  if(dashboard){for(const field of ['season','level','league','state'])$('teamFilter-'+field).addEventListener('change',render);$('teamListView').addEventListener('change',render);$('profileSearch').addEventListener('input',render);$('profileSport').addEventListener('change',render);$('profileGameStatus').addEventListener('change',render);$('profileGameSort').addEventListener('change',render);$('profileRefresh').onclick=async()=>{await Promise.allSettled([refresh(),window.TeamBrands?.refresh?.(),window.CloudLibrary?.refresh?.()])};$('profileSignIn').onsubmit=async e=>{e.preventDefault();const button=e.submitter||e.target.querySelector('button');button.disabled=true;const password=$('profilePassword').value;$('profilePassword').value='';try{if(!window.Live?.client)throw Error('Account service unavailable. Refresh and retry.');const {error}=await Live.client.auth.signInWithPassword({email:$('profileEmail').value.trim(),password});if(error)throw error;$('profileAuthMessage').textContent='';await refresh()}catch(e){$('profileAuthMessage').textContent='Sign-in failed: '+e.message}finally{button.disabled=false}};
  $('profileSignOut').onclick=async()=>{const button=$('profileSignOut');button.disabled=true;try{const {error}=await Live.client.auth.signOut();if(error)throw error;generation++;cloudGames=[];identity(null);render();await refresh()}catch(e){$('profileStatus').textContent='Sign-out failed: '+e.message}finally{button.disabled=false}};
  window.addEventListener('focus',refresh);window.addEventListener('online',refresh);

@@ -2,7 +2,7 @@
 window.TeamBrands=(()=>{
  const key='lls-team-brands-v1',hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f;
  function logo(v){v=String(v||'').trim();if(v.length>400000)return '';if(/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(v))return v;try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}}
- function normalize(v){if(!v||typeof v!=='object'||!String(v.name||'').trim())throw Error('Enter a team name.');const kit=(k,f)=>({jersey:hex(k?.jersey,f.jersey),ink:hex(k?.ink,f.ink),accent:hex(k?.accent,f.accent),nickname:String(k?.nickname||'').trim().slice(0,60)});return {id:String(v.id||'team-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)).slice(0,90),name:String(v.name).trim().slice(0,100),nickname:String(v.nickname||'').trim().slice(0,60),shortName:String(v.shortName||'').trim().slice(0,30),state:String(v.state||'').trim().toUpperCase().slice(0,2),conference:String(v.conference??window.Affiliations?.defaults(v.name).conference??'').trim().slice(0,80),association:String(v.association??window.Affiliations?.defaults(v.name).association??'').trim().slice(0,80),logo:logo(v.logo),kits:{whites:kit(v.kits?.whites,{jersey:'#ffffff',ink:'#252b34',accent:'#d71936'}),primary:kit(v.kits?.primary,{jersey:'#d71936',ink:'#ffffff',accent:'#252b34'}),alternate:v.kits?.alternate?kit(v.kits.alternate,{jersey:'#252b34',ink:'#ffffff',accent:'#d71936'}):null}}}
+ function normalize(v){if(!v||typeof v!=='object'||!String(v.name||'').trim())throw Error('Enter a team name.');const kit=(k,f)=>({jersey:hex(k?.jersey,f.jersey),ink:hex(k?.ink,f.ink),accent:hex(k?.accent,f.accent),nickname:String(k?.nickname||'').trim().slice(0,60)});return {id:String(v.id||'team-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)).slice(0,90),name:String(v.name).trim().slice(0,100),nickname:String(v.nickname||'').trim().slice(0,60),shortName:String(v.shortName||'').trim().slice(0,30),city:String(v.city||'').trim().slice(0,80),state:String(v.state||'').trim().toUpperCase().slice(0,2),conference:String(v.conference??window.Affiliations?.defaults(v.name).conference??'').trim().slice(0,80),association:String(v.association??window.Affiliations?.defaults(v.name).association??'').trim().slice(0,80),logo:logo(v.logo),kits:{whites:kit(v.kits?.whites,{jersey:'#ffffff',ink:'#252b34',accent:'#d71936'}),primary:kit(v.kits?.primary,{jersey:'#d71936',ink:'#ffffff',accent:'#252b34'}),alternate:v.kits?.alternate?kit(v.kits.alternate,{jersey:'#252b34',ink:'#ffffff',accent:'#d71936'}):null}}}
  let client=null,owner=null,email='',phase='signed-out',message='Sign in to view and save your cloud brands.',teams=[],revision=null,generation=0,queue=Promise.resolve(),started=false;
  const listeners=new Set();
  function decode(raw){if(!raw)return [];const d=JSON.parse(raw);if(d.version!==1||!Array.isArray(d.teams))throw Error('Team library could not be read. Export a backup before making changes.');return d.teams.map(normalize)}
@@ -26,8 +26,16 @@ window.TeamBrands=(()=>{
  function snapshot(){const result={};for(const t of ['home','away']){const selected=selections[t];if(!selected)continue;const name=document.getElementById(t),color=document.getElementById(document.body.dataset.sport==='soccer'?(t==='home'?'hc':'ac'):t+'Color');if(name?.value===selected.name&&color?.value.toLowerCase()===selected.scheme.jersey.toLowerCase())result[t]=JSON.parse(JSON.stringify(selected))}return result}
  function mount(){const host=document.getElementById('teamBrandPicker');if(!host)return;host.innerHTML='';let teams;try{teams=list()}catch(e){host.textContent=e.message;return}
   for(const t of ['home','away']){const group=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select'),kitLabel=document.createElement('label'),kit=document.createElement('select');label.textContent=(t==='home'?'Home':'Visitor')+' saved team';select.id=t+'Brand';const manual=document.createElement('option');manual.value='';manual.textContent='Enter team manually';select.append(manual);for(const team of teams){const o=document.createElement('option');o.value=team.id;o.textContent=team.name+(team.nickname?' · '+team.nickname:'');select.append(o)}kitLabel.textContent='Uniform';kit.id=t+'BrandKit';
+   const cityLabel=document.createElement('label'),showCity=document.createElement('input'),cityText=document.createElement('span');
+   showCity.type='checkbox';showCity.id=t+'ShowCity';
+   cityLabel.append(showCity,cityText);
+   let previousTeam='';
    function apply(){
     const team=teams.find(x=>x.id===select.value);
+    if(previousTeam!==select.value)showCity.checked=false;
+    previousTeam=select.value;
+    cityLabel.hidden=!team?.city;
+    cityText.textContent='Show city'+(team?.city?' ('+team.city+')':'');
     const previousKit=kit.value;
     kit.innerHTML='';
     for(const [value,label] of [['primary','Primary colors'],['whites','Whites'],['alternate','Alternate colors']]){
@@ -47,6 +55,13 @@ window.TeamBrands=(()=>{
      // The public scoreboard already projects the game's short name.
      selected.shortName=selected.displayName;
     }
+    if(showCity.checked&&team.city){
+     const base=selected.displayName||team.name;
+     const city=team.city.toLowerCase();
+     selected.displayName=base.toLowerCase()===city||base.toLowerCase().startsWith(city+' ')?base:team.city+' '+base;
+     selected.shortName=selected.displayName;
+     selected.showCity=true;
+    }
     const name=document.getElementById(t),teamChanged=name.value!==team.name;
     selections[t]=selected;
     name.value=team.name;
@@ -55,7 +70,7 @@ window.TeamBrands=(()=>{
     if(soccer){document.getElementById(t+'Logo').value=team.logo;if(teamChanged)window.loadSoccerRosters?.(t)}
     else if(teamChanged&&typeof window.loadSeason==='function')window.loadSeason(t);
    }
-   apply();select.onchange=apply;kit.onchange=apply;label.append(select);kitLabel.append(kit);group.append(label,kitLabel);host.append(group);
+   apply();showCity.onchange=apply;select.onchange=apply;kit.onchange=apply;label.append(select);kitLabel.append(kit);group.append(label,kitLabel,cityLabel);host.append(group);
   }
   if(document.body.dataset.sport==='basketball')window.syncBasketballTeams?.();
  }
