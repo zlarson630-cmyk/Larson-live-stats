@@ -22,3 +22,18 @@ tbody th{font-weight:400}tbody tr:nth-child(even){background:#f4f6f8}tfoot th,tf
 footer{flex-wrap:wrap;margin-top:15px;font-size:14px}.actions{gap:6px}button{min-height:38px;padding:6px 12px;cursor:pointer}button:focus-visible{outline-offset:2px}
 [hidden]{display:none!important}
 @media(max-width:550px){td,th{padding:7px 5px;font-size:13px}.box{padding:12px}.masthead{margin-bottom:10px}.side{padding:14px 8px}}
+
+#viewSwitch{display:flex;gap:4px;margin:0 0 10px}
+#viewSwitch [aria-pressed=true]{background:#28313c;color:white;border-color:#28313c}
+body.broadcast-layout main{max-width:1320px}
+.broadcast-layout .side{grid-template: auto auto / 1fr auto;text-align:left;padding:8px 16px;align-items:center}
+.broadcast-layout .side .score{grid-column:2;grid-row:1/3;font-size:clamp(36px,6vw,60px)}
+.broadcast-layout .side h1,.broadcast-layout .side h2{font-size:clamp(18px,3vw,29px);margin:2px 4px 0 0}
+.broadcast-layout #facts{display:none}
+.broadcast-layout #teamBoxes,#broadcastContext{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.broadcast-layout .box{padding:12px;margin-top:10px}
+.broadcast-layout .box h2,#broadcastContext h2{font-size:22px;margin:0 0 7px}
+#broadcastPlays{list-style:none;margin:0;padding:0}
+#broadcastPlays li{padding:5px 0;border-bottom:1px solid #dce2e8}
+#broadcastRun:empty{display:none}
+@media(max-width:700px){.broadcast-layout #teamBoxes,#broadcastContext{grid-template-columns:minmax(0,1fr)}}
