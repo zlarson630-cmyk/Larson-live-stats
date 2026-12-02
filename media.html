@@ -26,7 +26,8 @@
 .scoreboard-team{display:flex;gap:.4rem;align-items:center;min-width:0}
 .scoreboard-team img{flex:none;object-fit:contain}
 #programLabel[hidden]{display:none}
-.program-chip{justify-self:start;border-radius:1rem;background:#e4ebf2;color:#25384d;padding:.1rem .48rem;font-size:.77rem;font-weight:700}
+.program-chip{text-transform:uppercase;justify-self:start;border-radius:1rem;background:#e4ebf2;color:#25384d;padding:.1rem .48rem;font-size:.77rem;font-weight:700}
+#results .game-card small::first-letter{text-transform:uppercase}
 #results .game-card small{color:var(--muted)}
 #results .game-card a{display:flex;align-items:center;min-height:2rem}
 @media(min-width:44rem){#results section{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}}
