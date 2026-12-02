@@ -15,3 +15,20 @@ test('logo validation accepts raster uploads and HTTPS, rejects executable/unsup
 test('alternate uniforms are optional, preserved in exports and available to both sport pickers',async()=>{
  for(const sport of ['soccer','basketball']){const a=await library(sport);assert.equal(a.api.normalize(fixture).kits.alternate,null);const alternate={jersey:'#f4ca21',ink:'#123456',accent:'#ffffff',nickname:' The Parks '};await a.api.save({...fixture,kits:{...fixture.kits,alternate}});assert.equal(a.api.list()[0].kits.alternate.jersey,'#f4ca21');const copy=await library(sport);await copy.api.importData(a.api.exportData());copy.api.mount();const group=copy.element('teamBrandPicker').children[0],select=group.children[0].children[0],kit=group.children[1].children[0];select.value='jhs';kit.value='primary';select.onchange();assert.equal(kit.children.find(o=>o.value==='alternate').textContent,'The Parks');kit.value='alternate';kit.onchange();const snapshot=copy.api.snapshot();assert.equal(snapshot.home.kit,'alternate');assert.equal(snapshot.home.displayName,'The Parks');assert.equal(snapshot.home.shortName,'The Parks');assert.equal(snapshot.home.name,fixture.name);assert.equal(snapshot.home.id,fixture.id);assert.equal(copy.api.list()[0].shortName,fixture.shortName);assert.equal(snapshot.home.scheme.jersey,'#f4ca21');assert.equal(snapshot.home.scheme.ink,'#123456');assert.equal(copy.element(sport==='soccer'?'hc':'homeColor').value,'#f4ca21')}
 });
+
+test('city display is selected per side and game while retaining the roster name',async()=>{
+ for(const sport of ['basketball','soccer']){
+  const a=await library(sport);
+  await a.api.save({...fixture,name:'Jefferson',city:'Rockford'});
+  a.api.mount();
+  const group=a.element('teamBrandPicker').children[0];
+  const select=group.children[0].children[0],toggle=group.children[2].children[0];
+  select.value='jhs';select.onchange();
+  assert.equal(a.api.snapshot().home.displayName,undefined);
+  toggle.checked=true;toggle.onchange();
+  assert.equal(a.api.snapshot().home.displayName,'Rockford Jefferson');
+  assert.equal(a.element('home').value,'Jefferson');
+  toggle.checked=false;toggle.onchange();
+  assert.equal(a.api.snapshot().home.shortName,'JHS');
+ }
+});
