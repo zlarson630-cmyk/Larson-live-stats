@@ -50,16 +50,18 @@ window.Pregame = (() => {
   }
   location.assign(list);
  }
- async function start(client,owner,id){
+ async function start(client,owner,id,assigned=false){
   for(let attempt=0;attempt<3;attempt++){
-   const {data,error}=await client.from('live_games').select('state').eq('owner_id',owner).eq('id',id).single();
+   let read=client.from('live_games').select('state').eq('id',id);
+   if(!assigned)read=read.eq('owner_id',owner);
+   const {data,error}=await read.single();
    if(error)throw error;
    if(!data)throw Error('Game not found in your account.');
    const state=data.state;
    if(state.finished||['trash','completed'].includes(state.libraryStatus))throw Error('This game is no longer scheduled.');
    if(state.libraryStatus!=='scheduled')return;
    const next={...state,libraryStatus:'active',liveStarted:true,version:Math.max(Date.now(),Math.floor(Number(state.version)||0)+1)};
-   const result=await client.from('live_games').update({state:next}).eq('owner_id',owner).eq('id',id).eq('state->version',JSON.stringify(state.version)).select('id');
+   const result=assigned?await client.rpc('save_assigned_basketball',{game_code:id,previous_version:state.version??null,next_state:next}):await client.from('live_games').update({state:next}).eq('owner_id',owner).eq('id',id).eq('state->version',JSON.stringify(state.version)).select('id');
    if(result.error)throw result.error;
    if(result.data.length)return;
   }

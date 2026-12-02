@@ -57,7 +57,19 @@ window.ProfileData=(()=>{
   return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)||b.season.localeCompare(a.season)||a.title.localeCompare(b.title));
  }
  function score(g){const s=g.state;if(s.scores)return `${s.scores.away??0} – ${s.scores.home??0}`;const goals=t=>(s.events||[]).filter(e=>e.team===t&&['Goal','Own goal'].includes(e.kind)).length;return `${goals('away')} – ${goals('home')}`}
- async function cloud(client,userId){const rows=[];for(let page=0;;page++){const {data,error}=await client.from('live_games').select('id,state,updated_at').eq('owner_id',userId).order('updated_at',{ascending:false}).order('id').range(page*100,page*100+99);if(error)throw error;rows.push(...(data||[]).filter(r=>r.state).map(r=>game(r.id,r.state,'account',r.updated_at)));if(!data||data.length<100)break}return rows}
+ async function cloud(client,userId){
+  const games=[];
+  for(let page=0;;page++){
+   const {data,error}=await client.from('live_games').select('id,owner_id,scorer_email,state,updated_at')
+    .order('updated_at',{ascending:false}).order('id').range(page*100,page*100+99);
+   if(error)throw error;
+   for(const row of data||[]){
+    const assigned=row.owner_id!==userId;
+    games.push({...game(row.id,row.state,assigned?'assigned':'account',row.updated_at),assigned,scorerEmail:row.scorer_email});
+   }
+   if(!data||data.length<100)return games;
+  }
+ }
  function status(game){return game.state.libraryStatus==='trash'?(game.sport==='volleyball'?'unpublished':'trash'):game.state.finished||game.state.libraryStatus==='completed'?'completed':game.state.libraryStatus==='scheduled'?'scheduled':'active'}
  async function setGameTrash(client,userId,gameId,trash,stillCurrent){
   for(let attempt=0;attempt<5;attempt++){
@@ -111,7 +123,7 @@ window.ProfileData=(()=>{
   if(['basketball','soccer','volleyball'].includes(sport))$('profileSport').value=sport;
  }
  const node=(tag,text,className)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e};
- function badge(host,source){host.append(node('span',source==='account'?'Account':'This device','profileBadge '+source))}
+ function badge(host,source){host.append(node('span',source==='assigned'?'Assigned to score':source==='account'?'Account':'This device','profileBadge '+source))}
  function card(host,title){const e=node('article',undefined,'profileCard');e.append(node('h3',title));host.append(e);return e}
  function link(host,text,href){const a=node('a',text);a.href=href;host.append(a)}
  function empty(host,text){host.append(node('p',text,'profileHint'))}
@@ -128,7 +140,7 @@ window.ProfileData=(()=>{
  }
  function render(){if(!dashboard)return;const all=cloudGames,q=$('profileSearch').value.trim().toLowerCase(),matches=(...parts)=>parts.join(' ').toLowerCase().includes(q);let brands=[];try{brands=window.TeamBrands?.list()||[]}catch(e){$('profileBrandStatus').textContent=e.message}
  const current=window.TeamBrands?.state?.();if(current?.owner&&current.owner!==user?.id)brands=[];if(current)$('profileBrandStatus').textContent=current.message;else $('profileBrandStatus').textContent='Sign in to view your cloud brands.';
- const keptGames=all.filter(g=>g.state.libraryStatus!=='trash');
+ const keptGames=all.filter(g=>!g.assigned&&g.state.libraryStatus!=='trash');
  const rosters=ProfileData.rosters(keptGames,user&&window.CloudLibrary?.state().owner===user.id?seasonRosters:{});
  const allTeams=ProfileData.teams(brands,keptGames,rosters,savedTeams);
  const formBrand=$('newTeamBrand'),previous=formBrand.value;
@@ -222,12 +234,31 @@ window.ProfileData=(()=>{
    start.type='button';start.onclick=async()=>{
     const owner=user?.id;if(!owner)return;
     start.disabled=true;
-    try{await Pregame.start(Live.client,owner,g.id);if(user?.id===owner)location.assign(ProfileData.href(g));}
+    try{await Pregame.start(Live.client,owner,g.id,g.assigned);if(user?.id===owner)location.assign(ProfileData.href(g));}
     catch(error){$('profileGameActionStatus').textContent=error.message;start.disabled=false;}
    };
    actions.append(start);
   }else if(!['trash','unpublished'].includes(status))link(actions,status==='completed'?'Review game':'Open game',ProfileData.href(g));
-  if(g.sport==='basketball'||g.sport==='soccer'){
+  if(!g.assigned&&g.sport==='basketball'&&['scheduled','active'].includes(status)){
+   const details=node('details'),summary=node('summary',g.scorerEmail?'Scorer · '+g.scorerEmail:'Assign scorer');
+   const form=node('form'),label=node('label','Scorer’s account email '),input=node('input');
+   input.type='email';input.value=g.scorerEmail||'';label.append(input);
+   const save=node('button','Save scorer');save.type='submit';
+   form.append(label,save);details.append(summary,form);actions.append(details);
+   form.onsubmit=async event=>{
+    event.preventDefault();const account=user?.id;if(!account)return;
+    save.disabled=true;
+    try{
+     const email=input.value.trim().toLowerCase()||null;
+     const {data,error}=await Live.client.from('live_games').update({scorer_email:email}).eq('id',g.id).eq('owner_id',account).select('id').single();
+     if(error||!data)throw error||Error('Assignment could not be saved.');
+     if(user?.id!==account)return;
+     g.scorerEmail=email;render();$('profileGameActionStatus').textContent=email?'Scorer assigned to '+email+'.':'Scorer assignment removed.';
+    }catch(error){if(user?.id===account)$('profileGameActionStatus').textContent=error.message;}
+    finally{save.disabled=false;}
+   };
+  }
+  if(!g.assigned&&(g.sport==='basketball'||g.sport==='soccer')){
    const button=node('button',status==='trash'?'Restore':'Move to Trash');
    button.type='button';
    button.disabled=changingGames.has(g.id);
