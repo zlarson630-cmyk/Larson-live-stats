@@ -15,5 +15,15 @@
 <label id="visitorLabel">Visitor score</label><input id="visitorScore" aria-labelledby="visitorLabel" required type="number" min="0" max="999">
 <label id="homeLabel">Home score</label><input id="homeScore" aria-labelledby="homeLabel" required type="number" min="0" max="999">
 <button>Submit final</button></form><p id="feedback" role="status"></p><a href="profile.html#profileLogin">Sign in to report</a></details></main>
-<style>#entry{display:grid;gap:.65rem;max-width:28rem}#entry label,#manual{display:grid;gap:.35rem}#manual[hidden]{display:none}#report{margin-top:2rem}#report summary{cursor:pointer;font-weight:700;margin-bottom:1rem}#entry input,#entry select,#entry button,.game-filters button{padding:.55rem;font:inherit}.game-card{margin-block:.6rem}</style>
+<style>#entry{display:grid;gap:.65rem;max-width:28rem}#entry label,#manual{display:grid;gap:.35rem}#manual[hidden]{display:none}#report{margin-top:2rem}#report summary{cursor:pointer;font-weight:700;margin-bottom:1rem}#entry input,#entry select,#entry button,.game-filters button{padding:.55rem;font:inherit}
+#results section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:.6rem;align-items:start;margin-block:1.25rem}
+#results section>h2,#results section>p{grid-column:1/-1;margin:0}
+#results .game-card{width:100%;max-width:15rem;min-width:0;gap:.25rem;padding:.65rem .75rem;background:white;overflow-wrap:anywhere}
+#results .game-card h3,#results .game-card p{margin:0}
+#results .game-card h3{font:700 1.15rem/1.1 'Barlow Condensed',Barlow,sans-serif}
+#results .game-card small{color:var(--muted)}
+#results .game-card a{display:flex;align-items:center;min-height:2rem}
+@media(min-width:44rem){#results section{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}}
+@media(max-width:22rem){#llsHeader nav{flex-wrap:wrap}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="media-desk.js"></script></body></html>
