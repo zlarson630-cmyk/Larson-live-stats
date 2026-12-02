@@ -68,5 +68,15 @@ window.Pregame = (() => {
   throw Error('The game changed. Refresh and try again.');
  }
  document.addEventListener('DOMContentLoaded',prepareForm);
- return {save,start,list};
+ async function practice(sport){
+  const code=query.get('practice');
+  if(!/^[A-Z0-9]{6}$/.test(code)||query.has('game')||query.has('demo'))throw Error('Invalid practice link.');
+  const row=await Live.read(Live.client,'live_games',code);
+  if(!row||row.state.libraryStatus!=='scheduled'||(row.state.sport||'basketball')!==sport)
+   throw Error('Open a scheduled game from My Games to practice.');
+  const draft={...structuredClone(row.state),id:'DEMO01',demo:true,libraryStatus:'active',running:false,startedAt:null};
+  delete draft.tagTeam;
+  return draft;
+ }
+ return {save,start,list,practice};
 })();

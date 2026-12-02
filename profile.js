@@ -237,6 +237,7 @@ window.ProfileData=(()=>{
     try{await Pregame.start(Live.client,owner,g.id,g.assigned);if(user?.id===owner)location.assign(ProfileData.href(g));}
     catch(error){$('profileGameActionStatus').textContent=error.message;start.disabled=false;}
    };
+   if(['basketball','soccer'].includes(g.sport))link(actions,'Test mode',g.sport+'.html?practice='+encodeURIComponent(g.id));
    actions.append(start);
   }else if(!['trash','unpublished'].includes(status))link(actions,status==='completed'?'Review game':'Open game',ProfileData.href(g));
   if(!g.assigned&&g.sport==='basketball'&&['scheduled','active'].includes(status)){
