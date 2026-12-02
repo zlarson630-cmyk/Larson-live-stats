@@ -38,14 +38,44 @@ async function readBasketballSaveState(game){
 }
 function syncStatus(message){const node=el('sync');if(!node)return;const text=String(message||'');const routine=/^(Connecting…|Signed in|Signed out|View publicly|Scorer · saved|Scorer · Live|Read only · Live)/.test(text);const alert=!routine&&!!text&&!/^(Scorer · |Read only · )?(Live · |Reconnecting)/.test(text);node.textContent=alert?text:'';node.classList.toggle('hide',!alert);if(alert&&id&&typeof scorerToast==='function')scorerToast(text,true);}
 function canWrite(){return cloudMode&&owner;}
-function gameLocked(game){return game?.libraryStatus==='completed'||game?.libraryStatus==='trash';}
+function gameLocked(game){return game?.libraryStatus==='scheduled'||game?.libraryStatus==='completed'||game?.libraryStatus==='trash';}
 function tickBasketballClock(){
  if(!state?.running)return;
  const value=stamp(state), broadcast=el('bc-clock');
  el('clock').textContent=value;
  if(broadcast)broadcast.textContent=value;
 }
+function openReturnToSchedule(){
+ if(!canWrite()||state?.demo||gameLocked(state))return;
+ const needsTip=!state.scheduledAt;
+ el('returnTipLabel').hidden=!needsTip;
+ el('returnTip').disabled=!needsTip;
+ el('returnTip').required=needsTip;
+ el('returnTip').value='';
+ el('returnStatus').textContent='';
+ el('returnScheduleDialog').showModal();
+}
+function submitReturnToSchedule(event){
+ event.preventDefault();
+ returnGameToSchedule();
+ return false;
+}
+async function returnGameToSchedule(){
+ const button=el('confirmReturnSchedule');
+ if(button.disabled||!canWrite()||state?.demo||gameLocked(state))return;
+ if(pendingWrites||basketballConflict){el('returnStatus').textContent='Finish pending saves first.';return;}
+ const game=id,epoch=sessionEpoch;
+ button.disabled=true;
+ try{
+  const tip=state.scheduledAt?null:new Date(el('returnTip').value).toISOString();
+  const {error}=await Live.client.rpc('return_basketball_to_schedule',{game_code:game,seen_version:state.version??null,tip_time:tip});
+  if(error)throw error;
+  if(id===game&&epoch===sessionEpoch)location.assign(Pregame.list);
+ }catch(error){el('returnStatus').textContent=error.message;}
+ finally{button.disabled=false;}
+}
 function updateAccess(){
+  el('returnToSchedule').hidden=!canWrite()||!!state?.demo||gameLocked(state);
   document.querySelectorAll('#score button,#events button,#clockButton,#bcClockButton,.gameTools button').forEach(b=>b.disabled=!canWrite()||gameLocked(state));
   if(!canWrite()||gameLocked(state))closePicker();
 }
@@ -88,6 +118,7 @@ joinGame=async function(code){
      if(fresh){
       if(fresh.state.version!=null&&fresh.state.version===state?.version)return;
       state=fresh.state;
+      if(state.libraryStatus==='scheduled'){location.assign(Pregame.list);return;}
      }else{owner=false;state=Live.publicState(publicRow);}
      render();
     }catch(e){if(epoch===sessionEpoch)syncStatus('Scorer refresh failed · retrying');}
