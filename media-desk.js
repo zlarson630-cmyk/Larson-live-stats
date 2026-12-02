@@ -28,8 +28,13 @@
   }
   line.append(node('span',name));return line;
  }
- function card(away,home,score,label,game){
+ const programs={boys:'Boys',girls:'Girls',coed:'Coed'};
+ function card(away,home,score,label,game,program=game?.program){
+
   const c=node('article','');c.className='game-card';
+  if(Object.hasOwn(programs,program)){
+   const chip=node('span',programs[program]);chip.className='program-chip';c.append(chip);
+  }
   const teams=node('h3','');
   teams.setAttribute('aria-label',away+' at '+home);
   teams.append(teamLine(away,game?.logos?.away),teamLine(home,game?.logos?.home));
@@ -51,16 +56,18 @@
   // Newest report for each matchup and source wins within that section.
   const seen=new Set();
   for(const r of reports){
-   const key=JSON.stringify([r.source,r.game_id||[r.sport,r.away.toLowerCase(),r.home.toLowerCase()]]);
+   const key=JSON.stringify([r.source,r.game_id||[r.sport,r.program,r.away.toLowerCase(),r.home.toLowerCase()]]);
    if(seen.has(key))continue;seen.add(key);
    const g=games.find(x=>x.id===r.game_id);
    if(r.source==='Official scorekeeper'&&g?.status==='final'&&g.media_source==='Official scorekeeper')continue;
-   (r.source==='Official scorekeeper'?official:fan).push(card(r.away,r.home,'Reported final · '+r.away_score+' – '+r.home_score,[r.sport,r.source,r.source_school].filter(Boolean).join(' · '),g));
+   (r.source==='Official scorekeeper'?official:fan).push(card(r.away,r.home,'Reported final · '+r.away_score+' – '+r.home_score,[r.sport,r.source,r.source_school].filter(Boolean).join(' · '),g,g?.program||r.program));
   }
   el('results').replaceChildren(section('Official scores',official),section('Fan-reported scores',fan));
  }
  function selectGame(){
   const g=games.find(g=>g.id===el('match').value);el('manual').hidden=!!g;
+  const manualBasketball=!g && el('sport').value.toLowerCase()==='basketball';
+  el('programLabel').hidden=!manualBasketball;el('program').required=manualBasketball;
   for(const side of ['home','away'])el(side).required=!g;
   el('visitorLabel').textContent=(g?.teams.away.name||'Visitor')+' score';
   el('homeLabel').textContent=(g?.teams.home.name||'Home')+' score';
@@ -71,19 +78,20 @@
   if(reset){games=[];el('entry').reset();el('match').replaceChildren();el('results').replaceChildren();el('feedback').textContent='';el('report').open=false;}
   el('notice').textContent='Loading scores…';
   try{
-   const [list,reports]=await Promise.all([rows('media_daily_games','*',date,'scheduled_at'),rows('media_score_reports','id,game_id,sport,away,home,away_score,home_score,source,source_school,reported_at',date,'reported_at')]);
+   const [list,reports]=await Promise.all([rows('media_daily_games','*',date,'scheduled_at'),rows('media_score_reports','id,game_id,sport,away,home,away_score,home_score,source,source_school,program,reported_at',date,'reported_at')]);
    if(token!==generation)return;
    const prior=el('match').value;games=list;render(reports);
-   el('match').replaceChildren(new Option('Enter a matchup',''),...games.map(g=>new Option(g.teams.away.name+' at '+g.teams.home.name,g.id)));
+   el('match').replaceChildren(new Option('Enter a matchup',''),...games.map(g=>new Option(g.teams.away.name+' at '+g.teams.home.name+(programs[g.program]?' · '+programs[g.program]:''),g.id)));
    if(games.some(g=>g.id===prior))el('match').value=prior;selectGame();el('notice').textContent='';
   }catch{if(token===generation)el('notice').textContent='Scores could not load. Please refresh.';}
  }
  function changeDay(){if(!el('day').value)return;history.replaceState({},'','?date='+el('day').value);load(true);}
  for(const [id,offset] of [['prev',-1],['next',1]])el(id).onclick=()=>{el('day').stepUp(offset);changeDay();};
- el('day').onchange=changeDay;el('match').onchange=selectGame;
+ el('day').onchange=changeDay;el('match').onchange=selectGame;el('sport').onchange=selectGame;
  el('entry').onsubmit=async event=>{
   event.preventDefault();const button=el('entry').querySelector('button');button.disabled=true;
   const payload={game_id:el('match').value||null,game_day:el('day').value,sport:el('sport').value.toLowerCase(),away:el('away').value.trim(),home:el('home').value.trim(),away_score:Number(el('visitorScore').value),home_score:Number(el('homeScore').value)};
+  if(!payload.game_id && payload.sport==='basketball')payload.program=el('program').value;
   try{
    const {data}=await Live.client.auth.getSession();if(!data.session)throw Error('Sign in to report a final score.');
    const {error}=await Live.client.from('media_score_reports').insert(payload);if(error)throw error;
