@@ -28,10 +28,46 @@ test('schedule links basketball to the scorer and ignores a cloud read after sig
  assert.deepEqual(filters,[['owner_id','owner']]);
  const actions=node('games').children[0].children.at(-1);
  actions.children[0].click();
- assert.equal(context.location.href,'basketball-home.html');
+ const link=new URL(context.location.href,'https://example.org/');
+ assert.equal(link.pathname,'/basketball.html');
+ assert.equal(link.searchParams.get('home'),'Home');
+ assert.equal(link.searchParams.get('away'),'Visitor');
+ assert.equal(link.searchParams.get('date'),draft[0].date);
+ assert.equal(link.searchParams.get('draft'),'draft');
  listeners.auth('SIGNED_OUT',null);
  completeRead({data:[{id:'private',sport:'basketball',home:'Private',away:'Hidden'}]});
  await new Promise(setImmediate);
  assert.equal(node('cloudGames').children.length,0);
  assert.match(node('cloudStatus').textContent,/Not signed in/);
+});
+
+test('prepare basketball and soccer games ahead and start each saved record once',async()=>{
+ const {fixtureApp}=require('./helpers/fixture-app.cjs');
+ for(const sport of ['basketball','soccer']){
+  const a=fixtureApp({sport});
+  a.ctx.location.assign=href=>{a.ctx.location.href=href};
+  a.file('pregame.js');a.file('soccer-brand.js');a.file('soccer-clock.js');
+  if(sport==='basketball'){a.file('basketball-jersey.js');a.file('basketball-box-score.js');}
+  a.html(sport+'.html');
+  if(sport==='basketball')a.file('cloud.js');
+  await a.ready();
+  a.node('home').value='Jefferson';a.node('away').value='Auburn';
+  a.node('publicStart').value='2027-01-12T19:15';
+  a.node('setupHalfMinutes').value='40';
+  if(sport==='basketball')a.run("rosterEditors.home.load('11, Player One')");
+  await a.run(sport==='soccer'?'createCloudMatch(true)':'createGame(true)');
+  assert.equal(a.db.tables.live_games.length,1);
+  const row=a.db.tables.live_games[0];
+  assert.equal(row.state.libraryStatus,'scheduled');
+  assert.equal(row.state.running,false);
+  assert.match(a.ctx.location.href,/status=scheduled/);
+  await a.ctx.Pregame.start(a.ctx.Live.client,'A',row.id);
+  const version=row.state.version;
+  await a.ctx.Pregame.start(a.ctx.Live.client,'A',row.id);
+  assert.equal(row.state.version,version);
+  assert.equal(row.state.liveStarted,true);
+  assert.equal(row.state.running,false);
+  assert.equal(row.state.home,'Jefferson');
+  if(sport==='basketball')assert.equal(row.state.rosters.home[0].name,'Player One');
+ }
 });

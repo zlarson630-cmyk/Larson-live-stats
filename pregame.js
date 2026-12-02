@@ -1,0 +1,60 @@
+// Scheduled games use the same private scorer record from setup through the final.
+window.Pregame = (() => {
+ const query=new URLSearchParams(location.search);
+ const source=query.get('draft')||'';
+ const validSource=/^[A-Za-z0-9-]{1,90}$/.test(source)?source:'';
+ const requestKey=validSource||crypto.randomUUID();
+ const list='profile.html?view=games&status=scheduled#games';
+
+ function prepareForm(){
+  if(query.get('plan')!=='1')return;
+  const immediate=document.querySelector('[onclick="createGame()"],[onclick="createCloudMatch()"]');
+  if(immediate)immediate.hidden=true;
+  document.getElementById('publicStart').required=true;
+  for(const side of ['home','away']){
+   const field=document.getElementById(side);
+   if(field&&query.get(side))field.value=query.get(side).slice(0,60);
+   const level=document.getElementById(side+'Level')||document.getElementById('soccerLevel');
+   if(level&&[...level.options].some(o=>o.value===query.get('level')))level.value=query.get('level');
+  }
+  const date=new Date(query.get('date')||'');
+  if(Number.isFinite(date.getTime())){
+   document.getElementById('publicStart').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
+ }
+ async function save(client,owner,id,state){
+  if(!state.scheduledAt)throw Error('Choose a scheduled date and time.');
+  if(!state.home.trim()||!state.away.trim())throw Error('Enter both team names.');
+  const key=(state.sport||'basketball')+'-'+requestKey;
+  state.scheduleKey=key;
+  state.libraryStatus='scheduled';
+  state.running=false;
+  state.liveStarted=false;
+  state.startedAt=null;
+  if(query.get('venue'))state.venue=query.get('venue').slice(0,100);
+  const {error}=await client.from('live_games').insert({id,owner_id:owner,state});
+  if(error){
+   if(error.code!=='23505')throw error;
+   const {data,error:lookup}=await client.from('live_games').select('id').eq('owner_id',owner).eq('state->>scheduleKey',key).maybeSingle();
+   if(lookup||!data)throw lookup||error;
+  }
+  location.assign(list);
+ }
+ async function start(client,owner,id){
+  for(let attempt=0;attempt<3;attempt++){
+   const {data,error}=await client.from('live_games').select('state').eq('owner_id',owner).eq('id',id).single();
+   if(error)throw error;
+   if(!data)throw Error('Game not found in your account.');
+   const state=data.state;
+   if(state.finished||['trash','completed'].includes(state.libraryStatus))throw Error('This game is no longer scheduled.');
+   if(state.libraryStatus!=='scheduled')return;
+   const next={...state,libraryStatus:'active',liveStarted:true,version:Math.max(Date.now(),Math.floor(Number(state.version)||0)+1)};
+   const result=await client.from('live_games').update({state:next}).eq('owner_id',owner).eq('id',id).eq('state->version',JSON.stringify(state.version)).select('id');
+   if(result.error)throw result.error;
+   if(result.data.length)return;
+  }
+  throw Error('The game changed. Refresh and try again.');
+ }
+ document.addEventListener('DOMContentLoaded',prepareForm);
+ return {save,start,list};
+})();
