@@ -71,3 +71,28 @@ test('prepare basketball and soccer games ahead and start each saved record once
   if(sport==='basketball')assert.equal(row.state.rosters.home[0].name,'Player One');
  }
 });
+
+test('retrying a direct scheduled game after a lost response and reload reuses its key',async()=>{
+ let url=new URL('https://example.org/soccer.html?plan=1'),saved;
+ const client={from(){
+  const q={insert:async row=>{
+   if(saved)return {error:{code:'23505'}};
+   saved=structuredClone(row);throw Error('response lost');
+  },select(){return q},eq(key,value){
+   if(key==='state->>scheduleKey')assert.equal(value,saved.state.scheduleKey);return q;
+  },maybeSingle:async()=>({data:{id:saved.id}})};
+  return q;
+ }};
+ function page(){
+  const ctx=vm.createContext({window:{},URLSearchParams,crypto:require('node:crypto'),
+   document:{addEventListener(){}},location:{pathname:url.pathname,search:url.search,assign(){}},
+   history:{replaceState(a,b,path){url=new URL(path,url)}}});
+  vm.runInContext(fs.readFileSync('pregame.js','utf8'),ctx);
+  return ctx.window.Pregame;
+ }
+ const state={sport:'soccer',home:'Jefferson',away:'Auburn',scheduledAt:'2027-02-03T00:00:00Z'};
+ await assert.rejects(page().save(client,'A','FIRST1',{...state}),/response lost/);
+ assert.ok(url.searchParams.get('scheduleRequest'));
+ await page().save(client,'A','RETRY2',{...state});
+ assert.equal(url.searchParams.has('scheduleRequest'),false);
+});

@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const fs=require('node:fs');
-function app(){
- const nodes=new Map(), storage=new Map(),listeners=new Map();
+function app(storage=new Map()){
+ const nodes=new Map(),listeners=new Map();
  let activeElement=null;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,open:false,showModal(){this.open=true},close(){this.open=false},textContent:'',innerHTML:'',parentElement:{style:{}},style:{},setAttribute(k,v){this[k]=v},classList:{add(){},remove(){},toggle(){},contains(c){return c==='hide'&&id==='subSheet'}},focus(){activeElement=this},blur(){activeElement=null},addEventListener(){},querySelectorAll(){return []},querySelector(){return node('panel')},scrollIntoView(){}});return nodes.get(id);};
  const ctx=vm.createContext({console,structuredClone,URLSearchParams,Date,Math,Promise,crypto,AbortSignal,
  document:{getElementById:node,get activeElement(){return activeElement},querySelectorAll:()=>[],addEventListener(type,handler){listeners.set(type,handler)},removeEventListener(){}},
- localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+ localStorage:{get length(){return storage.size},key:i=>[...storage.keys()][i],removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
  location:{pathname:'/',search:''},history:{replaceState(){}},
  setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},alert(){},confirm:()=>true,prompt:()=>null,
  BroadcastChannel:class{postMessage(){}close(){}},Live:{client:null,watch(){return ()=>{}}}});
@@ -19,9 +19,10 @@ function app(){
  vm.runInContext(fs.readFileSync('basketball-roster-editor.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('soccer-brand.js','utf8'),ctx);ctx.SoccerBrand.logo=()=>{};
  vm.runInContext(fs.readFileSync('basketball.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+ vm.runInContext(fs.readFileSync('pending-saves.js','utf8'),ctx);
  vm.runInContext(fs.readFileSync('cloud.js','utf8'),ctx);
  const press=(key,options={})=>listeners.get('keydown')({key,target:activeElement,preventDefault(){},...options});
- return {ctx,node,press,run:s=>vm.runInContext(s,ctx)};
+ return {ctx,node,press,storage,run:s=>vm.runInContext(s,ctx)};
 }
 const initial={id:'ABC123',home:'Home',away:'Away',scores:{home:0,away:0},colors:{home:'#ffffff',away:'#c62828'},fouls:{home:0,away:0},timeouts:{home:5,away:5},period:1,seconds:480,running:false,startedAt:null,events:[],version:1};
 function cloud(a,{conflicts=0,fail=false,disconnect=false,loseResponse=false,game=initial}={}){
@@ -53,7 +54,7 @@ function cloud(a,{conflicts=0,fail=false,disconnect=false,loseResponse=false,gam
   };
   return q;
  }})};
- a.run("cloudMode=true;owner=true;id='ABC123'");a.ctx.seed=game;a.run('state=structuredClone(seed)');
+ a.run("cloudMode=true;owner=true;ownerId='A';id='ABC123'");a.ctx.seed=game;a.run('state=structuredClone(seed)');
  return {row:()=>row,calls:()=>calls,reconnect(){offline=false},replace(game){row=game}};
 }
 test('signed-out scorer cannot create or save a device-only game',async()=>{const a=app();a.node('localMode').checked=true;await a.run('createGame()');assert.match(a.node('sync').textContent,/NOT CREATED/);assert.equal(a.run('state'),null);assert.equal(await a.run('write(()=>{})'),false);});
@@ -321,4 +322,21 @@ test('the scorer copies a public media URL for the current game and supports man
  assert.equal(a.node('basketballMediaFallback').hidden,false);
  a.run('state.demo=true');await a.ctx.copyBasketballMediaLink();
  assert.deepEqual(shared,['ABC123','XYZ789']);
+});
+
+test('reopening basketball recovers both queued actions once, including a lost acknowledgement',async()=>{
+ for(const loss of ['disconnect','loseResponse']){
+  const first=app(),db=cloud(first,{[loss]:true});
+  first.run("write(s=>s.scores.home+=2);write(s=>s.scores.away+=3)");
+  await new Promise(setImmediate);
+  assert.equal(first.storage.size,2);
+  const reopened=app(new Map(first.storage)),server=cloud(reopened,{game:db.row()});
+  reopened.ctx.Live.client.auth={getSession:async()=>({data:{session:{user:{id:'A'}}}})};
+  reopened.ctx.Live.read=async()=>({state:structuredClone(server.row()),owner_id:'A'});
+  assert.equal(reopened.run("PendingSaves.list('B','ABC123').length"),0);
+  await reopened.run("joinGame('ABC123')");await reopened.run('writeQueue');
+  assert.deepEqual({...server.row().scores},{home:2,away:3});
+  assert.equal(server.row().saveReceipts.length,2);
+  assert.equal(reopened.storage.size,0);
+ }
 });
