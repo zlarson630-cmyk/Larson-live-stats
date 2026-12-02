@@ -1148,3 +1148,29 @@ test('Streamlined scorebooks separate two-point makes, three-point makes and fre
  assert.match(full.node('wfBox').innerHTML,/<th>FG<\/th>/);
  assert.match(full.node('wfBox').innerHTML,/<td>1-2<\/td>/);
 });
+
+test('phone assigns a missed shot and a foul with two taps, then edits and undoes',async()=>{
+ const a=setup('streamlined');
+ a.run("wfLayout='phone';wfRender()");
+ await a.ctx.wfPhoneTracking(true);
+ await a.ctx.wfPhoneShot('away',3,false);
+ assert.equal(a.node('phoneRoster').open,true);
+ await a.ctx.wfToken('24');
+ assert.equal(a.node('phoneRoster').open,false);
+ let game=a.db.row();
+ assert.equal(game.scores.away,0);
+ assert.equal(a.ctx.basketballBoxScore(game).totals.away['24'].ta,1);
+ a.ctx.wfPhoneEdit();
+ a.node('phoneEditTeam').value='home';
+ a.node('phoneEditPlayer').value='11';
+ a.node('phoneEditKind').value='score2';
+ await a.ctx.wfSavePhoneEdit();
+ assert.equal(a.db.row().scores.home,2);
+ await a.ctx.undo();
+ await a.ctx.wfPhoneFoul('away');
+ await a.ctx.wfToken('04');
+ assert.equal(a.ctx.basketballBoxScore(a.db.row()).totals.away['04'].pf,1);
+ await a.ctx.wfPhoneTracking(false);
+ assert.equal(a.ctx.basketballMakesOnly(a.db.row()),true);
+ assert.equal(a.db.row().statCoveragePartial,true);
+});

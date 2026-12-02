@@ -128,13 +128,13 @@
     el('teamBoxes').replaceChildren();
     if (!box) return;
     const full = ['full', 'fullchart'].includes(box.mode);
-    const book = !full || box.partial;
+    const book = (!full && !box.phoneAttempts) || box.partial;
     el('boxTitle').textContent = box.mode === 'streamlined' ? 'Streamlined scorebook' : 'Box score';
     const playerBook = box.mode !== 'basic' || box.phoneBook;
     const coverage = el('coverage');
     coverage.textContent = !playerBook ? 'Team totals only for this game.' :
       box.partial ? 'Tracking changed during this game. Some statistics cover only part of the game.' :
-      full ? '' : '2PM, 3PM and FTM count made shots. PF counts personal fouls.';
+      box.phoneAttempts ? 'Shooting shows makes and attempts.' : full ? '' : '2PM, 3PM and FTM count made shots. PF counts personal fouls.';
     coverage.hidden = !coverage.textContent;
     const periodCount = Math.min(99, Math.max(1, Number(board.period) || 1));
     const periods = Array.from({length: periodCount}, (_, i) => i + 1);
