@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media Scoreboard · Larson Live Stats</title>
+<link rel="icon" href="assets/brand/larson-z-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="game-center.css?v=score-directory">
+<link rel="stylesheet" href="site-nav.css?v=directory-1"><script defer src="site-nav.js?v=1"></script>
+</head><body><header><div class="inner"><a class="brand" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg?v=official-20261107" alt=""><span>LARSON <em>LIVE STATS</em></span></a><a data-guest-only class="profile-link" href="profile.html#profileLogin">Log in</a></div></header>
+<main><h1>Media scoreboard</h1>
+<div class="game-filters"><button id="prev" aria-label="Previous day">←</button><label>Game date (Central)<input id="day" type="date"></label><button id="next" aria-label="Next day">→</button></div>
+<p id="notice" role="status"></p><div id="results"></div>
+<details id="report"><summary>Report a final score</summary>
+<form id="entry"><label>Game <select id="match"></select></label>
+<div id="manual"><label>Sport <select id="sport"><option>Basketball</option><option>Soccer</option><option>Volleyball</option></select></label>
+<label>Visitor <input id="away" maxlength="80"></label><label>Home <input id="home" maxlength="80"></label></div>
+<label id="visitorLabel">Visitor score</label><input id="visitorScore" aria-labelledby="visitorLabel" required type="number" min="0" max="999">
+<label id="homeLabel">Home score</label><input id="homeScore" aria-labelledby="homeLabel" required type="number" min="0" max="999">
+<button>Submit final</button></form><p id="feedback" role="status"></p><a href="profile.html#profileLogin">Sign in to report</a></details></main>
+<style>#entry{display:grid;gap:.65rem;max-width:28rem}#entry label,#manual{display:grid;gap:.35rem}#manual[hidden]{display:none}#report{margin-top:2rem}#report summary{cursor:pointer;font-weight:700;margin-bottom:1rem}#entry input,#entry select,#entry button,.game-filters button{padding:.55rem;font:inherit}.game-card{margin-block:.6rem}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="media-desk.js"></script></body></html>

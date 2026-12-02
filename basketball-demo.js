@@ -87,15 +87,23 @@ function basketballDemoRead(key){
 }
 function startBasketballDemo(){
  const params=new URLSearchParams(location.search);
- if(params.get('demo')!=='1'||params.has('game')||params.has('local'))return;
+ if(params.has('practice')&&!params.has('game')){
+  Pregame.practice('basketball').then(draft=>openBasketballDemo(draft)).catch(error=>syncStatus(error.message));
+  return;
+ }
+ openBasketballDemo();
+}
+function openBasketballDemo(practice){
+ const params=new URLSearchParams(location.search);
+ if((!practice&&params.get('demo')!=='1')||params.has('game')||params.has('local'))return;
  // Keep a practice game across refreshes in the same browser tab.
  const sessionKey='lls-basketball-practice-session';
  let previous;
  try{previous=sessionStorage.getItem(sessionKey);}catch{}
  basketballDemoSession=previous||crypto.randomUUID();
- const saved=previous?basketballDemoRead('game'):null;
- state=saved?.demo&&saved.id==='DEMO01'?saved:createBasketballDemo();
- try{sessionStorage.setItem(sessionKey,basketballDemoSession);}catch{}
+ const saved=!practice&&previous?basketballDemoRead('game'):null;
+ state=practice||(saved?.demo&&saved.id==='DEMO01'?saved:createBasketballDemo());
+ if(!practice){try{sessionStorage.setItem(sessionKey,basketballDemoSession);}catch{}}
  id=state.id;
  canWrite=()=>true;
  write=async (change,gameTextField)=>{
@@ -104,7 +112,7 @@ function startBasketballDemo(){
    const next=structuredClone(state);
    change(next);
    state=next;
-   basketballDemoSave('game',state);
+   if(!practice)basketballDemoSave('game',state);
    render();
    return true;
   }catch(error){
@@ -113,12 +121,20 @@ function startBasketballDemo(){
   }
  };
  goHome=event=>{event?.preventDefault();location.assign('basketball-home.html');return false;};
- basketballDemoSave('game',state);
- if(!saved)basketballDemoSave('graphic',null);
+ if(!practice)basketballDemoSave('game',state);
+ if(!practice&&!saved)basketballDemoSave('graphic',null);
  el('lobby').classList.add('hide');
  el('teams').classList.add('hide');
  el('app').classList.remove('hide');
  el('basketballDemoBanner').classList.remove('hide');
+ if(practice){
+  const banner=el('basketballDemoBanner');
+  banner.firstElementChild.textContent='Test mode · '+practice.away+' at '+practice.home;
+  const [reset,exit]=banner.querySelectorAll('a');
+  reset.textContent='Reset practice game';reset.href=location.href;
+  exit.textContent='Back to scheduled games';exit.href=Pregame.list;
+  render();clockTimer=setInterval(tickBasketballClock,250);return;
+ }
  el('basketballGraphicControls').open=true;
  render();
  el('overlay').href='overlay.html?demo='+basketballDemoSession;

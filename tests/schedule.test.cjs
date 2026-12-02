@@ -96,3 +96,17 @@ test('retrying a direct scheduled game after a lost response and reload reuses i
  await page().save(client,'A','RETRY2',{...state});
  assert.equal(url.searchParams.has('scheduleRequest'),false);
 });
+
+test('scheduled practice uses the saved lineup, isolates scores and resets from the original',async()=>{
+ for(const sport of ['basketball','soccer']){
+  const original={sport,libraryStatus:'scheduled',home:'Jefferson',away:'Harlem',scores:{home:0,away:0},rosters:{home:[{number:'4'}]},events:[]};
+  const ctx=vm.createContext({window:{},location:{search:'?practice=ABC123'},document:{addEventListener(){}},URLSearchParams,structuredClone,Live:{read:async()=>({state:original})}});
+  vm.runInContext(fs.readFileSync('pregame.js','utf8'),ctx);
+  const practice=await ctx.window.Pregame.practice(sport);
+  assert.equal(practice.demo,true);assert.equal(practice.rosters.home[0].number,'4');
+  practice.scores.home=3;practice.events.push('score');
+  const reset=await ctx.window.Pregame.practice(sport);
+  assert.equal(reset.scores.home,0);assert.equal(reset.events.length,0);assert.equal(original.libraryStatus,'scheduled');
+  original.libraryStatus='active';await assert.rejects(ctx.window.Pregame.practice(sport),/scheduled game/);
+ }
+});
