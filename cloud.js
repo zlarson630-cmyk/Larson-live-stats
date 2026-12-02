@@ -63,15 +63,15 @@ joinGame=async function(code){
  stopCloud();
  cloudMode=true; const epoch=sessionEpoch;syncStatus('Connecting…');
  try{
-  let privateRow=null;
-  if(Live.client){const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(data.session)privateRow=await Live.read(Live.client,'live_games',next);}
+  let privateRow=null,scorerId=null;
+  if(Live.client){const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(data.session){scorerId=data.session.user.id;privateRow=await Live.read(Live.client,'live_games',next);}}
   if(epoch!==sessionEpoch)return;
   if(privateRow?.state.libraryStatus==='scheduled'){location.assign(Pregame.list);return;}
   const row=await Live.read(Live.client,'live_scoreboards',next);
   if(epoch!==sessionEpoch)return;
   if(!row)throw Error('Game not found in your cloud account.');
   if(channel){channel.close();channel=null;}if(clockTimer)clearInterval(clockTimer);
-  id=next;owner=!!privateRow;ownerId=privateRow?.owner_id||null;state=privateRow?.state||Live.publicState(row);
+  id=next;owner=!!privateRow;ownerId=privateRow?scorerId:null;state=privateRow?.state||Live.publicState(row);
   history.replaceState({},'',location.pathname+'?game='+id);
   el('lobby').classList.add('hide');el('app').classList.remove('hide');render();
   if(owner){
@@ -159,14 +159,17 @@ write=function(fn,gameTextField,recovered){
      record=prepare(current);
     }
     const next=PendingSaves.apply(record,current);
-    const update=Live.client.from('live_games').update({state:next}).eq('id',game);
-    const guarded=previousVersion==null
-      ?update.is('state->>version',null)
-      :update.eq('state->version',JSON.stringify(previousVersion));
     let result;
     try{
-     if(typeof guarded.abortSignal==='function')guarded.abortSignal(AbortSignal.timeout(8000));
-     result=await guarded.select('state');
+     if(row.owner_id&&row.owner_id!==ownerId){
+      const request=Live.client.rpc('save_assigned_basketball',{game_code:game,previous_version:previousVersion??null,next_state:next});
+      result=await request.abortSignal(AbortSignal.timeout(8000));
+     }else{
+      const update=Live.client.from('live_games').update({state:next}).eq('id',game);
+      const guarded=previousVersion==null?update.is('state->>version',null):update.eq('state->version',JSON.stringify(previousVersion));
+      if(typeof guarded.abortSignal==='function')guarded.abortSignal(AbortSignal.timeout(8000));
+      result=await guarded.select('state');
+     }
     }catch(error){result={error};}
     if(epoch!==sessionEpoch||!owner)return false;
     if(result.error){
