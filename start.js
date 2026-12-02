@@ -53,7 +53,7 @@
       else {
         mode(false);
         form.elements.password.value = '';
-        status.textContent = 'Check your inbox and spam folder for a confirmation link. Already have an account? Sign in above. You can watch the walkthrough now.';
+        status.textContent = 'Check your inbox and spam folder for a confirmation link. Already have an account? Sign in above. You can follow the picture guide below while you wait.';
       }
     } catch (error) { status.textContent = error.message || 'Could not connect. Try again.'; }
     finally { submit.disabled = toggle.disabled = false; }
