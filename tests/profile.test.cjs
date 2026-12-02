@@ -149,3 +149,21 @@ test('assigned scorer sees Start scoring on the original game, owner keeps assig
   assert.equal(text.includes('Assigned to score'),id==='B');
  }
 });
+
+test('My Rosters filters boys and girls within the selected season',async()=>{
+ const rows=['boys','girls'].map(program=>({
+  id:program,state:{home:'Jefferson',teamSeasons:{home:{program,season:'2026–27',level:'varsity'}}}
+ }));
+ const h=harness({user:{id:'A'},rows});
+ await h.flush();
+ const program=h.node('teamFilter-program');
+ const season=h.node('teamFilter-season');
+ season.value='2026–2027';
+ for(const value of ['girls','boys','']){
+  program.value=value;
+  program.change();
+  const titles=h.node('profileTeams').children.map(card=>card.children[0].textContent);
+  assert.equal(titles.length,value?1:2);
+  if(value)assert.ok(titles[0].includes(value));
+ }
+});
