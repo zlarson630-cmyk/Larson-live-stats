@@ -13,9 +13,7 @@
   for(const label of labels)tr.append(el('th',label));
   return table.createTBody();
  }
- function seasonLink(account,season){
-  const a=el('a',season.split('|').join(' · '));a.href='season-stats.html?'+new URLSearchParams({owner:account,season});return a;
- }
+ const titleCase=value=>value.replace(/\b[a-z]/g,c=>c.toUpperCase());
  function linesFor(game){
   if(game.manual)return game.players;
   if(game.mode==='basic'&&!game.phone)return [];
@@ -38,7 +36,12 @@
   $('history').replaceChildren();
   for(const g of entries){
    points+=g.points;against+=g.opponent_points;wins+=Number(g.points>g.opponent_points);losses+=Number(g.points<g.opponent_points);
-   const li=el('li',g.game_day+' · '+g.opponent+' · '+g.points+'–'+g.opponent_points+' · '+(g.manual?'Manual':'Larson Live Stats')+' ');
+   const li=el('li');li.className='gameLine';
+   const opponent=el('strong',g.opponent);
+   const day=new Date(g.game_day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+   opponent.append(el('small',day+' · '+(g.manual?'Coach entry':'Live Stats')));
+   const result=el('span',(g.points>g.opponent_points?'W':g.points<g.opponent_points?'L':'T')+' '+g.points+'–'+g.opponent_points);
+   result.className='result';li.append(opponent,result);
    if(g.manual){const edit=el('button','Edit');edit.onclick=()=>editGame(g);li.append(edit);}
    $('history').append(li);
    for(const p of linesFor(g)){
@@ -48,44 +51,62 @@
     if(Number.isFinite(p.stats.fga)&&Number.isFinite(p.stats.fgm)){row.made+=p.stats.fgm;row.tried+=p.stats.fga;}
    }
   }
-  $('record').textContent=entries.length+' games · '+wins+'–'+losses+' record · '+points+' points for · '+against+' against';
-  const body=heading($('totals'),['Player',...Object.values(columns),'FG%']);
+  $('record').replaceChildren();
+  for(const [label,value] of [['Record',wins+'–'+losses],['Games',entries.length],['Points for',points],['Against',against]]){
+   const metric=el('div');metric.className='metric';metric.append(el('strong',value),label);$('record').append(metric);
+  }
+  const full=$('fullStats').checked;
+  const fields=full?Object.keys(columns):['pts','reb','ast','pf'];
+  $('coverage').hidden=!full;
+  const body=heading($('totals'),['Player',...fields.map(k=>columns[k]),...(full?['FG%']:[])]);
   for(const p of [...players.values()].sort((a,b)=>(b.stats.pts||0)-(a.stats.pts||0)||a.name.localeCompare(b.name))){
    const tr=body.insertRow();
-   for(const v of [p.name,...Object.keys(columns).map(k=>p.stats[k]??'—'),p.tried?(100*p.made/p.tried).toFixed(1)+'%':'—'])tr.append(el('td',v));
+   for(const v of [p.name,...fields.map(k=>p.stats[k]??'—'),...(full?[p.tried?(100*p.made/p.tried).toFixed(1)+'%':'—']:[])])tr.append(el('td',v));
   }
   if(entries.length){
    const teamRow=$('totals').createTFoot().insertRow();
    teamRow.append(el('th','Team'));
    const rows=[...players.values()];
-   for(const k of Object.keys(columns)){
+   for(const k of fields){
     const recorded=rows.map(p=>p.stats[k]).filter(Number.isFinite);
     teamRow.append(el('td',k==='pts'?points:recorded.length?recorded.reduce((a,b)=>a+b,0):'—'));
    }
    const makes=rows.reduce((sum,p)=>sum+p.made,0),attempts=rows.reduce((sum,p)=>sum+p.tried,0);
-   teamRow.append(el('td',attempts?(100*makes/attempts).toFixed(1)+'%':'—'));
+   if(full)teamRow.append(el('td',attempts?(100*makes/attempts).toFixed(1)+'%':'—'));
   }
   if(!entries.length)$('history').append(el('li','No completed games yet.'));
  }
  function addRow(name='',stats={}){
-  const tr=$('lines').tBodies[0].insertRow();
-  for(const field of ['name',...Object.keys(columns)]){
-   const input=el('input');input.dataset.field=field;input.setAttribute('aria-label',field==='name'?'Player name':columns[field]);
+  const row=el('details');row.className='player';
+  const summary=el('summary');
+  const fields=el('div');fields.className='statInputs';
+  const more=el('details');more.append(el('summary','More stats'));
+  const extra=el('div');extra.className='statInputs';more.append(extra);
+  row.append(summary,fields,more);$('lines').append(row);
+  for(const field of ['name','pts','reb','ast','pf','fgm','fga','tm','ftm','stl','blk','to']){
+   const label=el('label',field==='name'?'Player name':columns[field]);
+   const input=el('input');input.dataset.field=field;
    if(field==='name'){input.maxLength=100;input.value=name;}
-   else{input.type='number';input.min=0;input.max=999;input.value=stats[field]??'';}
-   tr.insertCell().append(input);
+   else{input.type='number';input.min=0;input.max=999;input.inputMode='numeric';input.value=stats[field]??'';}
+   label.append(input);(['name','pts','reb','ast','pf'].includes(field)?fields:extra).append(label);
   }
+  function preview(){
+   const pts=row.querySelector('[data-field=pts]').value;
+   summary.replaceChildren(row.querySelector('[data-field=name]').value||'New player',el('span',pts===''?'':pts+' PTS'));
+  }
+  row.addEventListener('input',preview);preview();return row;
  }
  function editGame(g=null){
   editing=g;$('entry').reset();$('entryMessage').textContent='';
   $('date').value=g?.game_day||'';$('opponent').value=g?.opponent||'';
   $('points').value=g?.points??'';$('against').value=g?.opponent_points??'';
-  heading($('lines'),['Player',...Object.values(columns)]);
+  $('lines').replaceChildren();
   const rows=g?.players??roster;
   for(const p of rows)addRow(p.name,p.stats);
   if(!rows.length)addRow();
-  $('editor').querySelector('summary').textContent=g?'Edit manual box score':'Add a manual box score';
-  $('editor').open=!!g;
+  $('entryTitle').textContent=g?'Edit box score':'Add game';
+  $('editor').hidden=!g;
+  if(g)$('opponent').focus();
  }
  async function load(){
   const [book,entries]=await Promise.all([client.rpc('read_basketball_season',{account_id:owner,team_season:key}),
@@ -93,17 +114,20 @@
   if(book.error||entries.error)throw book.error||entries.error;
   roster=BasketballRosterEditor.parse(book.data.roster);finals=book.data.games;
   manual=entries.data.map(g=>({...g,manual:true}));
-  $('book').hidden=false;$('title').textContent=key.split('|').join(' · ');$('access').hidden=sessionId!==owner;
+  $('book').hidden=false;const [school,program,year,level]=key.split('|');$('title').textContent=titleCase(school)+' season stats';$('seasonLabel').hidden=false;$('seasonLabel').textContent=[year,titleCase(program),titleCase(level),'Basketball'].join(' · ');
   editGame();render();
  }
- $('add').onclick=()=>addRow();$('cancel').onclick=()=>editGame();
+ $('fullStats').onchange=render;
+ $('newGame').onclick=()=>{editGame();$('editor').hidden=false;$('date').focus();};
+ $('add').onclick=()=>{const row=addRow();row.open=true;row.querySelector('input').focus();};
+ $('cancel').onclick=()=>{editGame();$('newGame').focus();};
  $('entry').onsubmit=async e=>{
   e.preventDefault();const button=e.submitter;button.disabled=true;
   try{
    const data={game_day:$('date').value,opponent:$('opponent').value.trim(),points:Number($('points').value),opponent_points:Number($('against').value),players:[]};
    if(finals.some(g=>matchup(g)===matchup(data)))throw Error('A Larson Live Stats final already counts for this matchup.');
    const names=new Set();
-   for(const tr of $('lines').tBodies[0].rows){
+   for(const tr of $('lines').children){
     const [nameInput,...inputs]=tr.querySelectorAll('input');
     const stats=Object.fromEntries(inputs.filter(i=>i.value!=='').map(i=>[i.dataset.field,Number(i.value)]));
     if(!Object.keys(stats).length)continue;
@@ -122,21 +146,18 @@
    await load();$('status').textContent='Box score saved.';
   }catch(err){$('entryMessage').textContent=err.message;}finally{button.disabled=false;}
  };
- $('coachForm').onsubmit=async e=>{
-  e.preventDefault();const grant=$('permission').value==='grant';
-  const {error}=await client.rpc('set_season_coach',{team_season:key,coach_email:$('email').value.trim(),allow_access:grant});
-  $('coachStatus').textContent=error?.message||(grant?'Access granted. Coach can open Season stats from My Rosters.':'Access removed.');
- };
  async function start(){
   const {data,error}=await client.auth.getSession();if(error)throw error;
   sessionId=data.session?.user.id;
-  if(!sessionId){$('status').textContent='Sign in to view your team’s season stats.';$('signin').hidden=false;return;}
+  if(!sessionId){location.replace('profile.html');return;}
   client.auth.onAuthStateChange((_event,session)=>{if(session?.user.id!==sessionId)location.reload();});
+  const preview=await client.rpc('has_season_preview');
+  if(preview.error)throw preview.error;
+  if(preview.data!==true||(owner&&owner!==sessionId)){location.replace('profile.html?view=teams#teams');return;}
+  $('content').hidden=false;
   if(owner&&key){await load();return;}
-  const result=await client.from('basketball_season_coaches').select('owner_id,season_key').eq('coach_id',sessionId);if(result.error)throw result.error;
   $('seasons').append(el('p','Choose a basketball team under My Rosters to open its season stats.'));
   const a=el('a','My Rosters');a.href='profile.html?view=teams#teams';$('seasons').append(a);
-  for(const grant of result.data){const p=el('p');p.append(seasonLink(grant.owner_id,grant.season_key));$('seasons').append(p);}
  }
- start().catch(err=>{$('status').textContent=err.message||'Could not load season stats.';});
+ start().catch(err=>{if($('content').hidden){location.replace('profile.html');return;}$('status').textContent=err.message||'Could not load season stats.';});
 })();

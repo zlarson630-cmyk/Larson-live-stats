@@ -1,0 +1,42 @@
+main {max-width: 900px}
+.back,small,#seasonLabel {color:var(--muted)}
+.back {font-weight:bold}
+#seasonLabel {margin:1.3rem 0 .25rem}
+h1,h2,h3 {font-family:'Barlow Condensed',Barlow,sans-serif}
+h1 {margin:.3rem 0 1rem;font-size:clamp(2rem,6vw,3rem)}
+h2,h3,p:empty {margin:0}
+#book>section,#access,#record {background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(.75rem,3vw,1.35rem);margin-bottom:.8rem}
+#record {display:flex;padding:1rem 0;border-top:3px solid var(--link)}
+.metric {flex:1;text-align:center;color:var(--muted);font-size:.85rem}
+.metric+.metric {border-left:1px solid var(--line)}
+.metric strong {display:block;color:#252b34;font:700 1.7rem 'Barlow Condensed',sans-serif}
+.bar,.gameLine {display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.bar {margin-bottom:.6rem}
+.scroll {overflow-x:auto}
+table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th {padding:.55rem .35rem;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child {text-align:left}
+thead {font-size:.8rem;color:var(--muted)}
+tfoot {background:#f4f5f7;font-weight:bold}
+small {display:block;margin-top:.5rem}
+input,button,select {font:inherit}
+input:not([type=checkbox]),select,button {border:1px solid #bac1c9;border-radius:6px;padding:.48rem;background:white;color:inherit;min-width:0}
+button,summary {cursor:pointer;font-weight:bold}
+button.primary {background:var(--link);color:white;border-color:var(--link)}
+#history {padding:0;margin:0;list-style:none}
+.gameLine {padding:.6rem 0;border-top:1px solid var(--line)}
+.gameLine strong {margin-right:auto}
+.gameLine small {margin:0;font-weight:normal}
+.result {font-weight:bold;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fields,.statInputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem}
+.fields {margin:.7rem 0 1rem}
+.fields label,.statInputs label,#coachForm label {display:grid;gap:.18rem;font-size:.88rem}
+#lines {margin:.65rem 0 1rem}
+.player {border-top:1px solid var(--line);padding:.55rem 0}
+.player summary {padding:.25rem 0}
+.player summary span {float:right;color:var(--muted);font-size:.88rem}
+.statInputs {grid-template-columns:repeat(auto-fit,minmax(4rem,1fr));margin:.65rem 0}
+.statInputs label:first-child {grid-column:1/-1}
+#coachForm {display:flex;align-items:end;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
+#coachStatus {flex-basis:100%}
+[hidden] {display:none!important}
