@@ -206,6 +206,10 @@ window.ProfileData=(()=>{
    select.onchange=async()=>{select.disabled=true;await saveTeam(team,select.value,false);};
    label.append(select);e.append(label);
   }
+  if(!showRemoved&&team.sport==='basketball'&&team.program&&team.level&&/^\d{4}–\d{4}$/.test(team.season)){
+   const season=[team.school,team.program,team.season.slice(0,5)+team.season.slice(-2),team.level].join('|');
+   link(e,'Season stats','season-stats.html?owner='+encodeURIComponent(user.id)+'&season='+encodeURIComponent(season));
+  }
   if(team.brand)link(e,'View team brand','brands.html?team='+encodeURIComponent(team.brand.id));
   const button=node('button',showRemoved?'Restore to My Rosters':'Remove from My Rosters');
   button.type='button';
