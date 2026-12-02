@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basketball season stats · Larson Live Stats</title><link rel="stylesheet" href="game-center.css"><link rel="stylesheet" href="site-nav.css?v=main4">
+<style>
+section,details{margin-block:1rem}#book>section,#book>details{padding:1rem;background:white;border:1px solid var(--line);border-radius:.6rem}
+h2{margin:0 0 .6rem}summary{cursor:pointer;font-weight:bold}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--line);padding:.4rem;text-align:right}th:first-child,td:first-child{text-align:left}
+label{display:inline-grid;gap:.2rem;margin:.35rem .5rem .35rem 0}input,button,select{font:inherit;padding:.45rem}button{cursor:pointer}
+#lines input{width:4rem}#lines td:first-child input{width:11rem}#history li{margin:.45rem 0}#signin[hidden],[hidden]{display:none!important}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script defer src="live.js"></script><script defer src="site-nav.js"></script><script defer src="basketball-roster-editor.js"></script><script defer src="season-stats.js"></script></head>
+<body><main><h1>Basketball season stats</h1><p id="status" role="status"></p><a id="signin" hidden href="profile.html">Sign in</a>
+<div id="seasons"></div><div id="book" hidden><h2 id="title"></h2><p id="record"></p>
+<section><h2>Player totals</h2><p>Totals include recorded stats. A dash means no data. FG% uses only games with recorded makes and attempts.</p><div class="scroll"><table id="totals"></table></div></section>
+<section><h2>Games</h2><ul id="history"></ul></section>
+<details id="editor"><summary>Add a manual box score</summary><form id="entry">
+<label>Game date<input id="date" type="date" required></label><label>Opponent<input id="opponent" maxlength="90" required></label>
+<label>Team points<input id="points" type="number" min="0" max="999" required></label><label>Opponent points<input id="against" type="number" min="0" max="999" required></label>
+<p>Enter the stats you have. Leave untracked columns blank.</p><div class="scroll"><table id="lines"></table></div>
+<button type="button" id="add">Add player</button> <button>Save box score</button> <button type="button" id="cancel">Cancel</button><p id="entryMessage" role="status"></p></form></details>
+<details id="access"><summary>Coach access</summary><form id="coachForm"><label>Coach’s account email<input id="email" type="email" required></label><label>Access<select id="permission"><option value="grant">Grant access</option><option value="remove">Remove access</option></select></label><button>Save access</button><p id="coachStatus" role="status"></p></form></details>
+</div></main></body></html>
