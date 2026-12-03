@@ -1188,3 +1188,19 @@ test('first half corrections keep entry moving',async()=>{
  game=await a.command('G N');
  assert.equal(game.events[0].scorer,'99');
 });
+
+test('moving a basket transfers points once and clears player credits',async()=>{
+ const a=setup('streamlined');
+ const before=await a.command('H Y 11');
+ const basket=before.events[0];
+ a.ctx.confirm=()=>true;
+ await a.ctx.wfMoveBasket(basket.id);
+ const game=a.db.row();
+ assert.equal(game.events.length,1);
+ assert.equal(game.events[0].team,'away');
+ assert.equal(game.events[0].scorer,null);
+ assert.equal(game.events[0].time,basket.time);
+ assert.equal(game.scores.home,0);
+ assert.equal(game.scores.away,3);
+ assert.equal(game.offenseTeam,'home');
+});
