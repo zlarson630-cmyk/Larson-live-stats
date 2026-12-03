@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Basketball season stats · Larson Live Stats</title><link rel="stylesheet" href="game-center.css"><link rel="stylesheet" href="site-nav.css?v=main4">
 <link rel="stylesheet" href="season-stats.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script defer src="live.js"></script><script defer src="site-nav.js"></script><script defer src="basketball-roster-editor.js"></script><script defer src="season-stats.js?v=2"></script></head>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script defer src="live.js"></script><script defer src="site-nav.js"></script><script defer src="basketball-roster-editor.js"></script><script defer src="season-stats.js?v=quick-entry-preview"></script></head>
 <body><main id="content" hidden><a class="back" href="profile.html?view=teams#teams">‹ My Rosters</a><p id="seasonLabel" hidden></p><h1 id="title">Basketball season stats</h1><p id="status" role="status"></p>
 <div id="seasons"></div><div id="book" hidden><div id="record"></div>
 <section><div class="bar"><h2>Player totals</h2><label class="switch"><input id="fullStats" type="checkbox"> All stats</label></div><div class="scroll"><table id="totals"></table></div><small>— means untracked.<span id="coverage" hidden> FG% includes only games with recorded attempts.</span></small></section>
@@ -10,6 +10,6 @@
 <section id="editor" hidden><h2 id="entryTitle">Add game</h2><form id="entry">
 <div class="fields"><label>Game date<input id="date" type="date" required></label><label>Opponent<input id="opponent" maxlength="90" required></label>
 <label>Team points<input id="points" type="number" min="0" max="999" required></label><label>Opponent points<input id="against" type="number" min="0" max="999" required></label>
-</div><h3>Player stats</h3><small>Tap a player to enter stats. Leave untracked stats blank.</small><div id="lines"></div>
-<button type="button" id="add">Add player</button> <button class="primary">Save box score</button> <button type="button" id="cancel">Cancel</button><p id="entryMessage" role="status"></p></form></section>
+</div><h3>Player stats</h3><small>Enter points, rebounds and assists for each player. Leave untracked stats blank; enter 0 for a recorded zero.</small><div id="lines"></div>
+<button type="button" id="add">Add player</button> <button class="primary">Save box score</button> <button id="saveNext" type="submit">Save &amp; next game</button> <button type="button" id="cancel">Cancel</button><p id="entryMessage" role="status"></p></form></section>
 </div></main></body></html>
