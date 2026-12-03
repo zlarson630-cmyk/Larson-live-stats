@@ -133,7 +133,7 @@ function wfMiniPlayChips(play){
  };
  const jersey=number=>number==='team'?'Team rebound':number==null?'Review later':'#'+basketballJerseyLabel(number);
  const jerseyChip=(number,team,role)=>chip(jersey(number),'',/^\d{1,2}$/.test(String(number))?team:undefined,/^\d{1,2}$/.test(String(number))?role:undefined);
- const chips=[play.kind==='timeout'?basketballTimeoutChip(play):chip(SoccerBrand.name(state,play.team),'',play.team)];
+ const chips=[play.kind==='score'?wfBasketTeamChip(play):play.kind==='timeout'?basketballTimeoutChip(play):chip(SoccerBrand.name(state,play.team),'',play.team)];
  if(play.kind==='score'||play.kind==='miss'){
   chips.push(chip(play.points===1?'FT':(['layup','dunk'].includes(play.shotType)?play.shotType:play.points+'PT'),'',undefined,'points'));
   if(play.individualTracking!==false)chips.push(play.scorer==null?chip('Unassigned'):jerseyChip(play.scorer,play.team,'scorer'));
@@ -178,6 +178,37 @@ function wfRenderMiniFlow(){
   return '<li data-play-id="'+escapeHtml(play.id)+'">'+grip+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+'</div></li>';
  }).join('');
  if(markup!==wfMiniMarkup){el('wfMiniPlays').innerHTML=markup;wfMiniMarkup=markup;}
+}
+function wfBasketTeamChip(play){
+ const team=play.team,name=escapeHtml(SoccerBrand.name(state,team));
+ if(!canWrite()||gameLocked(state))return '<b class="flowTeam">'+name+'</b>';
+ const colors=[uniform(team),uniformInk(team),uniformAccent(team)];
+ const style=colors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?' style="--chip-jersey:'+colors[0]+';--chip-ink:'+colors[1]+';--chip-accent:'+colors[2]+'"':'';
+ return '<button type="button" class="flowTeam wf-chip wf-chip-team" data-basket-team="'+escapeHtml(play.id)+'" aria-label="Change team for basket by '+name+'"'+style+'>'+name+'</button>';
+}
+async function wfMoveBasket(eid){
+ if(!state||!canWrite()||gameLocked(state)||wfBusy)return;
+ const original=state.events.find(e=>e.id===eid);
+ if(original?.kind!=='score')return;
+ const {team,points}=original,other=wfOther(team);
+ if(!confirm('Move '+points+' point'+(points===1?'':'s')+' from '+SoccerBrand.name(state,team)+' to '+SoccerBrand.name(state,other)+'? Player credits can be assigned in Game Flow.'))return;
+ const ok=await wfSave(s=>{
+  const play=s.events.find(e=>e.id===eid);
+  if(play?.kind!=='score'||play.team!==team||play.points!==points||gameLocked(s)||s.scores[team]<points)throw Error('The basket changed. Check Game Flow.');
+  s.scores[team]-=points;s.scores[other]+=points;
+  play.team=other;play.player=null;play.scorer=null;
+  if(/^\d+$/.test(String(play.assist)))play.assist=null;
+  delete play.pendingDetail;
+  if(s.offenseEvent===eid)s.offenseTeam=team;
+  for(const later of s.events){
+   const before=(later.beforePossession||later.beforeJump)?.offenseTeam;
+   if(before?.source===eid)before.value=team;
+  }
+ });
+ if(ok){
+  if(wfDraft?.eid===eid)wfFinish('Basket moved.',false);
+  scorerToast('Basket moved to '+SoccerBrand.name(state,other)+'.');
+ }
 }
 let wfTimeoutEdit=null;
 function wfOpenTimeoutTeam(eid,charged,source){
@@ -227,6 +258,8 @@ async function wfSaveTimeoutTeam(event){
 }
 let wfRecentEdit=null;
 document.addEventListener('click',event=>{
+ const basket=event.target.closest?.('[data-basket-team]');
+ if(basket){wfMoveBasket(basket.dataset.basketTeam);return;}
  const timeout=event.target.closest?.('[data-timeout-play]');
  if(timeout){wfOpenTimeoutTeam(timeout.dataset.timeoutPlay,timeout.dataset.chargedTeam,timeout.closest('#events')?'events':'wfMiniPlays');return;}
  const button=event.target.closest?.('#wfMiniPlays [data-edit-play]');
