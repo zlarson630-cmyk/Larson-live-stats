@@ -82,13 +82,13 @@
   const fields=el('div');fields.className='statInputs';
   const more=el('details');more.append(el('summary','More stats'));
   const extra=el('div');extra.className='statInputs';more.append(extra);
-  row.append(summary,fields,more);$('lines').append(row);
+  row.append(summary,fields,more);$('lines').append(row);row.open=true;
   for(const field of ['name','pts','reb','ast','pf','fgm','fga','tm','ftm','stl','blk','to']){
    const label=el('label',field==='name'?'Player name':columns[field]);
    const input=el('input');input.dataset.field=field;
    if(field==='name'){input.maxLength=100;input.value=name;}
    else{input.type='number';input.min=0;input.max=999;input.inputMode='numeric';input.value=stats[field]??'';}
-   label.append(input);(['name','pts','reb','ast','pf'].includes(field)?fields:extra).append(label);
+   label.append(input);(['name','pts','reb','ast'].includes(field)?fields:extra).append(label);
   }
   function preview(){
    const pts=row.querySelector('[data-field=pts]').value;
@@ -106,6 +106,7 @@
   if(!rows.length)addRow();
   $('entryTitle').textContent=g?'Edit box score':'Add game';
   $('editor').hidden=!g;
+  $('saveNext').hidden=!!g;
   if(g)$('opponent').focus();
  }
  async function load(){
@@ -130,6 +131,7 @@
    for(const tr of $('lines').children){
     const [nameInput,...inputs]=tr.querySelectorAll('input');
     const stats=Object.fromEntries(inputs.filter(i=>i.value!=='').map(i=>[i.dataset.field,Number(i.value)]));
+    if(Object.values(stats).some(v=>!Number.isInteger(v)||v<0||v>999))throw Error('Enter whole numbers from 0 to 999.');
     if(!Object.keys(stats).length)continue;
     const name=nameInput.value.trim();
     if(!name||names.has(normalize(name)))throw Error('Give each player with stats a unique name.');
@@ -143,7 +145,9 @@
    const result=await query.select('id');
    if(result.error)throw Error(result.error.code==='23505'?'This matchup already has a manual box score. Open it under Games to edit.':result.error.message);
    if(!result.data.length)throw Error('This entry changed. Reload before editing.');
+   const next=!editing&&button.id==='saveNext';
    await load();$('status').textContent='Box score saved.';
+   if(next){$('editor').hidden=false;$('date').focus();}
   }catch(err){$('entryMessage').textContent=err.message;}finally{button.disabled=false;}
  };
  async function start(){
