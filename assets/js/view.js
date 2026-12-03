@@ -35,6 +35,7 @@
     const head = grid.createTHead().insertRow();
     for (const label of headers) {
       const cell = node('th', label);
+      if (headers[0] === 'Player' && !['Player','PTS','PF','REB','AST'].includes(label)) cell.classList.add('detail-stat');
       cell.scope = 'col'; head.append(cell);
     }
     function appendRow(section, values) {
@@ -42,6 +43,7 @@
       values.forEach((value, index) => {
         const cell = node(index ? 'td' : 'th', value);
         if (!index) cell.scope = 'row';
+        if (headers[0] === 'Player' && index && !['PTS','PF','REB','AST'].includes(headers[index])) cell.classList.add('detail-stat');
         if (headers[index] === 'PTS') cell.className = 'points';
         row.append(cell);
       });
@@ -131,7 +133,7 @@
     if (!box) return;
     const full = ['full', 'fullchart'].includes(box.mode);
     const book = (!full && !box.phoneAttempts) || box.partial;
-    el('boxTitle').textContent = box.teamOnly ? 'Scoring by period' : box.mode === 'streamlined' ? 'Streamlined scorebook' : 'Box score';
+    el('boxTitle').textContent = box.teamOnly ? 'Scoring by period' : 'Player totals';
     const playerBook = !box.teamOnly && (box.mode !== 'basic' || box.phoneBook);
     const coverage = el('coverage');
     coverage.textContent = !playerBook ? 'Team totals only for this game.' :
@@ -158,6 +160,7 @@
     });
     const rows = labels.map((label, i) => [label, ...columns.map(column => column[i])]);
     el('totalsTable').replaceChildren(table('Team totals', ['Stat', ...sides.map(side => box.teams[side].name)], rows));
+    el('playerDetail').hidden = !playerBook;
     if (!playerBook) return;
     for (const side of sides) {
       const team = box.teams[side];

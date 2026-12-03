@@ -37,3 +37,12 @@ body.broadcast-layout main{max-width:1320px}
 #broadcastPlays li{padding:5px 0;border-bottom:1px solid #dce2e8}
 #broadcastRun:empty{display:none}
 @media(max-width:700px){.broadcast-layout #teamBoxes,#broadcastContext{grid-template-columns:minmax(0,1fr)}}
+
+#playerDetail { display: none; }
+@media (max-width: 600px) {
+  #playerDetail { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  #box:not(:has(#allPlayerStats:checked)) #teamBoxes .detail-stat { display: none; }
+  #teamBoxes th:first-child { white-space: normal; min-width: 7rem; max-width: 11rem; }
+  #teamBoxes tbody th:first-child { position: sticky; left: 0; background: white; }
+  #teamBoxes tbody tr:nth-child(even) th:first-child { background: #f4f6f8; }
+}
