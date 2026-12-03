@@ -6,7 +6,7 @@
  <title>Live scoreboard · Larson Live Stats</title>
  <link rel="icon" type="image/svg+xml" href="assets/brand/larson-z-mark.svg">
  <link rel="stylesheet" href="lls-brand-consistency.css?v=1">
- <link rel="stylesheet" href="assets/css/view.css?v=player-box-1">
+ <link rel="stylesheet" href="assets/css/view.css?v=game-brand-1">
 <link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=main4"></script></head>
 <body>
  <main>
@@ -18,8 +18,8 @@
   <section class="scoreboard" aria-label="Game scoreboard">
    <div class="game-state"><span id="period">Scoreboard</span><span id="clock"></span></div>
    <div class="matchup">
-    <div class="side" id="awayPanel"><span class="location">Visitor</span><h1 id="away">Visitor</h1><strong class="score" id="awayScore">—</strong></div>
-    <div class="side" id="homePanel"><span class="location">Home</span><h2 id="home">Home</h2><strong class="score" id="homeScore">—</strong></div>
+    <div class="side" id="awayPanel"><span class="school-mark" id="awayLogo" aria-hidden="true"></span><span class="location">Visitor</span><h1 id="away">Visitor</h1><strong class="score" id="awayScore">—</strong></div>
+    <div class="side" id="homePanel"><span class="school-mark" id="homeLogo" aria-hidden="true"></span><span class="location">Home</span><h2 id="home">Home</h2><strong class="score" id="homeScore">—</strong></div>
    </div>
   </section>
   <section id="box" class="box" aria-labelledby="boxTitle" hidden>
@@ -43,6 +43,6 @@
   </footer>
  </main>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
- <script src="live.js"></script><script src="assets/js/view.js?v=player-box-1"></script>
+ <script src="soccer-brand.js"></script><script src="live.js"></script><script src="assets/js/view.js?v=game-brand-1"></script>
 </body>
 </html>

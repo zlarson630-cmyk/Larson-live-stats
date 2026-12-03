@@ -4,6 +4,7 @@
   const game = new URLSearchParams(location.search).get('game');
   let broadcaster = new URLSearchParams(location.search).get('view') === 'broadcast';
   const sides = ['away', 'home'];
+  let branding = null;
   let board = null, box = null, busy = false, lastRender = '';
   const node = (tag, text) => {
     const element = document.createElement(tag);
@@ -173,7 +174,18 @@
       const totals = {...team.totals, pts: board[side + '_score']};
       const headers = [playerBook ? 'Player' : 'Team', 'PTS', ...(book ? ['2PM','3PM','FTM'] : ['FG','3PT','FT']), 'PF', ...(full ? ['REB','AST','STL','BLK','TO'] : [])];
       const card = document.createElement('div');
-      card.append(node('h3', team.name), table(team.name + ' box score', headers, rows, ['Total', ...cells(totals)]));
+      const heading = node('h3', branding?.[side]?.name || team.name);
+      heading.className = 'school-heading';
+      const panel = el(side + 'Panel');
+      heading.style.backgroundColor = panel.style.getPropertyValue('--jersey');
+      heading.style.color = panel.style.getPropertyValue('--jersey-text');
+      heading.style.borderColor = panel.style.getPropertyValue('--stripe');
+      const mark = el(side + 'Logo').cloneNode(true);
+      mark.removeAttribute('id');
+      const image = mark.querySelector('img');
+      if (image) image.onerror = () => image.remove();
+      heading.prepend(mark);
+      card.append(heading, table(team.name + ' box score', headers, rows, ['Total', ...cells(totals)]));
       el('teamBoxes').append(card);
     }
   }
@@ -218,14 +230,27 @@
 
   function render() {
     clock();
-    const signature = JSON.stringify([board, box]);
+    const signature = JSON.stringify([board, box, Boolean(branding)]);
     if (signature === lastRender) return;
     lastRender = signature;
     for (const side of sides) {
-      const name = box?.teams[side].name || board?.[side] || (side === 'away' ? 'Visitor' : 'Home');
+      const brand = branding?.[side] || {};
+      const name = brand.name || box?.teams[side].name || board?.[side] || (side === 'away' ? 'Visitor' : 'Home');
       el(side).textContent = name;
       el(side + 'Score').textContent = board?.[side + '_score'] ?? '—';
-      const color = board?.[side + '_color'];
+      const panel = el(side + 'Panel');
+      SoccerBrand.logo(side + 'Logo', name, brand.logo);
+      const valid = value => /^#[0-9a-f]{6}$/i.test(value);
+      const color = valid(brand.jersey) ? brand.jersey : board?.[side + '_color'];
+      const jersey = valid(color) ? color : '#ffffff';
+      const rgb = jersey.slice(1).match(/../g).map(v => {
+        const c = parseInt(v,16)/255;
+        return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+      });
+      const lum = rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+      panel.style.setProperty('--jersey', jersey);
+      panel.style.setProperty('--jersey-text', lum > .179 ? '#000' : '#fff');
+      panel.style.setProperty('--stripe', valid(brand.accent) ? brand.accent : '#94a3b8');
       el(side + 'Panel').style.setProperty('--team-color', /^#[0-9a-f]{6}$/i.test(color) ? color : '#536071');
     }
     document.title = board ? el('away').textContent + ' at ' + el('home').textContent + ' · Larson Live Stats' : 'Live scoreboard · Larson Live Stats';
@@ -280,5 +305,8 @@
   window.addEventListener('online', refresh);
   setInterval(refresh, 5000);
   setInterval(() => { if (!document.hidden) clock(); }, 250);
+  window.Live?.viewer?.rpc('basketball_game_branding', {game_code: game}).then(({data}) => {
+    if (data) { branding = data; if (board) render(); }
+  }).catch(() => {});
   refresh();
 })();
