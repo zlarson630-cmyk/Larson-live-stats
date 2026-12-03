@@ -1174,3 +1174,17 @@ test('phone assigns a missed shot and a foul with two taps, then edits and undoe
  assert.equal(a.ctx.basketballMakesOnly(a.db.row()),true);
  assert.equal(a.db.row().statCoveragePartial,true);
 });
+
+test('first half corrections keep entry moving',async()=>{
+ const a=setup();
+ let game=await a.command('H E 11 M E 11 G');
+ assert.equal(game.events.length,2);
+ assert.equal(game.scores.home,1);
+ game=await a.command('H T 11 J 24 G N');
+ assert.equal(game.scores.away,2);
+ assert.equal(game.events[1].kind,'turnover');
+ await a.command('H J 99');
+ await a.ctx.wfToken('UNLISTED-99');
+ game=await a.command('G N');
+ assert.equal(game.events[0].scorer,'99');
+});
