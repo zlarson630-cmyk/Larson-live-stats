@@ -1,42 +1,101 @@
-main {max-width: 900px}
-.back,small,#seasonLabel {color:var(--muted)}
+main {max-width:1100px}
+.back,small,#seasonLabel,.hint {color:var(--muted)}
 .back {font-weight:bold}
+.bookTop,.bar,.gameLine,.actions,.entryTools {display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.bookTop {margin-bottom:1.2rem}
+.previewBadge,.sourceBadge {display:inline-block;border-radius:5px;padding:.25rem .5rem;font-size:.76rem;font-weight:700;background:#fff5d6;color:#624612;white-space:nowrap}
 #seasonLabel {margin:1.3rem 0 .25rem}
 h1,h2,h3 {font-family:'Barlow Condensed',Barlow,sans-serif}
 h1 {margin:.3rem 0 1rem;font-size:clamp(2rem,6vw,3rem)}
 h2,h3,p:empty {margin:0}
-#book>section,#access,#record {background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(.75rem,3vw,1.35rem);margin-bottom:.8rem}
+#book>section,#record {background:#fff;border:1px solid var(--line);border-radius:12px;padding:clamp(.75rem,3vw,1.35rem);margin-bottom:.9rem}
+#careerBook:empty {display:none}
 #record {display:flex;padding:1rem 0;border-top:3px solid var(--link)}
 .metric {flex:1;text-align:center;color:var(--muted);font-size:.85rem}
 .metric+.metric {border-left:1px solid var(--line)}
 .metric strong {display:block;color:#252b34;font:700 1.7rem 'Barlow Condensed',sans-serif}
-.bar,.gameLine {display:flex;align-items:center;justify-content:space-between;gap:.7rem}
-.bar {margin-bottom:.6rem}
+.bar {margin-bottom:.6rem;flex-wrap:wrap}
+.actions {justify-content:flex-start;flex-wrap:wrap}
 .scroll {overflow-x:auto}
 table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 td,th {padding:.55rem .35rem;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child {text-align:left}
 thead {font-size:.8rem;color:var(--muted)}
 tfoot {background:#f4f5f7;font-weight:bold}
-small {display:block;margin-top:.5rem}
+.partialStat {color:#8a5d16;font-weight:bold;margin-left:.08em}
+small {display:block;margin-top:.35rem}
 input,button,select {font:inherit}
 input:not([type=checkbox]),select,button {border:1px solid #bac1c9;border-radius:6px;padding:.48rem;background:white;color:inherit;min-width:0}
 button,summary {cursor:pointer;font-weight:bold}
 button.primary {background:var(--link);color:white;border-color:var(--link)}
+button:disabled {cursor:default;opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #d6a32b;outline-offset:2px}
+input[readonly] {background:#eef0f3;border-color:transparent;color:#545d69;cursor:default}
+input[data-locked=true] {background:#eef0f3}
 #history {padding:0;margin:0;list-style:none}
-.gameLine {padding:.6rem 0;border-top:1px solid var(--line)}
-.gameLine strong {margin-right:auto}
+.gameLine {padding:.7rem 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.gameLine strong {margin-right:auto;flex:1;min-width:10rem}
 .gameLine small {margin:0;font-weight:normal}
 .result {font-weight:bold;white-space:nowrap;font-variant-numeric:tabular-nums}
-.fields,.statInputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem}
-.fields {margin:.7rem 0 1rem}
-.fields label,.statInputs label,#coachForm label {display:grid;gap:.18rem;font-size:.88rem}
-#lines {margin:.65rem 0 1rem}
-.player {border-top:1px solid var(--line);padding:.55rem 0}
-.player summary {padding:.25rem 0}
-.player summary span {float:right;color:var(--muted);font-size:.88rem}
-.statInputs {grid-template-columns:repeat(auto-fit,minmax(4rem,1fr));margin:.65rem 0}
-.statInputs label:first-child {grid-column:1/-1}
-#coachForm {display:flex;align-items:end;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
-#coachStatus {flex-basis:100%}
+.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.65rem;margin:.7rem 0 1.2rem}
+.fields label {display:grid;gap:.25rem;font-size:.88rem}
+fieldset {padding:0;margin:0;border:0;min-width:0}
+.entryScroll {margin:.65rem 0 .9rem;border:1px solid var(--line);border-radius:7px;max-height:55vh}
+.entryTable {min-width:440px}
+.entryTable thead {position:sticky;top:0;background:#f4f5f7;z-index:1}
+.entryTable th {text-align:left;padding:.65rem .5rem}
+.entryTable td {padding:.35rem .3rem;text-align:left;vertical-align:middle}
+.entryTable input {box-sizing:border-box;width:100%;min-height:40px}
+.entryTable [data-field=name] {min-width:130px}
+.entryTable [data-field=number] {width:3.5rem}
+.entryTable .statCell {min-width:4.5rem;width:5rem}
+.entryTable .numberCell {width:3.5rem}
+.entryTable .playerCell {min-width:140px}
+.entryTable .extraStat {display:none}
+.entryTable.showAll .extraStat {display:table-cell}
+.entryTable .lockedHint {display:block;font-size:.65rem;color:#68717d;margin:.1rem .2rem 0}
+.entryTable .dnpCell {width:3rem;text-align:center}
+.entryTools {margin:.6rem 0 1rem;flex-wrap:wrap}
+.entryTools p {margin:0}
+.hint {font-size:.86rem;line-height:1.4}
+.notice {padding:.65rem .8rem;background:#fff5d6;border-left:3px solid #c3942c;border-radius:4px;font-size:.9rem;line-height:1.4}
+#entryMessage {color:#9e2525;margin:.7rem 0 0}
+.srOnly {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 [hidden] {display:none!important}
+@media(max-width:580px){
+ main {padding:.8rem}
+ .metric {font-size:.73rem}
+ .metric strong {font-size:1.4rem}
+ .gameLine .actions {flex-basis:100%;justify-content:flex-end}
+ .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .entryScroll {max-height:65vh}
+ .entryTable {min-width:390px}
+ .entryTable [data-field=name] {min-width:105px}
+ .entryTable .playerCell {min-width:110px}
+ .entryTable .statCell {min-width:4rem}
+}
+/* Owner-only season imports, career milestones and record book. */
+.book-actions {display:flex;align-items:flex-end;flex-wrap:wrap;gap:.7rem;margin:.75rem 0}
+.book-actions label {display:grid;gap:.3rem;font-size:.86rem;min-width:8rem;flex:1}
+.book-actions label input,.book-actions label select {width:100%;box-sizing:border-box;min-height:40px}
+.book-form {padding:1rem;margin:.9rem 0;border:1px solid var(--line);border-radius:8px;background:#fafbfc}
+.book-form h3 {margin-bottom:.7rem}
+.book-form textarea {font:inherit;box-sizing:border-box;max-width:100%;padding:.6rem;border:1px solid #bac1c9;border-radius:6px}
+.book-check {display:flex!important;align-items:flex-start;gap:.45rem!important;line-height:1.4;font-size:.88rem;margin:.75rem 0}
+.book-check input {flex:0 0 auto;margin-top:.15rem}
+.book-error {color:#9e2525;font-size:.9rem;line-height:1.4}
+.book-note {color:#624612;background:#fff7e0;border-left:3px solid #c3942c;border-radius:4px;padding:.7rem .8rem;font-size:.86rem;line-height:1.5;margin:.75rem 0}
+.book-tag {display:inline-block;padding:.2rem .4rem;border:1px solid #dae0e6;border-radius:4px;font-size:.72rem;color:#56616c;background:#f4f6f8;font-weight:600}
+.career-milestone {padding:1rem;border:1px solid #e4d3a6;background:linear-gradient(120deg,#fff9e9,#fff);border-radius:9px;margin:1rem 0}
+.career-number {font:700 2.4rem 'Barlow Condensed',sans-serif;color:#252b34;font-variant-numeric:tabular-nums}
+#careerBook progress {appearance:none;display:block;width:100%;height:10px;border:0;background:#e9edf1;border-radius:6px;overflow:hidden;margin:.7rem 0}
+#careerBook progress::-webkit-progress-bar {background:#e9edf1;border-radius:6px}
+#careerBook progress::-webkit-progress-value {background:#c99723;border-radius:6px}
+#careerBook progress::-moz-progress-bar {background:#c99723;border-radius:6px}
+.book-season {margin:.65rem 0;border-top:1px solid var(--line);padding:.75rem 0}
+.book-season summary {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.2rem 0;list-style-position:inside}
+.book-season summary::after {content:'⌄';font-size:1.1rem;color:var(--muted)}
+.book-season[open] summary::after {content:'⌃'}
+.book-record {border-top:1px solid var(--line);padding:.8rem 0;line-height:1.5}
+#careerBook .scroll {margin:.6rem 0}
+@media(max-width:580px){.book-actions label{min-width:calc(50% - .7rem)}.book-form{padding:.7rem}.career-number{font-size:2.1rem}.book-season summary{font-size:.95rem}}

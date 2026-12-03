@@ -1,15 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Basketball season stats · Larson Live Stats</title><link rel="stylesheet" href="game-center.css"><link rel="stylesheet" href="site-nav.css?v=main4">
-<link rel="stylesheet" href="season-stats.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script defer src="live.js"></script><script defer src="site-nav.js"></script><script defer src="basketball-roster-editor.js"></script><script defer src="season-stats.js?v=quick-entry-preview"></script></head>
-<body><main id="content" hidden><a class="back" href="profile.html?view=teams#teams">‹ My Rosters</a><p id="seasonLabel" hidden></p><h1 id="title">Basketball season stats</h1><p id="status" role="status"></p>
-<div id="seasons"></div><div id="book" hidden><div id="record"></div>
-<section><div class="bar"><h2>Player totals</h2><label class="switch"><input id="fullStats" type="checkbox"> All stats</label></div><div class="scroll"><table id="totals"></table></div><small>— means untracked.<span id="coverage" hidden> FG% includes only games with recorded attempts.</span></small></section>
-<section><div class="bar"><h2>Game log</h2><button id="newGame" class="primary" type="button">Add game</button></div><ul id="history"></ul></section>
-<section id="editor" hidden><h2 id="entryTitle">Add game</h2><form id="entry">
+<meta name="robots" content="noindex,nofollow">
+<title>Basketball season book · Larson Live Stats</title><link rel="stylesheet" href="game-center.css"><link rel="stylesheet" href="site-nav.css?v=main4">
+<link rel="stylesheet" href="season-stats.css?v=season-books">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script defer src="live.js"></script><script defer src="site-nav.js"></script><script defer src="basketball-roster-editor.js"></script><script defer src="season-book-core.js"></script><script defer src="school-records.js"></script><script defer src="season-book.js"></script><script defer src="season-stats.js?v=season-books"></script></head>
+<body><main id="content" hidden>
+<div class="bookTop"><a class="back" href="profile.html?view=teams#teams">‹ My Rosters</a><span class="previewBadge">Owner preview</span></div>
+<p id="seasonLabel" hidden></p><h1 id="title">Basketball season book</h1><p id="status" role="status" aria-live="polite"></p>
+<div id="seasons"></div><div id="book" hidden>
+<div id="record"></div>
+<section id="careerBook" aria-label="Career totals and historical seasons"></section>
+<section><div class="bar"><div><h2>Player totals</h2><small>Season totals from imports and game logs</small></div><label class="switch"><input id="fullStats" type="checkbox"> All stats</label></div><div class="scroll"><table id="totals"></table></div><small>— means untracked. <span id="partialCoverage">* Recorded stats only; some game values are unknown.</span><span id="coverage" hidden> FG% uses paired season totals when imported, or complete game logs with recorded makes and attempts.</span></small></section>
+<section><div class="bar"><h2>Game log</h2><div class="actions"><button id="refreshBook" type="button">Refresh</button><button id="newGame" class="primary" type="button">Add game</button></div></div><p id="gameNotice" class="notice" hidden></p><ul id="history"></ul></section>
+<section id="editor" hidden><div class="bar"><h2 id="entryTitle">Add game</h2><span id="entryKind" class="sourceBadge">Coach entry</span></div><form id="entry">
+<fieldset id="entryFields"><legend class="srOnly">Game and player statistics</legend>
 <div class="fields"><label>Game date<input id="date" type="date" required></label><label>Opponent<input id="opponent" maxlength="90" required></label>
-<label>Team points<input id="points" type="number" min="0" max="999" required></label><label>Opponent points<input id="against" type="number" min="0" max="999" required></label>
-</div><h3>Player stats</h3><small>Enter points, rebounds and assists for each player. Leave untracked stats blank; enter 0 for a recorded zero.</small><div id="lines"></div>
-<button type="button" id="add">Add player</button> <button class="primary">Save box score</button> <button id="saveNext" type="submit">Save &amp; next game</button> <button type="button" id="cancel">Cancel</button><p id="entryMessage" role="status"></p></form></section>
+<label>Team points<input id="points" type="number" min="0" max="999" step="1" required></label><label>Opponent points<input id="against" type="number" min="0" max="999" step="1" required></label></div>
+<div class="bar"><h3>Player stats</h3><label class="switch"><input id="entryFullStats" type="checkbox"> More stats</label></div>
+<p id="entryHelp" class="hint">Tab across points, rebounds and assists. Leave untracked stats blank; enter 0 for a recorded zero.</p>
+<div class="scroll entryScroll"><table id="lines" class="entryTable"></table></div>
+<div class="entryTools"><button type="button" id="add">Add player</button><p id="entryTotals" class="hint" aria-live="polite"></p></div>
+<div class="actions"><button class="primary" type="submit" id="saveGame">Save box score</button><button id="saveNext" type="submit">Save &amp; next game</button><button type="button" id="cancel">Cancel</button></div>
+</fieldset><p id="entryMessage" role="status" aria-live="polite"></p></form></section>
 </div></main></body></html>
