@@ -35,7 +35,7 @@
     const head = grid.createTHead().insertRow();
     for (const label of headers) {
       const cell = node('th', label);
-      if (headers[0] === 'Player' && !['Player','PTS','PF','REB','AST'].includes(label)) cell.classList.add('detail-stat');
+      if (headers[0] === 'Player' && !['Player','PTS','PF','OREB','DREB','REB','AST'].includes(label)) cell.classList.add('detail-stat');
       cell.scope = 'col'; head.append(cell);
     }
     function appendRow(section, values) {
@@ -43,7 +43,7 @@
       values.forEach((value, index) => {
         const cell = node(index ? 'td' : 'th', value);
         if (!index) cell.scope = 'row';
-        if (headers[0] === 'Player' && index && !['PTS','PF','REB','AST'].includes(headers[index])) cell.classList.add('detail-stat');
+        if (headers[0] === 'Player' && index && !['PTS','PF','OREB','DREB','REB','AST'].includes(headers[index])) cell.classList.add('detail-stat');
         if (headers[index] === 'PTS') cell.className = 'points';
         row.append(cell);
       });
@@ -150,15 +150,27 @@
     })));
     const shooting = stats => book ? [(stats.fgm || 0) - (stats.tm || 0), stats.tm || 0, stats.ftm || 0] :
       [['fgm','fga'], ['tm','ta'], ['ftm','fta']].map(([made, attempted]) => (stats[made] || 0) + '–' + (stats[attempted] || 0));
+    const rebounds = box.reboundCoverage ?? full;
+    const reboundCells = stats => {
+      const total = stats.reb || 0;
+      const complete = (stats.oreb || 0) + (stats.dreb || 0) === total;
+      return [stats.oreb ?? (complete ? 0 : '—'), stats.dreb ?? (complete ? 0 : '—'), total];
+    };
     const cells = stats => [stats.pts || 0, ...shooting(stats), stats.pf || 0,
-      ...(full ? ['reb','ast','stl','blk','to'].map(key => stats[key] || 0) : [])];
+      ...(rebounds ? reboundCells(stats) : []),
+      ...(full ? ['ast','stl','blk','to'].map(key => stats[key] || 0) : [])];
     const labels = ['Points', ...(book ? ['2PT made','3PT made','FT made'] : ['Field goals','3-pointers','Free throws']), 'Personal fouls',
-      ...(full ? ['Rebounds','Assists','Steals','Blocks','Turnovers'] : [])];
+      ...(rebounds ? ['Offensive rebounds','Defensive rebounds','Total rebounds'] : []),
+      ...(full ? ['Assists','Steals','Blocks','Turnovers'] : [])];
     const columns = sides.map(side => {
       const team = box.teams[side];
       return cells({...team.totals, pts: board[side + '_score']});
     });
     const rows = labels.map((label, i) => [label, ...columns.map(column => column[i])]);
+    if (rebounds && sides.every(side => box.teams[side].secondChancePoints != null)) {
+      rows.splice(labels.indexOf('Total rebounds') + 1, 0,
+        ['Second-chance points', ...sides.map(side => box.teams[side].secondChancePoints)]);
+    }
     el('totalsTable').replaceChildren(table('Team totals', ['Stat', ...sides.map(side => box.teams[side].name)], rows));
     el('playerDetail').hidden = !playerBook;
     if (!playerBook) return;
@@ -171,7 +183,7 @@
         }
       }
       const totals = {...team.totals, pts: board[side + '_score']};
-      const headers = [playerBook ? 'Player' : 'Team', 'PTS', ...(book ? ['2PM','3PM','FTM'] : ['FG','3PT','FT']), 'PF', ...(full ? ['REB','AST','STL','BLK','TO'] : [])];
+      const headers = [playerBook ? 'Player' : 'Team', 'PTS', ...(book ? ['2PM','3PM','FTM'] : ['FG','3PT','FT']), 'PF', ...(rebounds ? ['OREB','DREB','REB'] : []), ...(full ? ['AST','STL','BLK','TO'] : [])];
       const card = document.createElement('div');
       card.append(node('h3', team.name), table(team.name + ' box score', headers, rows, ['Total', ...cells(totals)]));
       el('teamBoxes').append(card);
@@ -197,9 +209,21 @@
     }
     if (!plays.children.length) plays.append(node('li','No recent plays available.'));
     const rows = [['Points', ...sides.map(side => board[side+'_score'])]];
-    for (const [label,key] of [['3PT made','tm'],['FT made','ftm'],['Personal fouls','pf'],['Rebounds','reb'],['Assists','ast']]) {
-      if (['reb','ast'].includes(key) && !['full','fullchart'].includes(box.mode)) continue;
+    for (const [label,key] of [['3PT made','tm'],['FT made','ftm'],['Personal fouls','pf'],['Assists','ast']]) {
+      if (key === 'ast' && !['full','fullchart'].includes(box.mode)) continue;
       if (box.mode !== 'basic' || box.phoneBook) rows.push([label,...sides.map(side => box.teams[side].totals[key] || 0)]);
+    }
+    if (box.reboundCoverage ?? ['full','fullchart'].includes(box.mode)) {
+      for (const [label,key] of [['Offensive rebounds','oreb'],['Defensive rebounds','dreb'],['Total rebounds','reb']]) {
+        rows.push([label, ...sides.map(side => {
+          const t = box.teams[side].totals;
+          const splitKnown = (t.oreb || 0) + (t.dreb || 0) === (t.reb || 0);
+          return t[key] ?? (key === 'reb' || splitKnown ? 0 : '—');
+        })]);
+      }
+      if (sides.every(side => box.teams[side].secondChancePoints != null)) {
+        rows.push(['Second-chance points', ...sides.map(side => box.teams[side].secondChancePoints)]);
+      }
     }
     el('broadcastCompare').replaceChildren(table('Team comparison',['Stat',...sides.map(side=>box.teams[side].name)],rows));
     el('broadcastRun').textContent = context.run ? 'Current run · '+box.teams[context.run.side].name+' '+context.run.points+'–0' : '';
