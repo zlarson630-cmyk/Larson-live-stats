@@ -44,7 +44,8 @@ function wfComputerActions(mode){
   ['Shot chart','wfOpenLatestChart()',mode==='fullchart'],
  ];
  return actions.map(([label,handler,available])=>{
-  const disabled=!available||wfBusy||!!wfDraft||!canWrite()||gameLocked(state);
+  const nextAfterTurnover=wfDraft?.stage==='steal'&&/^wfToken\('[JYELDFCOBTRKI]'\)$/.test(handler);
+  const disabled=!available||wfBusy||(!!wfDraft&&!nextAfterTurnover)||!canWrite()||gameLocked(state);
   const reason=available?'':label==='Shot chart'?'Available in Full Suite + shot chart':'Available in Full Suite';
   return '<button type="button" '+(disabled?'disabled ':'')+'title="'+reason+'" onclick="'+handler+'">'+label+(!available?'<small>Not in this mode</small>':'')+'</button>';
  }).join('');
@@ -64,7 +65,7 @@ function wfStage(){
  if(d.stage==='assist')return 'Who assisted? Enter a two-digit jersey, or press Enter for no assist and switch possession.';
  if(d.stage==='rebound')return 'Rebound: D defensive, O offensive, or N to skip.'+(!d.block&&d.eid&&d.points!==1?' K records a block.':'');
  if(d.stage==='reboundPlayer')return 'Enter the rebounder’s two-digit jersey, press M for a team rebound, or press Enter to review later.';
- if(d.stage==='steal')return 'Enter the defender’s two-digit jersey for a steal, or press Enter for no steal.';
+ if(d.stage==='steal')return 'Enter the defender’s two-digit jersey for a steal, or start the next play.';
  return 'Enter '+(d.stage==='blockPlayer'?'blocker':'rebounder')+' jersey number using two digits.';
 }
 function wfNumbers(team){
@@ -280,7 +281,7 @@ async function wfSaveRecentEdit(event){
    const number=teamRebound?'team':wfValidPlayer(team,input,s);
    if(addSteal){
     if(play.steal||wfOther(play.team)!==team||number===null)throw Error('The turnover changed. Reopen it to edit.');
-    play.steal={team,player:String(number)};delete play.pendingDetail;return;
+    play.steal={team,player:String(number)};delete play.pendingDetail;wfSwitchOffense(s,play);return;
    }
    if(!target||target.record.team!==team||target.record[target.field]!==value||number===null)throw Error('The jersey changed. Reopen the play to edit.');
    const other=field==='scorer'?play.assist:field==='assist'?play.scorer:null;
@@ -398,6 +399,8 @@ function wfRender(){
   if(d.stage==='assist')buttons+=wfButton('No assist + switch · Enter','END')+wfButton('No assist + switch · N','N');
   if(d.stage==='reboundPlayer')buttons+=wfButton(SoccerBrand.name(state,d.team)+' team rebound · M','M')+wfButton('Review later · Enter','REVIEW');
  }
+ if(d?.unlisted&&/^\d{2}$/.test(d.unlisted))buttons+=wfButton('Use #'+d.unlisted+' for this play','UNLISTED-'+d.unlisted);
+ if(d?.stage==='rebound'&&d.points===1)buttons+=wfButton('Next free throw · E','E');
  el('wfChoices').innerHTML=buttons;
  el('wfActionGrid').innerHTML=wfComputerActions(mode);
  el('wfChoices').hidden=!wfDraft;
@@ -596,7 +599,12 @@ async function wfToken(raw,fromCommand=false){
 async function wfBackStep(){
  if(wfBusy)return false;
  if(wfDigits){wfDigits=wfDigits.slice(0,-1);wfMessage='';wfRender();return true;}
- if(!wfDraft||!wfSteps.length)return true;
+ if(!wfDraft){
+  const last=state.events[0];
+  if(last?.kind==='timeout'&&wfLastPlay?.id===last.id)wfOpenTimeoutTeam(last.id,last.team);
+  return true;
+ }
+ if(!wfSteps.length){wfSkip();return true;}
  const current=wfDraft,previous=wfSteps.at(-1),game=id;
  if(current.eid&&!previous?.eid){
   const expected=state.events.find(e=>e.id===current.eid);
@@ -628,6 +636,13 @@ async function wfApplyToken(raw,fromCommand=false){
  const token=String(raw).trim().toUpperCase();
  wfMessage='';
  let d=wfDraft;
+ const nextPlay=d?.stage==='steal' && /^[JYELDFCOBTRKIHV]$/.test(token);
+ const nextFreeThrow=d?.stage==='rebound' && d.points===1 && token==='E';
+ if(nextPlay||nextFreeThrow){
+  if(!await wfPatch(d,()=>{},true))return false;
+  wfFinish();
+  d=null;
+ }
  if(!d){
   if(token==='END')return wfEndMadePossession();
   if(token==='H'||token==='V')return wfSetTeam(token==='H'?'home':'away',fromCommand);
@@ -712,8 +727,9 @@ async function wfApplyToken(raw,fromCommand=false){
   if(token==='REVIEW')return wfSaveRebound(d,null);
   if(token==='M'||token==='TEAM')return wfSaveRebound(d,'team');
  }
- const number=d.stage==='player'&&d.action==='turnover'&&token==='TEAM'?'team':wfValidPlayer(d.team,token);
- if(number===null){wfMessage='Enter a jersey number from '+SoccerBrand.name(state,d.team)+'’s roster.';wfRender();return false;}
+ const number=d.stage==='player'&&d.action==='turnover'&&token==='TEAM'?'team':(wfValidPlayer(d.team,token)??(/^UNLISTED-\d{2}$/.test(token)?token.slice(-2):null));
+ if(number===null){d.unlisted=/^\d{2}$/.test(token)?token:null;wfMessage=d.unlisted?'Jersey missing. Choose Use #'+d.unlisted+' or type another number.':'Enter a two-digit jersey number.';wfRender();return false;}
+ delete d.unlisted;
  if(d.stage==='phonePlayer'){
   if(!await wfPatch(d,e=>{if(e.kind!=='foul')e.scorer=String(number);e.player=String(number);}))return false;
   wfAddJerseyChip(d,'scorer',number);wfFinish();return true;

@@ -1,9 +1,17 @@
 const insertForm = document.getElementById('flowInsertForm');
 let insertGameId;
+for(const points of [2,3]) insertForm.elements.play.add(new Option('Blocked '+points+'-point attempt','blocked'+points));
+const blockerLabel=document.createElement('label');
+blockerLabel.textContent='Block credited to';
+const blocker=document.createElement('select');
+blockerLabel.append(blocker);
+insertForm.elements.player.closest('label').after(blockerLabel);
 function insertPlayers() {
  const {team, player, play} = insertForm.elements;
  player.replaceChildren(new Option('Unassigned', ''), ...(state.rosters?.[team.value] || []).map(p =>
   new Option('#' + basketballJerseyLabel(p.number) + ' ' + (p.name || ''), p.number)));
+ blockerLabel.hidden=!play.value.startsWith('blocked');
+ if(!blockerLabel.hidden) blocker.replaceChildren(new Option('Unassigned',''),...(state.rosters?.[team.value==='away'?'home':'away']||[]).map(p=>new Option('#'+basketballJerseyLabel(p.number)+' '+(p.name||''),p.number)));
  player.disabled = play.value === 'timeout';
 }
 function openFlowInsert() {
@@ -29,11 +37,12 @@ insertForm.onsubmit = async event => {
  const period = Number(fields.period.value), time = fields.clock.value;
  const [minutes,secs] = time.split(':').map(Number);
  const seconds = minutes * 60 + secs, team = fields.team.value;
- const shot = /^(score|miss)([123])$/.exec(fields.play.value);
- const kind = shot ? shot[1] : fields.play.value;
+ const shot = /^(score|miss|blocked)([123])$/.exec(fields.play.value);
+ const kind = shot ? (shot[1]==='blocked'?'miss':shot[1]) : fields.play.value;
  const play = {id: makeId()+Date.now(), team, period, time, seconds, kind};
  if (shot) Object.assign(play,{points:Number(shot[2]),scorer:fields.player.value || null});
  else if (kind !== 'timeout') play.player = fields.player.value || 'team';
+ if (shot?.[1]==='blocked') play.block={team:team==='home'?'away':'home',player:blocker.value||null};
  if (seconds > basketballPeriodSeconds(state,period)) {
   el('flowInsertStatus').textContent = 'Enter a clock time within the selected period.'; return;
  }
