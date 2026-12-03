@@ -1191,7 +1191,6 @@ function wfRenderBox(){
  const teamOnly=wfMode(state)==='basic'&&!wfIsPhone();
  el('wfBoxSortControl').hidden=teamOnly;
  el('wfBoxTitle').textContent=wfMode(state)==='streamlined'?'Streamlined scorebook':'Live box score';
- if(teamOnly){box.innerHTML='<p>Basic records team totals. Choose Streamlined to track player points and fouls.</p>';return;}
  const mode=wfMode(state),stats=basketballBoxScore(state),full=wfIsFull(mode);
  if(wfIsPhone())wfPhoneReview(stats);
  const byPoints=el('wfBoxSort').value==='points';
@@ -1202,7 +1201,7 @@ function wfRenderBox(){
  const cells=(p,minutes)=>mode==='basic'?[p.pts,p.pf,p.tf]:[p.pts,p.pf,p.tf,...shooting(p),...(full?[p.reb,p.ast,p.stl,p.blk,p.to,minutes==null?'—':Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')]:[])];
  box.innerHTML=['away','home'].map(t=>{
   const mins=full?wfMinutes(state,t):null;
-  const numbers=[...new Set([...(state.rosters?.[t]||[]).map(p=>String(p.number)),...Object.keys(stats.totals[t])])];
+  const numbers=teamOnly?[]:[...new Set([...(state.rosters?.[t]||[]).map(p=>String(p.number)),...Object.keys(stats.totals[t])])];
   numbers.sort((a,b)=>{
    if(a==='Unassigned')return 1;
    if(b==='Unassigned')return -1;
@@ -1211,7 +1210,9 @@ function wfRenderBox(){
    const difference=byPoints?(stats.totals[t][b]?.pts??0)-(stats.totals[t][a]?.pts??0):0;
    return difference||Number(a)-Number(b)||a.localeCompare(b);
   });
-  return '<section><h3>'+escapeHtml(SoccerBrand.name(state,t))+'</h3><div class="wf-table"><table><thead><tr><th>Player</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+numbers.map(n=>'<tr><th>'+escapeHtml(n==='Unassigned'?'Unassigned':wfPlayerName(t,n))+'</th>'+cells(stats.totals[t][n]||stats.fresh(),mins?.[n]??(mins?0:null)).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></section>';
+  const teamStats={...stats.teams[t],pts:state.scores[t]};
+  const footer='<tfoot><tr><th scope="row">Team total</th>'+cells(teamStats,null).map(v=>'<td><b>'+v+'</b></td>').join('')+'</tr></tfoot>';
+  return '<section><h3>'+escapeHtml(SoccerBrand.name(state,t))+'</h3><div class="wf-table"><table><thead><tr><th>Player</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+numbers.map(n=>'<tr><th>'+escapeHtml(n==='Unassigned'?'Unassigned':wfPlayerName(t,n))+'</th>'+cells(stats.totals[t][n]||stats.fresh(),mins?.[n]??(mins?0:null)).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>'+footer+'</table></div></section>';
  }).join('');
 }
 
