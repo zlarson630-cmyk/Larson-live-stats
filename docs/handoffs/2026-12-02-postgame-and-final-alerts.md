@@ -22,3 +22,11 @@ Planned for Larson Live Stats: Coaches will be able to correct player credits af
 Coaches can enter individual game stats in Team Admin. MaxPreps supports file imports from stat partners and says it does not offer a partner API. Pursue stat supplier registration and confirm the basketball file specification before building a download. Season-to-date entries on MaxPreps override game-by-game stats and affect leaderboard eligibility.
 
 [MaxPreps stat management](https://support.maxpreps.com/hc/en-us/articles/202103644-Stat-Management) · [Stat import partners](https://support.maxpreps.com/hc/en-us/articles/202266384-Stat-Import-Partners)
+
+## Friday, December 4: game story and postgame media package
+
+- Use the official final box score and credited play-by-play to draft an AI game story: final score, key runs and verified player lines. Skip information the scorer didn’t track; never fabricate quotes. Use MaxPreps and GameChanger as workflow benchmarks, not as assumed integrations.
+- Generate a branded box-score PDF and a social-ready JPG from the same marked-final revision. Design the JPG for phone readability instead of posting a shrunken PDF screenshot.
+- Let authorized team staff configure an opted-in media email list. The distribution goal is an automatic recap email with the PDF attached, and optional automatic social posting with the JPG to a connected, authorized team account. Start with preview and approval during the pilot; make unattended distribution an explicit opt-in per channel.
+- Trigger only when the scorer marks the game Final, not at 0:00. Pilot with a test mailing list, avoid duplicate sends on retries, and do not repost automatically after stat corrections. Keep the media list separate from fan-score subscriptions.
+- Friday priority: test the end-to-end draft with one Jefferson varsity game (story, PDF, JPG), then decide how much of the send/publish flow to enable. No code, account setup or distribution authorized by this ideas entry.
