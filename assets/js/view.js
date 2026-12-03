@@ -76,7 +76,7 @@
     const notes = [];
     if (!played) notes.push('Game facts will appear after the first score.');
     else if (!box.trends) notes.push('Runs and leads are unavailable while the scoring log and scoreboard differ.');
-    const playerBook = box.mode !== 'basic' || box.phoneBook;
+    const playerBook = !box.teamOnly && (box.mode !== 'basic' || box.phoneBook);
     for (const side of sides) {
       const team = box.teams[side];
       const card = node('section', '');
@@ -124,14 +124,15 @@
   }
 
   function renderBox() {
+    el('publicTotals').hidden = !box;
     el('box').hidden = !box;
     el('lineScore').replaceChildren();
     el('teamBoxes').replaceChildren();
     if (!box) return;
     const full = ['full', 'fullchart'].includes(box.mode);
     const book = (!full && !box.phoneAttempts) || box.partial;
-    el('boxTitle').textContent = box.mode === 'streamlined' ? 'Streamlined scorebook' : 'Box score';
-    const playerBook = box.mode !== 'basic' || box.phoneBook;
+    el('boxTitle').textContent = box.teamOnly ? 'Scoring by period' : box.mode === 'streamlined' ? 'Streamlined scorebook' : 'Box score';
+    const playerBook = !box.teamOnly && (box.mode !== 'basic' || box.phoneBook);
     const coverage = el('coverage');
     coverage.textContent = !playerBook ? 'Team totals only for this game.' :
       box.partial ? 'Tracking changed during this game. Some statistics cover only part of the game.' :
@@ -149,6 +150,15 @@
       [['fgm','fga'], ['tm','ta'], ['ftm','fta']].map(([made, attempted]) => (stats[made] || 0) + '–' + (stats[attempted] || 0));
     const cells = stats => [stats.pts || 0, ...shooting(stats), stats.pf || 0,
       ...(full ? ['reb','ast','stl','blk','to'].map(key => stats[key] || 0) : [])];
+    const labels = ['Points', ...(book ? ['2PT made','3PT made','FT made'] : ['Field goals','3-pointers','Free throws']), 'Personal fouls',
+      ...(full ? ['Rebounds','Assists','Steals','Blocks','Turnovers'] : [])];
+    const columns = sides.map(side => {
+      const team = box.teams[side];
+      return cells({...team.totals, pts: board[side + '_score']});
+    });
+    const rows = labels.map((label, i) => [label, ...columns.map(column => column[i])]);
+    el('totalsTable').replaceChildren(table('Team totals', ['Stat', ...sides.map(side => box.teams[side].name)], rows));
+    if (!playerBook) return;
     for (const side of sides) {
       const team = box.teams[side];
       const rows = [];
