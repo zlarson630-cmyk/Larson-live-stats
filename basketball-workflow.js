@@ -161,7 +161,31 @@ function wfMiniPlayChips(play){
  return chips.join('');
 }
 let wfPickedOrder=null,wfMiniMarkup=null;
+function wfReviewFlagButton(play){
+ if(!play.id||!canWrite()||gameLocked(state))return '';
+ const flagged=play.needsReview===true;
+ return '<button type="button" data-review-play="'+escapeHtml(play.id)+'" aria-pressed="'+flagged+'">'+(flagged?'Clear review flag':'Flag for review')+'</button>';
+}
+async function wfSetReviewFlag(eid,flagged){
+ if(!state||!canWrite()||gameLocked(state)||wfBusy)return false;
+ const game=id;
+ const saved=await wfSave(s=>{
+  if(game!==id||gameLocked(s))throw Error('Game unavailable for review.');
+  const play=s.events.find(e=>e.id===eid);
+  if(!play)throw Error('This play was removed.');
+  if(flagged)play.needsReview=true;
+  else delete play.needsReview;
+ });
+ if(id===game)scorerToast(saved?(flagged?'Play flagged for review':'Review flag cleared'):'Could not save review flag');
+ return saved;
+}
 function wfRenderMiniFlow(){
+ const count=state.events.filter(play=>play.needsReview).length;
+ const filter=el('flaggedOnly');
+ if(!count||filter.dataset.game!==id)filter.checked=false;
+ filter.dataset.game=id;
+ el('reviewFilter').hidden=!count||!canWrite();
+ el('flaggedCount').textContent=count;
  const plays=state.events.slice(0,5);
  el('wfMiniEmpty').hidden=plays.length>0;
  const reorder=plays.length>1&&canWrite()&&!gameLocked(state)&&!wfDraft&&!wfChipEdit;
@@ -175,7 +199,7 @@ function wfRenderMiniFlow(){
   const edit=canWrite()&&!gameLocked(state);
   const description='Move play '+(index+1)+': '+time+' · '+SoccerBrand.name(state,play.team)+' · '+playLabel(play);
   const grip=reorder?'<button type="button" class="wf-move-play" aria-label="'+escapeHtml(description)+'" aria-pressed="'+(wfPickedOrder?.play===play.id)+'" aria-keyshortcuts="ArrowUp ArrowDown" title="Drag, tap two grips, or use the up and down arrows"><span aria-hidden="true">⠿</span></button>':'';
-  return '<li data-play-id="'+escapeHtml(play.id)+'">'+grip+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+'</div></li>';
+  return '<li data-play-id="'+escapeHtml(play.id)+'">'+grip+(edit?'<button type="button" class="wf-edit-time" data-edit-play="time" aria-label="Edit time '+escapeHtml(time)+'">'+label+'</button>':label)+'<div>'+wfMiniPlayChips(play)+wfReviewFlagButton(play)+'</div></li>';
  }).join('');
  if(markup!==wfMiniMarkup){el('wfMiniPlays').innerHTML=markup;wfMiniMarkup=markup;}
 }
@@ -258,6 +282,8 @@ async function wfSaveTimeoutTeam(event){
 }
 let wfRecentEdit=null;
 document.addEventListener('click',event=>{
+ const flag=event.target.closest?.('[data-review-play]');
+ if(flag){wfSetReviewFlag(flag.dataset.reviewPlay,flag.getAttribute('aria-pressed')!=='true');return;}
  const basket=event.target.closest?.('[data-basket-team]');
  if(basket){wfMoveBasket(basket.dataset.basketTeam);return;}
  const timeout=event.target.closest?.('[data-timeout-play]');
@@ -956,6 +982,8 @@ playLabel=function(e){
 };
 eventHtml=function(e){
  let html=wfOriginalEvent(e);
+ if(e.needsReview)html=html.replace('class="event gameFlowEvent','class="event flagged-play gameFlowEvent');
+ html=html.replace('<div class="flowActions">','<div class="flowActions">'+wfReviewFlagButton(e));
  if(wfMode(state)!=='fullchart')html=html.replace('<button onclick="openBasketballShotLocation','<button disabled title="Available in Full Suite + shot chart" onclick="openBasketballShotLocation');
  if(e.individualTracking===false)html=html.replace(/<button[^>]*onclick="assign\('[^']*','(?:scorer|assist|player)'\)"[\s\S]*?<\/button>/g,'');
  const detail=wfPendingDetail(e);
@@ -1174,7 +1202,7 @@ function wfPhoneReview(stats){
  el('phoneFive').innerHTML=plays.map(e=>{
   const scorer=['score','miss'].includes(e.kind)&&e.scorer!=null?' · '+wfPlayerName(e.team,e.scorer):'';
   const text=SoccerBrand.name(state,e.team)+' · '+playLabel(e)+scorer;
-  return '<li><time>'+escapeHtml(basketballPeriodLabel(state,e.period)+' '+e.time)+'</time> '+escapeHtml(text)+'</li>';
+  return '<li><time>'+escapeHtml(basketballPeriodLabel(state,e.period)+' '+e.time)+'</time> '+escapeHtml(text)+' '+wfReviewFlagButton(e)+'</li>';
  }).join('')||'<li>No plays yet.</li>';
  const count=Math.max(basketballRegulationPeriods(state.clockFormat),state.period||1);
  const periods=Array.from({length:count},(_,i)=>i+1);

@@ -1204,3 +1204,18 @@ test('moving a basket transfers points once and clears player credits',async()=>
  assert.equal(game.scores.away,3);
  assert.equal(game.offenseTeam,'home');
 });
+
+test('a scorer can flag a basket, keep scoring, and clear its flag from game flow',async()=>{
+ const a=setup('streamlined');
+ const basket=(await a.command('H Y 11')).events[0];
+ assert.equal(await a.ctx.wfSetReviewFlag(basket.id,true),true);
+ for(let i=0;i<5;i++)await a.command('H J 11');
+ const game=a.db.row(),original=game.events.find(e=>e.id===basket.id);
+ assert.equal(original.needsReview,true);
+ assert.equal(game.scores.home,13);
+ assert.match(a.ctx.eventHtml(original),/Clear review flag/);
+ assert.doesNotMatch(a.node('wfMiniPlays').innerHTML,/Clear review flag/);
+ assert.equal(await a.ctx.wfSetReviewFlag(basket.id,false),true);
+ assert.equal(a.db.row().events.find(e=>e.id===basket.id).needsReview,undefined);
+ assert.equal(a.db.row().scores.home,13);
+});
