@@ -164,7 +164,7 @@ let wfPickedOrder=null,wfMiniMarkup=null;
 function wfReviewFlagButton(play){
  if(!play.id||!canWrite()||gameLocked(state))return '';
  const flagged=play.needsReview===true;
- return '<button type="button" data-review-play="'+escapeHtml(play.id)+'" aria-pressed="'+flagged+'">'+(flagged?'Clear review flag':'Flag for review')+'</button>';
+ return '<button type="button" data-review-play="'+escapeHtml(play.id)+'" aria-pressed="'+flagged+'" title="'+(flagged?'Clear review flag':'Flag for review')+'">Flag</button>';
 }
 async function wfSetReviewFlag(eid,flagged){
  if(!state||!canWrite()||gameLocked(state)||wfBusy)return false;
