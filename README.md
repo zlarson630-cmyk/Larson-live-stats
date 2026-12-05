@@ -25,11 +25,17 @@ App: https://zlarson630-cmyk.github.io/Larson-live-stats/
 
 ## Verification
 
-Run `node --test tests/*.test.cjs` (Node 20+). These tests exercise the actual app scripts with simulated browser/Supabase interfaces: cloud scoring, season roster reuse, brand sharing and legacy import, conflict retries, sequential saves, read-only enforcement, failed saves, and subscription reconnect/poll cleanup.
+Use Node 22.22.2+ or 24.15+, run `npm ci --ignore-scripts`, then `npm test`. These tests exercise the actual app scripts with simulated browser/Supabase interfaces: cloud scoring, season roster reuse, brand sharing and legacy import, conflict retries, sequential saves, read-only enforcement, failed saves, and subscription reconnect/poll cleanup. Private season-book tests also execute the real SQL migrations in disposable PostgreSQL through PGlite, including owner-only access, reconciliation, upgrades over existing statistics, and browser-to-database round trips. `npm run check:assets` checks referenced page assets.
 
 Live endpoint verification during implementation: public scoreboard SELECT returned 200; anonymous private SELECT returned no rows; anonymous inserts into both `live_games` and `live_scoreboards` were denied by RLS (401 / 42501). No authenticated scorer credentials were supplied, so real signed-in writes, realtime delivery and OBS rendering still require the manual test above. No test game was inserted by the anonymous checks.
 
 Supabase API references: https://supabase.com/docs/reference/javascript/auth-signinwithpassword and https://supabase.com/docs/guides/realtime/postgres-changes
+
+## Private season and career books
+
+The owner preview combines manual historical games and finalized live games, imports prior-season totals, tracks career progress toward 1,000 points, and compares verified school records. Each imported statistic remains authoritative for its season until an explicit complete-game reconciliation; entering old game logs does not add those statistics again. The preview allowlist and owner restriction from PR #64 remain required in the page and database.
+
+See the [coach checklist and initial import guide](docs/coach-import-guide.md) and [implementation, validation, and release notes](docs/private-season-books.md). This branch includes the migration and UI changes for review; it does not represent a production deployment or expanded coach/public access.
 
 ## Reusable Team Brands
 
