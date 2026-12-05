@@ -1214,6 +1214,52 @@ function wfPhoneReview(stats){
  });
  el('phonePeriods').innerHTML='<table><thead><tr><th>Team</th>'+periods.map(p=>'<th>'+basketballPeriodLabel(state,p)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
+function wfRenumberPlayer(game,team,oldNumber,newNumber){
+ const changes=[];
+ const oldLabel=basketballJerseyLabel(oldNumber);
+ function replace(value){
+  if(value==null)return value;
+  const label=basketballJerseyLabel(value);
+  if(label===newNumber)throw Error('That jersey is already in use for this team.');
+  return label===oldLabel?newNumber:value;
+ }
+ function field(record,key){
+  if(record?.[key]==null)return;
+  const before=record[key];
+  const after=Array.isArray(before)?before.map(replace):
+   (key==='in'||key==='out')?String(before).replace(/\d+/g,replace):replace(before);
+  if(JSON.stringify(before)!==JSON.stringify(after))changes.push(()=>{record[key]=after;});
+ }
+ for(const player of game.rosters?.[team]||[])field(player,'number');
+ for(const key of ['startingLineups','minuteLineups'])field(game[key],team);
+ for(const play of [...(game.events||[]),...(game.pendingSubs||[])]){
+  if(play.team===team){
+   for(const key of ['scorer','player','assist','in','out','lineup'])field(play,key);
+  }
+  for(const key of ['block','steal','rebound']){
+   if(play[key]?.team===team)field(play[key],'player');
+  }
+ }
+ if(!changes.length)throw Error('That number has changed. Reopen the player to edit.');
+ changes.forEach(apply=>apply());
+}
+async function wfEditBoxNumber(team,number){
+ if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;
+ const input=prompt('New jersey number for '+wfPlayerName(team,number)+' in this game',basketballJerseyLabel(number));
+ if(input===null)return;
+ const entry=input.trim();
+ if(!/^\d{1,2}$/.test(entry)){alert('Enter a jersey number from 0 to 99, or 00.');return;}
+ const next=basketballJerseyLabel(entry);
+ if(next===basketballJerseyLabel(number))return;
+ try{wfRenumberPlayer(structuredClone(state),team,number,next);}
+ catch(error){alert(error.message);return;}
+ await wfSave(game=>wfRenumberPlayer(game,team,number,next));
+}
+function wfBoxPlayer(team,number){
+ const label=escapeHtml(number==='Unassigned'?number:wfPlayerName(team,number));
+ if(!/^\d{1,2}$/.test(number)||!canWrite()||gameLocked(state))return label;
+ return `<button type="button" class="wf-box-number" title="Edit game-day jersey number" onclick="wfEditBoxNumber('${team}','${number}')" ${wfBusy||wfDraft?'disabled':''}>${label}</button>`;
+}
 function wfRenderBox(){
  const box=el('wfBox');if(!box)return;
  const teamOnly=wfMode(state)==='basic'&&!wfIsPhone();
@@ -1240,7 +1286,7 @@ function wfRenderBox(){
   });
   const teamStats={...stats.teams[t],pts:state.scores[t]};
   const footer='<tfoot><tr><th scope="row">Team total</th>'+cells(teamStats,null).map(v=>'<td><b>'+v+'</b></td>').join('')+'</tr></tfoot>';
-  return '<section><h3>'+escapeHtml(SoccerBrand.name(state,t))+'</h3><div class="wf-table"><table><thead><tr><th>Player</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+numbers.map(n=>'<tr><th>'+escapeHtml(n==='Unassigned'?'Unassigned':wfPlayerName(t,n))+'</th>'+cells(stats.totals[t][n]||stats.fresh(),mins?.[n]??(mins?0:null)).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>'+footer+'</table></div></section>';
+  return '<section><h3>'+escapeHtml(SoccerBrand.name(state,t))+'</h3><div class="wf-table"><table><thead><tr><th>Player</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+numbers.map(n=>'<tr><th>'+wfBoxPlayer(t,n)+'</th>'+cells(stats.totals[t][n]||stats.fresh(),mins?.[n]??(mins?0:null)).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>'+footer+'</table></div></section>';
  }).join('');
 }
 

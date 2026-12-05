@@ -708,10 +708,10 @@ test('live box score sorts by jersey by default or points, with unassigned last'
  await a.command('H J 02');
  await a.command('C H N');
  const html=()=>a.node('wfBox').innerHTML;
- assert.match(html(),/#2<\/th>.*#3<\/th>.*#11<\/th>.*Unassigned<\/th>/);
+ assert.match(html(),/#2<\/button>.*#3<\/button>.*#11<\/button>.*Unassigned<\/th>/);
  a.node('wfBoxSort').value='points';
  a.ctx.wfRenderBox();
- assert.match(html(),/#11<\/th>.*#2<\/th>.*#3<\/th>.*Unassigned<\/th>/);
+ assert.match(html(),/#11<\/button>.*#2<\/button>.*#3<\/button>.*Unassigned<\/th>/);
 });
 
 test('saving a live assist switches offense, and undo respects the arrow and later manual selections',async()=>{
@@ -1141,7 +1141,7 @@ test('Streamlined scorebooks separate two-point makes, three-point makes and fre
   assert.match(html,/<th>2PM<\/th><th>3PM<\/th><th>FTM<\/th>/);
   assert.doesNotMatch(html,/<th>AST<\/th>|100%|>2-2<|>1-1</);
  }
- assert.match(scorer,/<th>#11 Shooter<\/th><td>6<\/td><td>1<\/td><td>0<\/td><td>1<\/td><td>1<\/td><td>1<\/td>/);
+ assert.match(scorer,/>#11 Shooter<\/button><\/th><td>6<\/td><td>1<\/td><td>0<\/td><td>1<\/td><td>1<\/td><td>1<\/td>/);
  assert.equal(a.node('wfBoxTitle').textContent,'Streamlined scorebook');
  const full=setup('full');
  await full.command('H J 11 G N H J 11 D M');
@@ -1218,4 +1218,24 @@ test('a scorer can flag a basket, keep scoring, and clear its flag from game flo
  assert.equal(await a.ctx.wfSetReviewFlag(basket.id,false),true);
  assert.equal(a.db.row().events.find(e=>e.id===basket.id).needsReview,undefined);
  assert.equal(a.db.row().scores.home,13);
+});
+
+test('game-day renumbering keeps credits, substitutions and minutes on the correct team',async()=>{
+ const a=setup('full',{startingLineups:{home:['11','02'],away:['11']},minuteLineups:{home:['11']},
+  pendingSubs:[{team:'home',out:['11'],in:['04']}],
+  events:[{kind:'score',team:'home',scorer:'11',assist:'02',points:2},
+   {kind:'substitution',team:'home',out:'02, 11',in:'04, 12'},
+   {kind:'miss',team:'away',scorer:'11',block:{team:'home',player:'11'}}]});
+ a.ctx.prompt=()=>'00';
+ await a.ctx.wfEditBoxNumber('home','11');
+ const g=a.db.row();
+ assert.equal(g.rosters.home[0].number,'00');
+ assert.equal(g.events[0].scorer,'00');
+ assert.equal(g.events[1].out,'02, 00');
+ assert.equal(g.events[2].scorer,'11');
+ assert.equal(g.events[2].block.player,'00');
+ assert.equal(g.startingLineups.home[0],'00');
+ assert.equal(g.minuteLineups.home[0],'00');
+ assert.equal(g.pendingSubs[0].out[0],'00');
+ assert.throws(()=>a.ctx.wfRenumberPlayer(g,'home','00','2'),/already in use/);
 });

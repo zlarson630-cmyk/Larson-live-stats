@@ -282,3 +282,5 @@ body:has(#app:not(.hide) #score[data-controls=phone]:not(.hide)):not(.phoneGameM
 #phonePeriods table{width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 #phonePeriods td,#phonePeriods th{text-align:right;padding:3px}
 #phonePeriods th:first-child{text-align:left}
+
+#wfBox .wf-box-number{background:transparent;color:inherit;border:0;padding:.25em 0;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}
