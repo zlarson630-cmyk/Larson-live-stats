@@ -190,6 +190,30 @@
     }
   }
 
+  const descriptions = {score:'Made',miss:'Missed',foul:'Foul',timeout:'Timeout',rebound:'Rebound',steal:'Steal',block:'Block',turnover:'Turnover',sub:'Substitution',substitution:'Substitution','jump-ball':'Jump ball','injury-timeout':'Injury timeout'};
+  function describePlay(play) {
+    const shot = {1:'free throw',2:'two-pointer',3:'three-pointer'}[play.points];
+    const action = descriptions[play.kind] + (shot && ['miss','score'].includes(play.kind) ? ' ' + shot : '');
+    const jersey = play.jersey?.replace(/^0([1-9])$/, '$1');
+    const player = jersey && box.teams[play.side].players.find(row => row.number === jersey);
+    return [action, player ? playerLabel(player) : jersey && '#' + jersey].filter(Boolean).join(' · ');
+  }
+
+  function renderGameLog() {
+    const entries = box?.gameLog;
+    el('gameLog').hidden = !Array.isArray(entries);
+    if (!Array.isArray(entries)) return;
+    const rows = entries.map(p => {
+      const when = [p.period && phase(p.period), p.clock].filter(Boolean).join(' ');
+      const score = p.awayScore == null ? '—' : p.awayScore + '–' + p.homeScore;
+      return [when || '—', box.teams[p.side].name, describePlay(p), score];
+    });
+    const headers = ['Time','Team','Play','Score (away–home)'];
+    el('gameLogRows').replaceChildren(rows.length ? table('Latest plays',headers,rows.slice(0,5)) : node('p','No plays recorded yet.'));
+    el('earlierPlays').hidden = rows.length <= 5;
+    el('olderLogRows').replaceChildren(...(rows.length > 5 ? [table('Earlier plays',headers,rows.slice(5))] : []));
+  }
+
   function renderBroadcast() {
     const active = Boolean(box && broadcaster);
     el('viewSwitch').hidden = !box;
@@ -199,13 +223,10 @@
     el('broadcastView').setAttribute('aria-pressed', String(active));
     if (!active) return;
     const context = box.broadcast || {};
-    const descriptions = {score:'Made',miss:'Missed',foul:'Foul',timeout:'Timeout',rebound:'Rebound',steal:'Steal',block:'Block',turnover:'Turnover',sub:'Substitution'};
     const plays = el('broadcastPlays');
     plays.replaceChildren();
     for (const p of context.plays || []) {
-      const action = ['score','miss'].includes(p.kind) && p.points ? descriptions[p.kind]+' '+({1:'free throw',2:'two-pointer',3:'three-pointer'}[p.points]) : descriptions[p.kind];
-      const player = box.teams[p.side].players.find(row => row.number === p.jersey);
-      plays.append(node('li', [p.period && phase(p.period), p.clock, box.teams[p.side].name, action, player ? playerLabel(player) : p.jersey && '#'+p.jersey].filter(Boolean).join(' · ')));
+      plays.append(node('li', [p.period && phase(p.period), p.clock, box.teams[p.side].name, describePlay(p)].filter(Boolean).join(' · ')));
     }
     if (!plays.children.length) plays.append(node('li','No recent plays available.'));
     const rows = [['Points', ...sides.map(side => board[side+'_score'])]];
@@ -255,6 +276,7 @@
     }
     document.title = board ? el('away').textContent + ' at ' + el('home').textContent + ' · Larson Live Stats' : 'Live scoreboard · Larson Live Stats';
     el('period').textContent = !board ? 'Scoreboard' : box?.final ? 'Final' : box ? phase(board.period) : 'Period ' + board.period;
+    renderGameLog();
     renderBox();
     renderFacts();
     renderBroadcast();
