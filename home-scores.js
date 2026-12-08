@@ -57,6 +57,7 @@
       meta.append(node('span',g.media_source === 'Official scorekeeper' ? 'Official' : 'Fan source'));
     }
     item.append(meta);
+    if (g.game_conference) item.append(node('div',g.game_conference+' conference game','game-meta'));
     for (const side of ['away','home']) {
       const name = g.teams?.[side]?.name || (side === 'home' ? 'Home' : 'Visitor');
       const line = node('div',null,'team');
@@ -117,7 +118,7 @@
     if (reset) { lastDisplay = ''; el('board').replaceChildren(); el('notice').textContent = 'Loading scores…'; }
     try {
       const [games,reports] = await Promise.all([
-        rows('media_daily_games','id,program,game_level,status,teams,logos,scheduled_at,away_score,home_score,media_source',date,'scheduled_at'),
+        rows('media_daily_games','id,program,game_level,status,teams,logos,scheduled_at,away_score,home_score,media_source,game_conference',date,'scheduled_at'),
         rows('media_score_reports','id,game_id,program,away,home,away_score,home_score,source',date,'reported_at')
       ]);
       if (token !== generation) return;
