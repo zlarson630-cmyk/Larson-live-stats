@@ -1,0 +1,77 @@
+/* Loaded only inside the public, unsaved scorer demos. */
+:root[data-trial-sport] {color-scheme:light}
+body main>header,body main>.sportNav,body main>.sport-nav,body main>.title {display:none!important}
+body main #notice:empty,body main #feedback:empty {display:none}
+body main .sport-mode-tabs {margin:8px 0}
+body main .sport-mode-tabs button {min-height:44px}
+body main #scoreboard,body main #game>.sticky,body main .bout-scoreboard {
+ position:sticky;top:0;z-index:3;background:#fff;
+}
+body main .team h2,body main .team-card h2 {font-family:Barlow,system-ui,sans-serif;font-style:normal;text-transform:none;letter-spacing:0;line-height:1.1}
+#scoreboard .team h2,#scoreboard .team .sets,#scoreboard .team small {color:inherit}
+#scoreboard .teams {grid-template-columns:1fr 1fr;align-items:stretch;gap:6px}
+#scoreboard .teams #phase {grid-column:1/-1;grid-row:1;font-size:14px}
+#scoreboard .teams .team {margin:0;padding:8px 6px;border-radius:8px}
+#scoreboard .teams .team h2 {font-size:clamp(15px,3.9vw,21px)}
+#scoreboard .teams .team .score {font-size:clamp(30px,7vw,48px);line-height:1.1}
+#scoreboard .teams .team small,#scoreboard .teams .sets {min-height:0;font-size:13px}
+#scoreboard .teams .team small:empty {display:none}
+#awayPoint,#awayCard,#awayTile,#awayBoutTile {--team-bg:var(--away-primary);--team-edge:var(--away-accent);--team-ink:var(--away-ink)}
+#homePoint,#homeCard,#homeTile,#homeBoutTile {--team-bg:var(--home-primary);--team-edge:var(--home-accent);--team-ink:var(--home-ink)}
+body .controls :is(#awayPoint,#homePoint),body #scoreboard :is(#awayCard,#homeCard){
+ background:var(--team-bg);color:var(--team-ink);border-top:4px solid var(--team-edge);border-radius:9px;
+}
+#scoreboard .team-card :is(h2,strong,span) {color:inherit}
+body .controls :is(#awayPoint,#homePoint){min-height:62px;font-weight:750;font-size:clamp(16px,3.5vw,20px);line-height:1.2}
+body #soccerTeams .team {border-top:4px solid var(--team-edge)}
+#soccerTeams .team button,#soccerTeams .clockCaption {display:none}
+body #scoring .score-buttons button {border-left:4px solid var(--jersey);color:#182636;background:#fff}
+body #wfPhoneTeams section h3,body #wfPhoneTeams section small {color:var(--phone-ink)}
+body .phoneBar>a,body #phoneGameType {display:none}
+body #basketballRunningScore {margin-top:16px}
+@media(max-width:700px){
+ body main,body main.wrap,body main.page {padding:6px 8px 50px}
+ body main #scoreboard,body main #game>.sticky {padding:6px;margin:0 0 6px}
+ #scoreboard.board {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #scoreboard.board .game-state {grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:5px;min-height:0}
+ #scoreboard.board .game-state :is(strong,span){font-size:14px}
+ #scoreboard.board .team-card {padding:6px;min-height:0}
+ #scoreboard.board .team-card h2 {font-size:15px}
+ #scoreboard.board .team-card strong {font-size:30px;line-height:1}
+ #scoreboard.board .team-card span {font-size:11px}
+ #controls,#boutPanel,#sport-score>section {padding:10px;margin:6px 0}
+ #controls .input-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ #controls .input-row>* {min-width:0}
+ #controls .input-row select {width:100%;min-width:0}
+ #pitchButtons {margin:0 0 8px}
+ #pitchButtons button {flex:1;min-height:48px}
+ #soccerTeams {grid-template-columns:minmax(0,1fr) 86px minmax(0,1fr)}
+ #soccerTeams .team {padding:5px;line-height:1.15}
+ #soccerTeams .team span {font:700 15px/1.15 system-ui}
+ #eventButtons {gap:6px}
+ #eventButtons .eventColumn {padding:6px}
+ #eventButtons .eventColumn h3 {font:700 15px/1.1 system-ui;text-transform:none}
+ #boutPanel .bout-scoreboard {padding:4px 0;gap:4px}
+ #boutPanel .teamTile {padding:6px;font-size:14px}
+ #scoring.grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #scoring .team {min-width:0;padding:6px}
+ #scoring .team h3 {font:700 15px/1.1 system-ui;text-transform:none}
+ #scoring .team input {min-width:0;width:100%}
+ #scoring .score-buttons {grid-template-columns:1fr}
+ #scoring .score-buttons button {min-height:44px}
+}
+@media(max-height:460px){
+ body main #scoreboard,body main #game>.sticky,body main .bout-scoreboard {position:static}
+}
+
+body .controls :is(#awayPoint,#homePoint) {display:grid;align-content:center;justify-items:center;gap:2px}
+body .controls :is(#awayPoint,#homePoint) strong {font:750 22px/1.1 system-ui}
+body .controls :is(#awayPoint,#homePoint) span {font:650 14px/1.2 system-ui}
+body .lls-help-launch {position:static;display:block;margin:8px auto 16px}
+#controls[data-team=away] {--play-bg:var(--away-primary);--play-ink:var(--away-ink);--play-edge:var(--away-accent)}
+#controls[data-team=home] {--play-bg:var(--home-primary);--play-ink:var(--home-ink);--play-edge:var(--home-accent)}
+#controls[data-team] :is(#footballButtons,#pitchButtons) button {
+ background:var(--play-bg);color:var(--play-ink);border-top:3px solid var(--play-edge)
+}
+body #boutPanel .teamTile {background:var(--jersey);color:var(--jersey-ink)}
+body #boutPanel .teamTile .small {color:inherit}

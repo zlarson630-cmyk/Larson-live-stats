@@ -335,6 +335,7 @@
           }
           const refreshRoster=()=>{
             const offense=football?$('footballTeam').value:E.batting(state);
+            $('controls').dataset.team=offense;
             for(const id of inputs){
               const side=id==='pitcher'?(offense==='away'?'home':'away'):offense;
               const select=$(id);
