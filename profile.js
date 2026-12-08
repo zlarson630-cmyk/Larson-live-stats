@@ -130,6 +130,14 @@ window.ProfileData=(()=>{
  function link(host,text,href){const a=node('a',text);a.href=href;host.append(a)}
  function empty(host,text){host.append(node('p',text,'profileHint'))}
  function identity(next,error){
+  if(dashboard && next){
+   const params=new URLSearchParams(window.location?.search);
+   const game=params.get('game');
+   if(params.get('next')==='score' && /^[A-Z0-9]{6}$/.test(game||'')){
+    location.replace('basketball-pregame.html?game='+encodeURIComponent(game));
+    return;
+   }
+  }
   if(dashboard && next && new URLSearchParams(window.location?.search).get('next')==='dashboard'){
    location.replace('dashboard.html');
    return;

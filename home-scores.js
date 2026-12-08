@@ -73,7 +73,13 @@
       if (g.status !== 'upcoming') line.append(node('b',g[side+'_score'] ?? '–','points'));
       item.append(line);
     }
-    return item;
+    if (!g.id || !['upcoming','live'].includes(g.status)) return item;
+    const group = node('article',null,'scoreable-game');
+    const score = node('a','Score this game','score-game');
+    score.href = 'basketball-pregame.html?game='+encodeURIComponent(g.id);
+    score.setAttribute('aria-label','Score this game: '+g.teams.away.name+' at '+g.teams.home.name);
+    group.append(item,score);
+    return group;
   }
 
   function render(games) {
