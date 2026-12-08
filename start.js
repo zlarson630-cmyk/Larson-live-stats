@@ -5,6 +5,16 @@
   const status = byId('status');
   const submit = byId('submit');
   const toggle = byId('switchMode');
+  const params = new URLSearchParams(location.search);
+  const game = params.get('game');
+  const returnToGame = params.get('next') === 'score' && /^[A-Z0-9]{6}$/.test(game || '');
+  const confirmation = new URL('start.html', location.href);
+  if (returnToGame) {
+    confirmation.search = new URLSearchParams({next:'score', game}).toString();
+    document.querySelector('main h1').textContent = 'Sign up to continue to your game';
+    byId('nextHint').textContent = 'After sign-up, you’ll return to the game you selected.';
+    byId('reset').href = 'profile.html' + confirmation.search + '#profileLogin';
+  }
   let registering = true;
   function mode(create) {
     registering = create;
@@ -18,6 +28,10 @@
   }
   function sessionChanged(session) {
     const signedIn = Boolean(session?.user);
+    if (signedIn && returnToGame) {
+      location.replace('basketball-pregame.html?game=' + encodeURIComponent(game));
+      return;
+    }
     form.hidden = toggle.hidden = signedIn;
     byId('startGame').hidden = !signedIn;
     byId('nextHint').hidden = signedIn;
@@ -46,7 +60,7 @@
     const password = form.elements.password.value;
     try {
       const result = registering
-        ? await auth.signUp({email, password, options:{emailRedirectTo:new URL('start.html', location.href).href}})
+        ? await auth.signUp({email, password, options:{emailRedirectTo:confirmation.href}})
         : await auth.signInWithPassword({email, password});
       if (result.error) throw result.error;
       if (result.data.session) sessionChanged(result.data.session);
