@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>Your first basketball game · Larson Live Stats</title><link rel="icon" href="assets/brand/larson-z-mark.svg"><link rel="stylesheet" href="game-center.css">
+<script src="scorer-return.js"></script><title>Your first basketball game · Larson Live Stats</title><link rel="icon" href="assets/brand/larson-z-mark.svg"><link rel="stylesheet" href="game-center.css">
 <style>
 main{max-width:780px}main section{background:white;border:1px solid var(--line);border-radius:9px;padding:clamp(16px,4vw,30px);margin:18px 0}h1,h2{font-family:'Barlow Condensed',sans-serif}h1{font-size:clamp(36px,6vw,54px);margin:14px 0}h2{font-size:30px;margin:0 0 12px}form,label{display:grid;gap:6px}form{max-width:440px;gap:12px}input,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #89939e}button{cursor:pointer}.action{display:inline-block;background:var(--link);color:white;font-weight:700;border:0;border-radius:6px;padding:12px 18px;text-decoration:none}.switch{background:white;color:var(--link);margin-top:12px}#guide ol{padding:0;list-style:none}#guide li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}#guide img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px}#guide h3{margin:0}#guide p{margin:.45em 0}@media(max-width:580px){#guide li{grid-template-columns:1fr}#guide img{max-width:360px}}li{margin:.5em 0}[hidden]{display:none!important}
-</style><link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=main4"></script></head><body><header><div class="inner"><a class="brand" href="./"><img src="assets/brand/larson-z-mark.svg" alt=""><span>LARSON <em>LIVE STATS</em></span></a></div></header>
-<main><h1>Your first basketball game</h1><p>Scoring on your phone? <a href="phone-login.html">Open phone scorer sign-in</a></p>
+</style><link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=matchup-box"></script></head><body><header><div class="inner"><a class="brand" href="./"><img src="assets/brand/larson-z-mark.svg" alt=""><span>LARSON <em>LIVE STATS</em></span></a></div></header>
+<main><h1>Your first basketball game</h1><p id="selectedMatch" hidden></p><p>Scoring on your phone? <a id="phoneLogin" href="phone-login.html">Open phone scorer sign-in</a></p>
 <section><h2 id="accountTitle">Create your scorer account</h2>
 <form id="account"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><small id="hint">Use at least 8 characters.</small><button class="action" id="submit">Create account</button></form>
 <button type="button" class="switch" id="switchMode">Already registered? Sign in</button>
@@ -17,4 +17,4 @@ main{max-width:780px}main section{background:white;border:1px solid var(--line);
 </ol></section>
 <section><h2>Set up your game</h2><p id="nextHint">Sign in or confirm your email to start a game for your school.</p>
 <a class="action" id="startGame" href="basketball-home.html" hidden>Set up my first game</a> <a href="basketball.html?demo=1">Practice with the basketball demo</a></section>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="start.js?v=signup"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="start.js?v=matchup-box"></script></body></html>

@@ -82,6 +82,16 @@ test('PDF presets honor the selected sections and keep large compact rosters on 
  context.basketballBoxScorePdf({...game,clockFormat:'halves',period:2,events:[]},'4:12','full');
  assert.ok(labels.includes('H1'));
  assert.ok(labels.includes('H2'));
+ const mixed={...game,demo:false,scoringMode:'basic',statCoveragePartial:true,modeHistory:[{mode:'full'},{mode:'basic'}]};
+ for(const preset of ['one','full']){
+  labels=[];
+  context.basketballBoxScorePdf(mixed,'4:12',preset);
+  assert.ok(labels.some(label=>label.includes('Recorded totals only')));
+  assert.ok(labels.includes('AST'));
+  assert.ok(labels.includes('FG'));
+  assert.ok(labels.some(label=>label.includes('#50 Home Player 50')));
+  assert.ok(!labels.some(label=>label.includes('%')));
+ }
 });
 
 

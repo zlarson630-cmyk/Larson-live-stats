@@ -3,12 +3,18 @@
  const status=document.getElementById('loginStatus');
  const button=form.querySelector('button');
  const auth=window.Live?.client?.auth;
+ if(ScorerReturn.game){
+  button.textContent='Sign in to score';
+  document.getElementById('phoneIntro').textContent='Sign in to continue to the selected game.';
+  document.getElementById('phoneSignup').href='start.html'+ScorerReturn.query;
+  document.getElementById('phoneReset').href='profile.html'+ScorerReturn.query+'#profileLogin';
+ }
  if(!auth){
   button.disabled=true;
   status.textContent='Sign-in is unavailable. Check your connection and reload.';
   return;
  }
- function openGames(){location.replace('profile.html?view=games#games');}
+ function openGames(){location.replace(ScorerReturn.pregame || 'profile.html?view=games#games');}
  auth.onAuthStateChange((event,session)=>{
   if(session&&(event==='INITIAL_SESSION'||event==='SIGNED_IN'))openGames();
  });

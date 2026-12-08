@@ -8,7 +8,8 @@
   const {data,error}=await Live.client.auth.getSession();
   if(error)throw error;
   if(!data.session){
-   location.replace('profile.html?next=score&game='+encodeURIComponent(game));
+   const login=matchMedia('(max-width:700px), (max-height:520px) and (pointer:coarse)').matches?'phone-login.html':'profile.html';
+   location.replace(login+'?next=score&game='+encodeURIComponent(game));
    return;
   }
   user=data.session.user;

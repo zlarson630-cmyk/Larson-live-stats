@@ -20,3 +20,17 @@ function basketballBoxScore(s){
  }
  return {fresh,totals,teams,periods};
 }
+
+function basketballBoxCoverage(game){
+ const events=game.events||[];
+ const partial=!!game.statCoveragePartial;
+ const full=mode=>mode==='full'||mode==='fullchart';
+ const advanced=full(game.scoringMode)||!!game.demo||partial&&(
+  (game.modeHistory||[]).some(change=>change.underway!==false&&(full(change.mode)||full(change.previousMode)))||
+  events.some(e=>e.rebound||e.block||e.steal||['rebound','block','steal','turnover','substitution'].includes(e.kind)||/^\d{1,2}$/.test(String(e.assist)))
+ );
+ const players=game.scoringMode!=='basic'||game.phoneBookStats||advanced||
+  events.some(e=>e.individualTracking!==false&&(e.scorer!=null||e.player!=null));
+ const makesOnly=basketballMakesOnly(game)&&!(partial&&(advanced||events.some(e=>e.kind==='miss')));
+ return {players,advanced,makesOnly};
+}

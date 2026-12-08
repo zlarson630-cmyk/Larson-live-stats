@@ -10,6 +10,7 @@
   const returnToGame = params.get('next') === 'score' && /^[A-Z0-9]{6}$/.test(game || '');
   const confirmation = new URL('start.html', location.href);
   if (returnToGame) {
+    byId('phoneLogin').href = 'phone-login.html' + ScorerReturn.query;
     confirmation.search = new URLSearchParams({next:'score', game}).toString();
     document.querySelector('main h1').textContent = 'Sign up to continue to your game';
     byId('nextHint').textContent = 'After sign-up, you’ll return to the game you selected.';
