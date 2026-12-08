@@ -960,6 +960,7 @@ test('the same practice tab reopens its saved game and unfinished details',async
    a.ctx[name]={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
   }
   a.ctx.location.search='?demo=1';
+  a.run(fs.readFileSync('demo-schools.js','utf8'));
   a.run(fs.readFileSync('basketball-demo.js','utf8'));
   a.run('startBasketballDemo(); state.scoringMode="full"');
   return a;

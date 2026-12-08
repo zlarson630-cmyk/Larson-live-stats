@@ -1,7 +1,7 @@
 /* Practice fixtures. Each call returns a fresh game with fictional players. */
 window.SportDemo=(()=>{
- const teams={away:'Guilford Vikings',home:'Jefferson J-Hawks'};
- const colors={away:'#142b52',home:'#ffffff'};
+ const teams={away:DemoSchools.away.name,home:DemoSchools.home.name};
+ const colors={away:DemoSchools.away.jersey,home:DemoSchools.home.jersey};
  const soccerKey='lls-soccer-test-game';
  const names={
   away:['1, Alex Reed','6, Avery Brooks','9, Cameron Ellis','17, Drew Miller','21, Casey Martin'],
@@ -12,7 +12,7 @@ window.SportDemo=(()=>{
   home:[...names.home,'2, Ellis Monroe','3, Quinn Kelly','5, Taylor Grant','8, Alex Bell','10, Rory Shaw','12, Riley Dawson']
  };
  function soccer(){
-  if(window.ScoreTrial)return {...teams,colors:{...colors},sport:'soccer',demo:true,period:1,halfSeconds:2400,
+  if(window.ScoreTrial)return {...teams,colors:{...colors},teamBrands:demoTeamBrands(),sport:'soccer',demo:true,period:1,halfSeconds:2400,
    seconds:2400,clockMode:'down',running:false,startedAt:null,finished:false,
    rosters:{away:[...trialNames.away],home:[...trialNames.home]},goalkeepers:{away:names.away[0],home:names.home[0]},pendingSubs:[],events:[]};
   const events=[];
@@ -39,7 +39,7 @@ window.SportDemo=(()=>{
   add('home','Goal',2,1724,names.home[2],{assist:names.home[4]});
   add('away','Corner',2,1544,names.away[1]);
   savedShot('away',2,1475,names.away[4]);
-  return {...teams,colors:{...colors},sport:'soccer',demo:true,period:2,halfSeconds:2400,
+  return {...teams,colors:{...colors},teamBrands:demoTeamBrands(),sport:'soccer',demo:true,period:2,halfSeconds:2400,
    seconds:1420,clockMode:'down',running:false,startedAt:null,finished:false,
    rosters:{away:[...names.away],home:[...names.home]},
    goalkeepers:{away:names.away[0],home:names.home[0]},pendingSubs:[],events};

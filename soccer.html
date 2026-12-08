@@ -216,7 +216,7 @@ function tickClock(){
  if(!$('game').classList.contains('hide'))$('clock').textContent=fmt(n);
 }
 setInterval(tickClock,250);
-</script><script src="sport-demo.js?v=public-trials"></script><script src="sport-report.js"></script><script src="soccer-report.js?v=pdf-suite"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="pregame.js?v=scheduled-practice"></script><script src="live.js"></script><script src="cloud-library.js"></script><script src="profile.js?v=game-center"></script><script>(()=>{const p=new URLSearchParams(location.search);if(p.has('practice')&&!p.has('game')){
+</script><script src="demo-schools.js"></script><script src="sport-demo.js?v=public-trials"></script><script src="sport-report.js"></script><script src="soccer-report.js?v=pdf-suite"></script><script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="pregame.js?v=scheduled-practice"></script><script src="live.js"></script><script src="cloud-library.js"></script><script src="profile.js?v=game-center"></script><script>(()=>{const p=new URLSearchParams(location.search);if(p.has('practice')&&!p.has('game')){
  Pregame.practice('soccer').then(draft=>{
   s={...draft,practice:true};const banner=$('sportDemoBanner');banner.hidden=false;
   banner.querySelector('strong').textContent='Test mode';

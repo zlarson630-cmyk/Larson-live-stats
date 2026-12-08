@@ -7,7 +7,7 @@ const volleyball=require('../volleyball/engine.cjs');
 
 const ctx=vm.createContext({window:null,crypto:{randomUUID:()=> 'revision'}});
 ctx.window=ctx;
-for(const file of ['sport-demo.js','soccer-brand.js','soccer-clock.js','soccer-report.js','field-sports/report.js','volleyball/report.js']){
+for(const file of ['demo-schools.js','sport-demo.js','soccer-brand.js','soccer-clock.js','soccer-report.js','field-sports/report.js','volleyball/report.js']){
  if(file.startsWith('field-sports'))ctx.FieldSports=field;
  vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
 }

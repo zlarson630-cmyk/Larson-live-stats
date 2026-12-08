@@ -105,7 +105,8 @@
   }
 
   function createMidDualDemo() {
-    const meet = createDual('Prairie Falcons', 'River Otters', 'girls', 130, 'practice-mid-dual');
+    const schools = typeof module === 'object' && module.exports ? require('../demo-schools.js') : DemoSchools;
+    const meet = createDual(schools.home.name, schools.away.name, 'girls', 130, 'practice-mid-dual');
     const lineup = [
       ['Morgan Hall', 'Jordan Lee'], ['Jamie Cole', 'Riley West'], ['Drew Lane', 'Taylor Park'],
       ['Skyler Reed', 'Peyton Ellis'], ['Rowan Shaw', 'Casey Quinn'], ['Avery Gray', 'Sam Brooks'],

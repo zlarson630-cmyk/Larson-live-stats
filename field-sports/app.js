@@ -156,6 +156,7 @@
       $(side+'Name').textContent=game.teams[side];
       $(side+'Score').textContent=state.scores[side];
       $(side+'Card').style.setProperty('--jersey',game.colors[side]);
+      if(demo)$(side+'Card').style.borderBottom='4px solid '+DemoSchools[side].accent;
     }
     if(football){
       $('situation').textContent=game.teams[state.possession]+' ball · '+['','1st','2nd','3rd','4th'][state.down]+' & '+state.distance+(state.spot?' · '+state.spot:'');

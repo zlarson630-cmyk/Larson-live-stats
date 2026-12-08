@@ -16,6 +16,13 @@ el('volleyballPdf').addEventListener('click',()=>downloadPdf(false));
 el('volleyballPdfFull').addEventListener('click',()=>downloadPdf(true));
 function save(){if(demo)return;try{localStorage.setItem(key,JSON.stringify(data));}catch(e){el('feedback').textContent='Could not save locally. Storage may be full or disabled.';}}
 if(window.ScoreTrial){
+ for(const side of ['home','away']){
+  const school=DemoSchools[side];
+  const tile=el(side+'Label').closest('.team');
+  tile.style.background=school.jersey;tile.style.color=school.ink;tile.style.borderTopColor=school.accent;
+  for(const label of tile.querySelectorAll('small,.sets'))label.style.color='inherit';
+  el(side+'Point').style.borderTopColor=school.accent;
+ }
  data.events=[];
  const roster=document.createElement('select');
  roster.id='player';
