@@ -1,21 +1,30 @@
 (() => {
  const box=document.getElementById('nextAssignment');
- let owner;
+ const detail=new URLSearchParams(location.search).get('match');
+ if(detail)document.getElementById('gameTitle').after(box);
+ let generation=0;
  async function load(user){
-  if(owner===user?.id)return;
-  owner=user?.id;box.hidden=true;box.replaceChildren();
-  if(!user?.email)return;
-  const {data,error}=await Live.client.from('live_games').select('id,state->>away,state->>home,state->>scheduledAt')
-   .eq('scorer_email',user.email.toLowerCase()).eq('state->>libraryStatus','scheduled').order('state->>scheduledAt').limit(1);
-  if(error||owner!==user.id||!data?.length)return;
-  const g=data[0],label=document.createElement('strong'),button=document.createElement('button'),status=document.createElement('span');
-  label.textContent='Assigned game · '+g.away+' at '+g.home+' ';
-  button.textContent='Start scoring';button.onclick=async()=>{
-   button.disabled=true;
-   try{await Pregame.start(Live.client,user.id,g.id,true);if(owner===user.id)location.assign('basketball.html?game='+encodeURIComponent(g.id));}
-   catch(error){status.textContent=error.message;button.disabled=false;}
-  };
-  box.append(label,button,status);box.hidden=false;
+  const token=++generation;
+  box.hidden=true;
+  box.replaceChildren();
+  if(!user)return;
+  let query=Live.client.from('live_games').select('id,away:state->>away,home:state->>home,tip:state->>scheduledAt,programs:state->programs,levels:state->levels').eq('state->>sport','basketball').eq('state->>libraryStatus','scheduled');
+  if(detail)query=query.eq('id',detail);
+  else {
+   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date());
+   query=query.gte('state->>scheduledAt',today+'T05:00:00').order('state->>scheduledAt').limit(12);
+  }
+  const {data,error}=await query;
+  if(token!==generation)return;
+  if(error){box.hidden=false;box.textContent='Couldn’t load scheduled games. ';const retry=document.createElement('button');retry.textContent='Try again';retry.onclick=()=>load(user);box.append(retry);return;}
+  for(const game of data||[]){
+   if(!detail && new Date(game.tip).toLocaleDateString('sv-SE',{timeZone:'America/Chicago'}) < new Date().toLocaleDateString('sv-SE',{timeZone:'America/Chicago'}))continue;
+   const row=document.createElement('p'),label=document.createElement('strong'),link=document.createElement('a');
+   label.textContent=[game.away+' at '+game.home,game.programs?.home,game.levels?.home,game.tip&&new Date(game.tip).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · ')+' ';
+   link.href=Pregame.portal(game.id);link.textContent='Start scoring';
+   row.append(label,link);box.append(row);
+  }
+  box.hidden=!box.childElementCount;
  }
  window.Live?.client?.auth.onAuthStateChange((_event,session)=>setTimeout(()=>load(session?.user),0));
 })();

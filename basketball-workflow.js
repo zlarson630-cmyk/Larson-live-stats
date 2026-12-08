@@ -413,6 +413,10 @@ function wfRender(){
  if(!state||!el('wfPanel'))return;
  if(wfGame!==id){wfGame=id;wfDraft=null;wfInput='';wfMessage='';wfDigits='';wfLastTrail=[];wfLastPlay=null;wfChipEdit=null;wfSteps=[];}
  const mode=wfMode(state),team=wfDraft?.team||wfOffense(state),phone=wfIsPhone();
+ const badge=el('activeScoringMode');
+ badge.hidden=!(canWrite()||state.demo);
+ badge.textContent='Scoring mode · '+wfModes[mode];
+ badge.dataset.mode=mode;
  el('score').dataset.controls=phone?'phone':'computer';
  el('wfLayout').value=wfLayout;
  wfRenderPhone();

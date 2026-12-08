@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pregame Portal · Larson Live Stats</title><link rel="stylesheet" href="sport-home.css"></head>
+<body><main><a class="brand" href="basketball-home.html"><img src="assets/brand/larson-z-mark.svg" alt=""> Larson Live Stats</a>
+<h1>Pregame Portal</h1><h2 id="match"></h2><p id="tip"></p><p id="message" role="status">Loading game…</p>
+<form id="setup" hidden><label for="mode">Scoring mode</label>
+<select id="mode"><option value="streamlined">Streamlined · Scorebook</option><option value="full">Full Suite</option><option value="fullchart">Full Suite + shot chart</option><option value="basic">Basic · Team totals</option></select>
+<p>The scoreboard goes live when you start scoring. The game clock starts separately.</p>
+<button class="primary" id="go">Go live &amp; start scoring</button></form>
+<p><a href="basketball-home.html">Back to basketball</a></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="pregame.js?v=school-portal"></script><script src="basketball-pregame.js"></script></body></html>

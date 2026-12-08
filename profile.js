@@ -245,6 +245,7 @@ window.ProfileData=(()=>{
    const start=node('button','Start scoring');
    start.type='button';start.onclick=async()=>{
     const owner=user?.id;if(!owner)return;
+    if(g.sport==='basketball'){location.assign('basketball-pregame.html?game='+encodeURIComponent(g.id));return;}
     start.disabled=true;
     try{await Pregame.start(Live.client,owner,g.id,g.assigned);if(user?.id===owner)location.assign(ProfileData.href(g));}
     catch(error){$('profileGameActionStatus').textContent=error.message;start.disabled=false;}
