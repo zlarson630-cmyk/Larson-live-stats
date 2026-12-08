@@ -12,7 +12,12 @@ for(const page of pages){
  console.log('Validated '+page+' page assets');
 }
 
-const routedPages=['index','basketball-home','basketball','sport-home','soccer','volleyball','wrestling','field-sports','brands','profile','games','schedule','quick-game'];
+const home=fs.readFileSync('index.html','utf8');
+assert.match(home,/href="profile\.html\?next=dashboard"/,'Public scorer login missing');
+for(const asset of ['home-scores.css','home-scores.js']){
+ assert.ok(home.includes('="'+asset+'"')&&fs.existsSync(asset),'Public scoreboard asset missing: '+asset);
+}
+const routedPages=['dashboard','basketball-home','basketball','sport-home','soccer','volleyball','wrestling','field-sports','brands','profile','games','schedule','quick-game'];
 for(const page of routedPages){
  const html=fs.readFileSync(page+'.html','utf8');
  assert.match(html,/<nav[^>]*data-site-nav=/,page+' shared navigation missing');
