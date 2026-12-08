@@ -84,6 +84,11 @@ window.Pregame = (() => {
   if(!row||row.state.libraryStatus!=='scheduled'||(row.state.sport||'basketball')!==sport)
    throw Error('Open a scheduled game from My Games to practice.');
   const draft={...structuredClone(row.state),id:'DEMO01',demo:true,libraryStatus:'active',running:false,startedAt:null};
+  if(sport==='basketball' && window.BasketballDefault){
+   const mode=BasketballDefault.modeFor(await BasketballDefault.currentUser(null),row.state);
+   draft.scoringMode=mode==='fullchart'?'full':mode;
+   draft.shotChartEnabled=mode==='fullchart';
+  }
   delete draft.tagTeam;
   return draft;
  }
