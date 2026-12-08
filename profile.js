@@ -130,6 +130,10 @@ window.ProfileData=(()=>{
  function link(host,text,href){const a=node('a',text);a.href=href;host.append(a)}
  function empty(host,text){host.append(node('p',text,'profileHint'))}
  function identity(next,error){
+  if(dashboard && next && new URLSearchParams(location.search).get('next')==='dashboard'){
+   location.replace('dashboard.html');
+   return;
+  }
   if(user?.id!==next?.id){
    previewOwner=null;
    removedTeams=new Set();savedTeams=[];openTeams.clear();removalsReady=false;
