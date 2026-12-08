@@ -96,7 +96,7 @@ joinGame=async function(code){
   let privateRow=null,scorerId=null;
   if(Live.client){const {data,error}=await Live.client.auth.getSession();if(error)throw error;if(data.session){scorerId=data.session.user.id;privateRow=await Live.read(Live.client,'live_games',next);}}
   if(epoch!==sessionEpoch)return;
-  if(privateRow?.state.libraryStatus==='scheduled'){location.assign(Pregame.list);return;}
+  if(privateRow?.state.libraryStatus==='scheduled'){location.assign(Pregame.portal(next));return;}
   const row=await Live.read(Live.client,'live_scoreboards',next);
   if(epoch!==sessionEpoch)return;
   if(!row)throw Error('Game not found in your cloud account.');
@@ -118,7 +118,7 @@ joinGame=async function(code){
      if(fresh){
       if(fresh.state.version!=null&&fresh.state.version===state?.version)return;
       state=fresh.state;
-      if(state.libraryStatus==='scheduled'){location.assign(Pregame.list);return;}
+      if(state.libraryStatus==='scheduled'){location.assign(Pregame.portal(next));return;}
      }else{owner=false;state=Live.publicState(publicRow);}
      render();
     }catch(e){if(epoch===sessionEpoch)syncStatus('Scorer refresh failed · retrying');}

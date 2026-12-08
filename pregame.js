@@ -50,7 +50,8 @@ window.Pregame = (() => {
   }
   location.assign(list);
  }
- async function start(client,owner,id,assigned=false){
+ function portal(id){return 'basketball-pregame.html?game='+encodeURIComponent(id);}
+ async function start(client,owner,id,assigned=false,mode=null){
   for(let attempt=0;attempt<3;attempt++){
    let read=client.from('live_games').select('state').eq('id',id);
    if(!assigned)read=read.eq('owner_id',owner);
@@ -61,6 +62,14 @@ window.Pregame = (() => {
    if(state.finished||['trash','completed'].includes(state.libraryStatus))throw Error('This game is no longer scheduled.');
    if(state.libraryStatus!=='scheduled')return;
    const next={...state,libraryStatus:'active',liveStarted:true,version:Math.max(Date.now(),Math.floor(Number(state.version)||0)+1)};
+   if(mode!==null){
+    if(!['basic','streamlined','full','fullchart'].includes(mode))throw Error('Choose a scoring mode.');
+    if(state.tagTeam?.mode || state.events?.length){
+     if(mode!==(state.shotChartEnabled&&state.scoringMode==='full'?'fullchart':state.scoringMode||'streamlined'))throw Error('Resume in the saved scoring mode.');
+    }
+    next.scoringMode=mode==='fullchart'?'full':mode;
+    next.shotChartEnabled=mode==='fullchart';
+   }
    const result=assigned?await client.rpc('save_assigned_basketball',{game_code:id,previous_version:state.version??null,next_state:next}):await client.from('live_games').update({state:next}).eq('owner_id',owner).eq('id',id).eq('state->version',JSON.stringify(state.version)).select('id');
    if(result.error)throw result.error;
    if(result.data.length)return;
@@ -78,5 +87,5 @@ window.Pregame = (() => {
   delete draft.tagTeam;
   return draft;
  }
- return {save,start,list,practice};
+ return {save,start,list,practice,portal};
 })();

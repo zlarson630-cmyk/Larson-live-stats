@@ -28,27 +28,10 @@
       Number.isFinite(date.getTime()) ? date.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : ''
     ].filter(Boolean).join(' · ');
     const href = 'basketball.html?game=' + encodeURIComponent(game.id);
-    const action = document.createElement(scheduled ? 'button' : 'a');
-    if (scheduled) {
-      action.type = 'button';
-      action.className = 'primary';
-      action.textContent = 'Start scoring';
-      action.onclick = async () => {
-        const owner = user?.id;
-        if (!owner || action.disabled) return;
-        action.disabled = true;
-        try {
-          await Pregame.start(client, owner, game.id, game.owner_id !== owner);
-          if (user?.id === owner) location.assign(href);
-        } catch (error) {
-          if (user?.id === owner) status.textContent = error.message;
-          action.disabled = false;
-        }
-      };
-    } else {
-      action.href = href;
-      action.textContent = 'Resume scoring →';
-    }
+    const action = document.createElement('a');
+    action.href = scheduled ? Pregame.portal(game.id) : href;
+    action.className = 'primary';
+    action.textContent = scheduled ? 'Start scoring' : 'Resume scoring →';
     item.append(title, meta, action);
     return item;
   }
@@ -61,14 +44,14 @@
     el('resumeGames').replaceChildren(...matches.map(g => card(g, el('resumeStatus'))));
   }
 
-  async function readGames(column, value) {
+  async function readGames() {
     const rows = [];
     for (let offset = 0; ; offset += 100) {
       const {data, error} = await client.from('live_games')
-        .select('id,state,owner_id,updated_at').eq(column, value)
+        .select('id,owner_id,updated_at,home:state->home,away:state->away,scheduledAt:state->scheduledAt,libraryStatus:state->libraryStatus,finished:state->finished,levels:state->levels').eq('state->>sport','basketball')
         .order('updated_at', {ascending:false}).order('id').range(offset, offset + 99);
       if (error) throw error;
-      rows.push(...data);
+      rows.push(...data.map(row => ({...row, state: {...row, homeLevel: row.levels?.home}})));
       if (data.length < 100) return rows;
     }
   }
@@ -90,9 +73,7 @@
     }
     if (!account) return;
     try {
-      const owned = readGames('owner_id', account.id);
-      const assigned = account.email ? readGames('scorer_email', account.email.toLowerCase()) : [];
-      const rows = (await Promise.all([owned, assigned])).flat();
+      const rows = await readGames();
       if (token !== generation) return;
       games = [...new Map(rows.map(g => [g.id, g])).values()].filter(({state}) =>
         state && (state.sport || 'basketball') === 'basketball' && !state.finished &&
