@@ -1,0 +1,139 @@
+(() => {
+  const el = id => document.getElementById(id);
+  const zone = 'America/Chicago';
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+  const time = new Intl.DateTimeFormat('en-US', {timeZone:zone, hour:'numeric', minute:'2-digit'});
+  const day = el('day');
+  day.value = new URLSearchParams(location.search).get('date') || today;
+  if (!day.value) day.value = today;
+  let generation = 0;
+  let lastDisplay = '';
+
+  function node(tag, label, cls) {
+    const e = document.createElement(tag);
+    if (label != null) e.textContent = label;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  async function rows(table, fields, date, order) {
+    const all = [];
+    for (let offset = 0; ; offset += 100) {
+      const {data,error} = await Live.viewer.from(table).select(fields)
+        .eq('sport','basketball').eq('game_day',date).order(order,{ascending:false}).order('id').range(offset,offset+99);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < 100) return all;
+    }
+  }
+
+  function combine(games, reports) {
+    const byId = new Map(games.map(g => [g.id,g]));
+    const finals = new Map();
+    for (const r of reports) {
+      const game = byId.get(r.game_id);
+      if (game?.status === 'final' && game.media_source === 'Official scorekeeper') continue;
+      const key = r.game_id || JSON.stringify([r.program,r.away.toLowerCase(),r.home.toLowerCase()]);
+      const prior = finals.get(key);
+      if (prior && (prior.media_source === 'Official scorekeeper' || r.source !== 'Official scorekeeper')) continue;
+      finals.set(key,{...game, id:game?.id, teams:game?.teams || {away:{name:r.away},home:{name:r.home}},
+        program:game?.program || r.program, away_score:r.away_score,home_score:r.home_score,
+        status:'final',media_source:r.source,reported:true});
+    }
+    return [...games.filter(g => !finals.has(g.id)), ...finals.values()];
+  }
+
+  function card(g, compact) {
+    const item = node(g.id ? 'a' : 'article',null,compact ? 'card compact' : 'card');
+    if (g.id) item.href = (g.status === 'upcoming' ? './?match=' : 'view.html?game=') + encodeURIComponent(g.id);
+    const date = new Date(g.scheduled_at);
+    const status = g.status === 'upcoming' ? (g.scheduled_at && Number.isFinite(+date) ? time.format(date)+' CT' : 'Scheduled')
+      : g.status === 'live' ? 'Live' : g.reported ? 'Reported final' : 'Final';
+    const meta = node('div',null,'game-meta');
+    meta.append(node('span',status,g.status === 'live' ? 'status live' : 'status'),node('span',g.media_source === 'Official scorekeeper' ? 'Official' : 'Fan source'));
+    item.append(meta);
+    for (const side of ['away','home']) {
+      const name = g.teams?.[side]?.name || (side === 'home' ? 'Home' : 'Visitor');
+      const line = node('div',null,'team');
+      const crest = node('span',null,'crest');
+      crest.setAttribute('aria-hidden','true');
+      crest.append(node('span',name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()));
+      const logo = g.logos?.[side];
+      if (typeof logo === 'string' && /^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(logo)) {
+        const img = node('img'); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+        img.onerror = () => img.remove(); img.src = logo; crest.append(img);
+      }
+      line.append(crest,node('span',name,'team-name'));
+      if (g.status !== 'upcoming') line.append(node('b',g[side+'_score'] ?? '–','points'));
+      item.append(line);
+    }
+    return item;
+  }
+
+  function render(games) {
+    const rank = {live:0,upcoming:1,final:2};
+    games.sort((a,b)=>rank[a.status]-rank[b.status] || String(a.scheduled_at||'').localeCompare(String(b.scheduled_at||'')));
+    const varsity = node('div',null,'pair');
+    const lower = node('div',null,'pair lower');
+    for (const [program,label] of [['boys','Boys'],['girls','Girls']]) {
+      const matches = games.filter(g => g.program === program);
+      const top = node('section',null,'group');
+      top.append(node('h2',label+' varsity'));
+      const varsityGames = matches.filter(g => g.game_level === 'Varsity');
+      const list = node('div',null,'cards');
+      list.append(...varsityGames.map(g => card(g,false)));
+      top.append(varsityGames.length ? list : node('p','No varsity games listed.','empty'));
+      varsity.append(top);
+      const other = matches.filter(g => g.game_level && g.game_level !== 'Varsity');
+      const group = node('section',null,'group');
+      group.append(node('h2',label+' lower levels'));
+      for (const level of new Set(['JV','Freshman',...other.map(g=>g.game_level)])) {
+        const subset = other.filter(g=>g.game_level === level);
+        if (!subset.length) continue;
+        const cards = node('div',null,'cards');
+        cards.append(...subset.map(g => card(g,true)));
+        group.append(node('h3',level || 'Level unlisted'), cards);
+      }
+      if (!other.length) group.append(node('p','No lower-level games listed.','empty'));
+      lower.append(group);
+    }
+    const sections = [varsity,lower];
+    const other = games.filter(g => !g.game_level || !['boys','girls'].includes(g.program));
+    if (other.length) {
+      const group = node('section',null,'group lower'); group.append(node('h2','Other basketball games'));
+      for (const g of other) group.append(node('h3', [g.program || 'Program unlisted',g.game_level || 'Level unlisted'].join(' · ')),card(g,true));
+      sections.push(group);
+    }
+    el('board').replaceChildren(...sections);
+  }
+
+  async function refresh(reset = false) {
+    const token = ++generation, date = day.value;
+    if (reset) { lastDisplay = ''; el('board').replaceChildren(); el('notice').textContent = 'Loading scores…'; }
+    try {
+      const [games,reports] = await Promise.all([
+        rows('media_daily_games','id,program,game_level,status,teams,logos,scheduled_at,away_score,home_score,media_source',date,'scheduled_at'),
+        rows('media_score_reports','id,game_id,program,away,home,away_score,home_score,source',date,'reported_at')
+      ]);
+      if (token !== generation) return;
+      const data = combine(games,reports), signature = JSON.stringify(data);
+      if (signature !== lastDisplay) { render(data); lastDisplay = signature; }
+      el('notice').textContent = '';
+    } catch {
+      if (token === generation) el('notice').textContent = lastDisplay ? 'Score updates paused. Retrying…' : 'Scores could not load. Retrying…';
+    }
+  }
+  function changeDay() {
+    if (!day.value) day.value = today;
+    history.replaceState(null,'','?date='+day.value);
+    refresh(true);
+  }
+  day.onchange = changeDay;
+  for (const [id,offset] of [['prev',-1],['next',1]]) el(id).onclick = () => { day.stepUp(offset); changeDay(); };
+  window.Live?.client?.auth.onAuthStateChange((_event,session) => {
+    el('login').textContent = session ? 'Scorer dashboard' : 'Scorer login';
+    el('login').href = session ? 'dashboard.html' : 'profile.html?next=dashboard';
+  });
+  refresh(true);
+  setInterval(() => { if (!document.hidden) refresh(); },15000);
+})();

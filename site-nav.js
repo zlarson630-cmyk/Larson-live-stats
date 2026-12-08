@@ -2,7 +2,7 @@
  const page=location.pathname.split('/').pop()||'index.html';
  const bar=document.createElement('div');
  bar.id='llsHeader';
- bar.innerHTML='<nav aria-label="Main navigation"><a class="llsMark" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg" alt=""></a><a href="./">Dashboard</a><a href="media.html">Scoreboard</a><a href="calendar.html">Schedule</a><details hidden><summary>My Stuff</summary><div><a href="profile.html?view=games#games">My Games</a><a href="profile.html?view=teams#teams">My Rosters</a><a href="brands.html">My Schools</a><a href="profile.html">My Profile</a></div></details><a class="navLogin" href="profile.html#profileLogin">Log in</a></nav><a class="exitGame" href="./">‹ Exit game view</a>';
+ bar.innerHTML='<nav aria-label="Main navigation"><a class="llsMark" href="./" aria-label="Larson Live Stats home"><img src="assets/brand/larson-z-mark.svg" alt=""></a><a href="dashboard.html">Dashboard</a><a href="media.html">Scoreboard</a><a href="calendar.html">Schedule</a><details hidden><summary>My Stuff</summary><div><a href="profile.html?view=games#games">My Games</a><a href="profile.html?view=teams#teams">My Rosters</a><a href="brands.html">My Schools</a><a href="profile.html">My Profile</a></div></details><a class="navLogin" href="profile.html#profileLogin">Log in</a></nav><a class="exitGame" href="dashboard.html">‹ Exit game view</a>';
  document.body.prepend(bar);
  const phoneScreen=window.matchMedia('(max-width:700px), (max-height:520px) and (pointer:coarse)');
  function loginDestination(){bar.querySelector('.navLogin').href=phoneScreen.matches?'phone-login.html':'profile.html#profileLogin';}
