@@ -28,7 +28,7 @@
   assigned=row.owner_id!==user.id;
   el('match').textContent=s.away+' at '+s.home;
   el('tip').textContent=[s.programs?.home,s.levels?.home,s.scheduledAt&&new Date(s.scheduledAt).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}),s.venue].filter(Boolean).join(' · ');
-  el('mode').value=s.scoringMode==='full'&&s.shotChartEnabled?'fullchart':s.scoringMode||'streamlined';
+  el('mode').value=BasketballDefault.modeFor(await BasketballDefault.currentUser(user),s);
   el('mode').disabled=!!s.tagTeam?.mode||!!s.events?.length;
   el('message').textContent='Scheduled';
   el('setup').hidden=false;
