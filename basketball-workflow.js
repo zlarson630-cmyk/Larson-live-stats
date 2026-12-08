@@ -308,6 +308,10 @@ function wfOpenRecentEdit(eid,field){
  el('wfRecentEdit').showModal();
  input.select();
 }
+function wfSelfAssistMessage(field,number){
+ const jersey='#'+basketballJerseyLabel(number);
+ return field==='scorer'?jersey+' already has the assist. Change the assist before assigning this shooter.':jersey+' scored this basket. Choose a different passer.';
+}
 async function wfSaveRecentEdit(event){
  event.preventDefault();
  const edit=wfRecentEdit;
@@ -321,6 +325,7 @@ async function wfSaveRecentEdit(event){
  if(field==='time'?(seconds===null||seconds>basketballPeriodSeconds(state,period)):field==='points'?!/^[1-3]$/.test(input):!teamRebound&&jersey===null){
   el('wfRecentStatus').textContent='Enter a valid value for this play.';return;
  }
+ let correctionError;
  const saved=await wfSave(s=>{
   const play=s.events.find(e=>e.id===eid);
   if(!play||play.kind!==kind||play.period!==period)throw Error('The play changed. Reopen it to edit.');
@@ -333,8 +338,12 @@ async function wfSaveRecentEdit(event){
    if(points===Number(value))return;
    if(play.kind==='score')s.scores[play.team]+=points-Number(value);
    play.points=points;play.shotType=points===1?'free throw':points===3?'three-pointer':'jumper';
-   if(points===1){delete play.shotLocation;if(play.kind==='score')play.assist='na';if(play.pendingDetail==='assist')delete play.pendingDetail;}
-   else if(play.assist==='na')play.assist=null;
+   if(points===1){delete play.shotLocation;if(play.tagTeamDetail==='assist')delete play.tagTeamDetail;if(play.kind==='score')play.assist='na';if(play.pendingDetail==='assist')delete play.pendingDetail;}
+   else if(play.kind==='score'&&Number(value)===1){
+    if(wfTagDetails(s)){play.assist=null;play.tagTeamDetail='assist';}
+    else if(wfIsFull(wfMode(s))&&!play.phoneEntry){play.assist=null;play.pendingDetail='assist';}
+    else play.assist='untracked';
+   }
   }else{
    const target=wfJerseyTarget(play,field);
    const number=teamRebound?'team':wfValidPlayer(team,input,s);
@@ -344,13 +353,15 @@ async function wfSaveRecentEdit(event){
    }
    if(!target||target.record.team!==team||target.record[target.field]!==value||number===null)throw Error('The jersey changed. Reopen the play to edit.');
    const other=field==='scorer'?play.assist:field==='assist'?play.scorer:null;
-   if(other!=null&&String(other)===String(number))throw Error('The shooter cannot assist their own basket.');
+   if(other!=null&&String(other)===String(number)){
+    correctionError=wfSelfAssistMessage(field,number);throw Error(correctionError);
+   }
    target.record[target.field]=String(number);
    if(field==='scorer')play.player=String(number);
   }
  });
  if(wfRecentEdit!==edit||id!==edit.game)return;
- if(!saved){el('wfRecentStatus').textContent='Correction not saved. Check the play and try again.';return;}
+ if(!saved){el('wfRecentStatus').textContent=correctionError||'Correction not saved. Check the play and try again.';return;}
  if(el('wfRecentEdit').open)el('wfRecentEdit').close();
  wfRecentEdit=null;
  wfMessage='Play corrected.';
@@ -389,11 +400,14 @@ async function wfSaveJerseyChip(){
  const number=String(player);
  edit.saving=true;
  input.readOnly=true;
+ let correctionError;
  const saved=await write(game=>{
   const play=game.events.find(e=>e.id===edit.id),target=wfJerseyTarget(play,edit.role);
   if(!target||target.record.team!==edit.team||target.record[target.field]!==edit.number)throw Error('This jersey was changed. Reopen the play before editing.');
   const other=edit.role==='scorer'?play.assist:edit.role==='assist'?play.scorer:null;
-  if(other!=null&&String(other)===number)throw Error('The shooter cannot assist their own basket.');
+  if(other!=null&&String(other)===number){
+   correctionError=wfSelfAssistMessage(edit.role,number);throw Error(correctionError);
+  }
   target.record[target.field]=number;
   if(edit.role==='scorer')play.player=number;
  });
@@ -401,7 +415,7 @@ async function wfSaveJerseyChip(){
  edit.saving=false;
  if(!saved){
   input.readOnly=false;
-  el('wfPrompt').textContent='Jersey not saved. Check the selection and try again.';
+  el('wfPrompt').textContent=correctionError||'Jersey not saved. Check the selection and try again.';
   input.focus();input.select();return;
  }
  wfChipEdit=null;
