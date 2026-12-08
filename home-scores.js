@@ -50,7 +50,12 @@
     const status = g.status === 'upcoming' ? (g.scheduled_at && Number.isFinite(+date) ? time.format(date)+' CT' : 'Scheduled')
       : g.status === 'live' ? 'Live' : g.reported ? 'Reported final' : 'Final';
     const meta = node('div',null,'game-meta');
-    meta.append(node('span',status,g.status === 'live' ? 'status live' : 'status'),node('span',g.media_source === 'Official scorekeeper' ? 'Official' : 'Fan source'));
+    meta.append(node('span',status,g.status === 'live' ? 'status live' : 'status'));
+    if (g.status === 'upcoming') {
+      if (status !== 'Scheduled') meta.append(node('span','Scheduled'));
+    } else {
+      meta.append(node('span',g.media_source === 'Official scorekeeper' ? 'Official' : 'Fan source'));
+    }
     item.append(meta);
     for (const side of ['away','home']) {
       const name = g.teams?.[side]?.name || (side === 'home' ? 'Home' : 'Visitor');
