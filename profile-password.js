@@ -36,8 +36,8 @@
    if(!email.reportValidity())return;
    reset.disabled=true;
    try{
-    // The project Site URL receives auth links and forwards recovery to My Profile.
-    const {error}=await auth.resetPasswordForEmail(email.value.trim());
+    const options=ScorerReturn.game?{redirectTo:new URL('create-account.html'+ScorerReturn.query,location.href).href}:undefined;
+    const {error}=await auth.resetPasswordForEmail(email.value.trim(),options);
     if(error)throw error;
     message.textContent='If a reset email can be sent for this address, it will arrive in your inbox.';
    }catch{

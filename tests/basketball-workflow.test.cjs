@@ -1240,3 +1240,24 @@ test('game-day renumbering keeps credits, substitutions and minutes on the corre
  assert.equal(g.pendingSubs[0].out[0],'00');
  assert.throws(()=>a.ctx.wfRenumberPlayer(g,'home','00','2'),/already in use/);
 });
+
+test('mode changes preserve the play log and recorded player totals through a downgrade',async()=>{
+ const a=setup('streamlined');
+ await a.command('H Y 11');
+ const first=a.db.row().events[0];
+ await a.ctx.wfSetMode('full');
+ await a.command('H J 11 G 02');
+ await a.command('V J 24 M D 04');
+ await a.ctx.wfSetMode('basic');
+ const game=a.db.row(),box=a.ctx.basketballBoxScore(game);
+ assert.deepEqual(game.events.at(-1),first);
+ assert.equal(game.scores.home,5);
+ assert.equal(box.totals.home['11'].pts,5);
+ assert.equal(box.totals.home['02'].ast,1);
+ assert.equal(box.teams.away.fga,1);
+ assert.equal(box.teams.home.dreb,1);
+ assert.equal(game.statCoveragePartial,true);
+ assert.match(a.node('wfBox').innerHTML,/Recorded totals only/);
+ assert.match(a.node('wfBox').innerHTML,/<th>AST<\/th>/);
+ assert.match(a.node('wfBox').innerHTML,/Passer/);
+});

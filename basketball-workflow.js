@@ -511,13 +511,15 @@ async function wfSetMode(mode){
  if(!Object.hasOwn(wfModes,mode))return;
  await wfSave(s=>{
   const previous=wfMode(s);
-  if(previous!==mode&&((s.events||[]).length||s.running||remaining(s)<basketballPeriodSeconds(s)||s.period>1))s.statCoveragePartial=true;
+  if(previous===mode)return;
+  const underway=(s.events||[]).length>0||s.running||remaining(s)<basketballPeriodSeconds(s)||s.period>1;
+  if(underway&&!(wfIsFull(previous)&&wfIsFull(mode)))s.statCoveragePartial=true;
   if(wfIsFull(mode)&&!wfIsFull(previous)){
    s.minuteBaseline=wfElapsed(s);
    s.minuteLineups=Object.fromEntries(['home','away'].map(t=>[t,[...(basketballOnCourt(s,t)||[])]]));
   }
   s.scoringMode=mode==='fullchart'?'full':mode;s.shotChartEnabled=mode==='fullchart';
-  (s.modeHistory||(s.modeHistory=[])).push({mode,period:s.period,time:stamp(s)});
+  (s.modeHistory||(s.modeHistory=[])).push({mode,previousMode:previous,underway,period:s.period,time:stamp(s)});
  });
 }
 async function wfSetPrompts(value){await wfSave(s=>s.reboundPrompts=value);}
@@ -1266,19 +1268,21 @@ function wfBoxPlayer(team,number){
 }
 function wfRenderBox(){
  const box=el('wfBox');if(!box)return;
- const teamOnly=wfMode(state)==='basic'&&!wfIsPhone();
+ const coverage=basketballBoxCoverage(state);
+ const teamOnly=!coverage.players&&!wfIsPhone();
  el('wfBoxSortControl').hidden=teamOnly;
- el('wfBoxTitle').textContent=wfMode(state)==='streamlined'?'Streamlined scorebook':'Live box score';
- const mode=wfMode(state),stats=basketballBoxScore(state),full=wfIsFull(mode);
+ el('wfBoxTitle').textContent=wfMode(state)==='streamlined'&&!coverage.advanced?'Streamlined scorebook':'Live box score';
+ const mode=wfMode(state),stats=basketballBoxScore(state),full=coverage.advanced;
  if(wfIsPhone())wfPhoneReview(stats);
  const byPoints=el('wfBoxSort').value==='points';
- const book=basketballMakesOnly(state);
+ const book=coverage.makesOnly;
+ const simple=mode==='basic'&&!coverage.players;
  const shootingHeaders=book?['2PM','3PM','FTM']:['FG','3PT','FT'];
- const labels=mode==='basic'?['PTS','PF','TF']:['PTS','PF','TF',...shootingHeaders,...(full?['REB','AST','STL','BLK','TO','MIN']:[])];
+ const labels=simple?['PTS','PF','TF']:['PTS','PF','TF',...shootingHeaders,...(full?['REB','AST','STL','BLK','TO','MIN']:[])];
  const shooting=p=>book?basketballMadeShots(p):[p.fgm+'-'+p.fga,p.tm+'-'+p.ta,p.ftm+'-'+p.fta];
- const cells=(p,minutes)=>mode==='basic'?[p.pts,p.pf,p.tf]:[p.pts,p.pf,p.tf,...shooting(p),...(full?[p.reb,p.ast,p.stl,p.blk,p.to,minutes==null?'—':Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')]:[])];
- box.innerHTML=['away','home'].map(t=>{
-  const mins=full?wfMinutes(state,t):null;
+ const cells=(p,minutes)=>simple?[p.pts,p.pf,p.tf]:[p.pts,p.pf,p.tf,...shooting(p),...(full?[p.reb,p.ast,p.stl,p.blk,p.to,minutes==null?'—':Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')]:[])];
+ box.innerHTML=(state.statCoveragePartial?'<p>Recorded totals only. Attempts and advanced stats may be partial.</p>':'')+['away','home'].map(t=>{
+  const mins=full&&!state.statCoveragePartial?wfMinutes(state,t):null;
   const numbers=teamOnly?[]:[...new Set([...(state.rosters?.[t]||[]).map(p=>String(p.number)),...Object.keys(stats.totals[t])])];
   numbers.sort((a,b)=>{
    if(a==='Unassigned')return 1;

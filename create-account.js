@@ -14,6 +14,7 @@
     const login = document.getElementById('login');
     const password = document.getElementById('password');
     const confirm = document.getElementById('confirm');
+    if (ScorerReturn.game) login.href = 'profile.html' + ScorerReturn.query + '#profileLogin';
     let userId;
     function expired() {
       form.hidden = true;
@@ -29,10 +30,10 @@
       const {data:{session},error} = await auth.getSession();
       if (error || !session) throw Error();
       const valid = invited && (otp || (token && token === session.access_token));
-      if (!valid && (invited || hash.size || query.size || sessionStorage.getItem(pending) !== session.user.id)) throw Error();
+      if (!valid && (invited || hash.size || (query.size && location.search !== ScorerReturn.query) || sessionStorage.getItem(pending) !== session.user.id)) throw Error();
       userId = session.user.id;
       sessionStorage.setItem(pending,userId);
-      history.replaceState(null,'',location.pathname);
+      history.replaceState(null,'',location.pathname + ScorerReturn.query);
       message.textContent = 'Choose a password for ' + session.user.email + '. Use at least 8 characters.';
       form.hidden = false;
       auth.onAuthStateChange((event,current) => { if (current?.user.id !== userId) expired(); });
@@ -53,7 +54,7 @@
         if (error) throw error;
         form.reset();
         sessionStorage.removeItem(pending);
-        location.replace('profile.html');
+        location.replace(ScorerReturn.pregame || 'profile.html');
       } catch (error) { message.textContent = error.message || 'Could not save your password. Try again.'; }
       finally { button.disabled = false; }
     });

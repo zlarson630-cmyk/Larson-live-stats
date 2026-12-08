@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>Phone scorer sign-in · Larson Live Stats</title>
+<meta name="referrer" content="no-referrer"><script src="scorer-return.js"></script><title>Phone scorer sign-in · Larson Live Stats</title>
 <link rel="icon" href="assets/brand/larson-z-mark.svg"><link rel="stylesheet" href="game-center.css"><link rel="stylesheet" href="site-nav.css?v=main4">
 <style>
 main{max-width:440px;margin:0 auto;padding:20px}h1{font-size:2rem;line-height:1.1;margin:.5em 0}form,label{display:grid;gap:5px}form{gap:12px}input,button{font:inherit;min-height:44px;padding:8px 10px;border:1px solid #8796a8;border-radius:6px}button{background:#9f192b;color:white;font-weight:700}.links{display:flex;flex-wrap:wrap;gap:16px}#loginStatus:empty{display:none}
-</style><script defer src="site-nav.js?v=main4"></script></head><body>
-<main><h1>Phone scorer sign-in</h1><p>Use your Larson Live Stats account to open My Games.</p>
+</style><script defer src="site-nav.js?v=matchup-box"></script></head><body>
+<main><h1>Phone scorer sign-in</h1><p id="selectedMatch" hidden></p><p id="phoneIntro">Use your Larson Live Stats account to open My Games.</p>
 <form id="phoneSignIn"><label>Email<input name="email" type="email" autocomplete="username" autocapitalize="none" required></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
 <button type="submit">Sign in to My Games</button></form>
-<p id="loginStatus" role="status"></p><p class="links"><a href="start.html#accountTitle">Create account</a><a href="profile.html#profileLogin">Reset password</a></p>
+<p id="loginStatus" role="status"></p><p class="links"><a id="phoneSignup" href="start.html#accountTitle">Create account</a><a id="phoneReset" href="profile.html#profileLogin">Reset password</a></p>
 <p><a href="basketball.html?demo=1">Try the phone scorer in practice</a></p></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="phone-login.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="live.js"></script><script src="phone-login.js?v=matchup-box"></script></body></html>
