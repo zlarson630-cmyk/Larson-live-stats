@@ -1261,3 +1261,34 @@ test('mode changes preserve the play log and recorded player totals through a do
  assert.match(a.node('wfBox').innerHTML,/<th>AST<\/th>/);
  assert.match(a.node('wfBox').innerHTML,/Passer/);
 });
+
+test('Last five explains a self-assist conflict and reviews a corrected free throw once',async()=>{
+ for(const answer of ['02','N']){
+  const a=setup('full');
+  const shot=(await a.command('H J 11 G 02')).events[0];
+  a.node('wfRecentValue').select=()=>{};
+  async function edit(field,value){
+   a.ctx.wfOpenRecentEdit(shot.id,field);
+   a.node('wfRecentValue').value=value;
+   await a.ctx.wfSaveRecentEdit({preventDefault(){}});
+  }
+  await edit('scorer','02');
+  assert.match(a.node('wfRecentStatus').textContent,/#2 already has the assist/);
+  assert.equal(a.db.row().events[0].scorer,'11');
+  a.node('wfRecentEdit').close();
+  await edit('points','3');
+  assert.equal(a.db.row().events[0].assist,'02');
+  await edit('points','1');
+  assert.equal(a.ctx.basketballBoxScore(a.db.row()).teams.home.ast,0);
+  await edit('points','2');
+  assert.equal(a.node('wfDetailReview').hidden,false);
+  a.ctx.wfReviewNextDetail();
+  await a.command(answer);
+  const game=a.db.row();
+  assert.equal(game.events.length,1);
+  assert.equal(game.events[0].id,shot.id);
+  assert.equal(game.scores.home,2);
+  assert.equal(a.ctx.basketballBoxScore(game).teams.home.ast,answer==='N'?0:1);
+  assert.equal(a.node('wfDetailReview').hidden,true);
+ }
+});
