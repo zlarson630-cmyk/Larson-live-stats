@@ -36,7 +36,7 @@
   if(reports && byId('sport-stats'))byId('sport-stats').append(reports);
   if(sport==='volleyball'){
    const board=byId('scoreboard');
-   board.after(document.querySelector('#sport-score .controls'));
+   board.after(byId('rallyActions'));
    byId('sport-stats').prepend(byId('setHistory'));
   }else if(sport==='soccer'){
    const board=byId('soccerTeams').parentElement;

@@ -1,0 +1,17 @@
+.scorer-player-picker {box-sizing:border-box;width:min(94vw,32rem);max-height:82dvh;overflow:auto;padding:16px;border:1px solid #acbac8;border-radius:14px;background:#fff;color:#172637}
+.scorer-player-picker::backdrop {background:#101d31a8}
+.scorer-player-picker h2 {font:700 20px/1.15 system-ui;margin:0 0 12px}
+.jersey-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.scorer-player-picker button {min-height:44px;cursor:pointer}
+.jersey-grid button {display:grid;gap:2px;align-content:center;padding:5px}
+.jersey-grid strong {font-size:19px}.jersey-grid span {font-size:12px;overflow-wrap:anywhere}
+.scorer-player-picker form {display:flex;gap:5px;margin:8px 0}.scorer-player-picker input {width:8rem;max-width:50%}
+.rally-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.rally-actions .rally-team {padding:8px;margin:0;min-width:0;border-top:4px solid var(--rally-accent,#64748b);border-radius:9px}
+.rally-team strong {display:block;margin-bottom:5px}
+.rally-team button {display:block;width:100%;min-height:44px;margin:4px 0}
+.rally-team button:first-of-type {background:var(--rally-color,#263b50);color:white}
+
+.rally-team :is(#awayPoint,#homePoint) {display:block;min-height:44px;background:#edf2f6;color:#172637;border:1px solid #b7c3ce}
+.rally-team :is(#awayPoint,#homePoint) strong {margin:0;font:inherit}
+#sport-score .controls:empty {display:none}

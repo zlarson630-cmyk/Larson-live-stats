@@ -106,7 +106,7 @@ function openBasketballDemo(practice){
  if(!practice){try{sessionStorage.setItem(sessionKey,basketballDemoSession);}catch{}}
  if(window.ScoreTrial){
   Object.assign(state,{period:1,seconds:480,events:[],scores:{away:0,home:0},fouls:{away:0,home:0}});
-  const atLimit=()=>state.period>1||remaining(state)<=300||Math.max(state.scores.home,state.scores.away)>=10;
+  const atLimit=()=>state.period>1||remaining(state)<=180||Math.max(state.scores.home,state.scores.away)>=15;
   setInterval(()=>{if(atLimit())window.ScoreTrial.complete();},200);
  }
  id=state.id;
@@ -117,7 +117,7 @@ function openBasketballDemo(practice){
    const next=structuredClone(state);
    change(next);
    state=next;
-   if(window.ScoreTrial && Math.max(state.scores.home,state.scores.away)>=10)window.ScoreTrial.complete();
+   if(window.ScoreTrial && Math.max(state.scores.home,state.scores.away)>=15)window.ScoreTrial.complete();
    if(!practice)basketballDemoSave('game',state);
    render();
    return true;

@@ -1,12 +1,12 @@
 (() => {
  const demos = {
-  basketball: ['Basketball','First team to 10 points or three minutes of game clock','basketball.html?demo=1'],
-  soccer: ['Soccer','Three minutes of game clock','soccer.html?demo=1'],
-  volleyball: ['Volleyball','Five rallies','volleyball.html?demo=1'],
-  wrestling: ['Wrestling','One completed bout','wrestling.html?demo=late'],
-  football: ['Football','Three drives. Use End drive when possession changes','field-sports.html?sport=football&demo=1'],
-  baseball: ['Baseball','One inning, including both halves','field-sports.html?sport=baseball&demo=1'],
-  softball: ['Softball','One inning, including both halves','field-sports.html?sport=softball&demo=1']
+  basketball: ['Basketball','First team to 15 points or five minutes of game clock','basketball.html?demo=1'],
+  soccer: ['Soccer','Five minutes of game clock','soccer.html?demo=1'],
+  volleyball: ['Volleyball','Twelve rallies','volleyball.html?demo=1'],
+  wrestling: ['Wrestling','Two completed bouts','wrestling.html?demo=late'],
+  football: ['Football','Four drives. Use End drive when possession changes','field-sports.html?sport=football&demo=1'],
+  baseball: ['Baseball','Two full innings','field-sports.html?sport=baseball&demo=1'],
+  softball: ['Softball','Two full innings','field-sports.html?sport=softball&demo=1']
  };
  const sport = new URLSearchParams(location.search).get('sport');
  const el = id => document.getElementById(id);

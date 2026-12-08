@@ -58,7 +58,7 @@ README documents Supabase-backed basketball/soccer, OBS scoreboard, account bran
 
 ## 2026-12-08 — Public sport demos and homepage direction
 
-Keep basketball scores first for the current release. Below the scoreboard, visitors can choose a scoring demo or browse application tools. Each demo opens the sport’s scorer with fictional players after the visitor acknowledges that results will be discarded. Scoreboard publication and account saves are disabled for the trial. Limits are first to 10 points or three game-clock minutes in basketball, three game-clock minutes in soccer, five rallies in volleyball, one bout in wrestling, one inning in baseball and softball, and three drives in football.
+Keep basketball scores first for the current release. Below the scoreboard, visitors can choose a scoring demo or browse application tools. Each demo opens the sport’s scorer with fictional players after the visitor acknowledges that results will be discarded. Scoreboard publication and account saves are disabled for the trial. Limits are first to 15 points or five game-clock minutes in basketball, five game-clock minutes in soccer, twelve rallies in volleyball, two bouts in wrestling, two innings in baseball and softball, and four drives in football.
 
 The future sales homepage, league landing pages, associations and club membership model are tracked in [issue #80](https://github.com/zlarson630-cmyk/Larson-live-stats/issues/80). The three-persona navigation audit follow-ups are tracked in [issue #81](https://github.com/zlarson630-cmyk/Larson-live-stats/issues/81).
 
