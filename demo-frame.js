@@ -19,6 +19,44 @@
  policy.httpEquiv='Content-Security-Policy'; policy.content="connect-src 'none'; form-action 'none'";
  document.head.append(policy);
  window.ScoreTrial = {complete:()=>parent.postMessage('trial-complete','*')};
+ document.documentElement.dataset.trialSport=sport;
+ document.addEventListener('DOMContentLoaded',()=>{
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href='demo-scorer.css';
+  document.head.append(css);
+  const byId=id=>document.getElementById(id);
+  const root=document.documentElement;
+  for(const [side,school] of Object.entries(DemoSchools)){
+   root.style.setProperty('--'+side+'-primary',school.jersey);
+   root.style.setProperty('--'+side+'-accent',school.accent);
+   root.style.setProperty('--'+side+'-ink',school.ink);
+  }
+  // Keep existing scoring, undo and tab handlers attached as controls move.
+  const reports=document.querySelector('.sport-game-actions')||byId('topActions');
+  if(reports && byId('sport-stats'))byId('sport-stats').append(reports);
+  if(sport==='volleyball'){
+   const board=byId('scoreboard');
+   board.after(document.querySelector('#sport-score .controls'));
+   byId('sport-stats').prepend(byId('setHistory'));
+  }else if(sport==='soccer'){
+   const board=byId('soccerTeams').parentElement;
+   const settings=document.createElement('details');
+   const summary=document.createElement('summary');summary.textContent='Match settings';
+   settings.append(summary);
+   for(const item of [...board.children])if(item!==byId('soccerTeams'))settings.append(item);
+   byId('sport-score').append(settings);
+   const plays=byId('eventButtons');
+   plays.parentElement.append(byId('lineupSettings'),byId('trackingSettings'));
+  }else if(sport==='wrestling'){
+   byId('scorer').prepend(byId('boutPanel'));
+  }else if(sport==='baseball'||sport==='softball'){
+   byId('diamondEntry').prepend(byId('pitchButtons'));
+  }else if(sport==='football'){
+   byId('footballEntry').after(byId('endDemoDrive'));
+  }else if(sport==='basketball'){
+   byId('score').after(byId('basketballRunningScore'));
+  }
+ });
  const css=document.createElement('style');
  css.textContent='#llsHeader,.brandHome,#sportDemoBanner,#basketballDemoBanner,#broadcastLink,#overlayLink,#basketballGraphicControls{display:none!important}';
  document.head.append(css);
