@@ -50,7 +50,7 @@
  function render(reports){
   const official=[],fan=[];
   for(const g of games){
-   const result=g.status==='upcoming'?'Scheduled':(g.status==='final'?'Final':'Live')+' · '+g.away_score+' – '+g.home_score;
+   const result=g.status==='upcoming'?(basketballPregameLabel(g.scheduled_at,g.status,g.sport)||'Scheduled'):(g.status==='final'?'Final':'Live')+' · '+g.away_score+' – '+g.home_score;
    (g.media_source==='Official scorekeeper'?official:fan).push(card(g.teams.away.name,g.teams.home.name,result,[g.sport,g.media_source,g.source_school].filter(Boolean).join(' · '),g));
   }
   // Newest report for each matchup and source wins within that section.
