@@ -36,10 +36,16 @@
     return item;
   }
 
+  function showScheduleRecovery(show) {
+    el('resumeRecovery').hidden = !show;
+    el('resumeSchedule').hidden = !show;
+  }
+
   function renderSearch() {
     const query = el('resumeSearch').value.trim().toLowerCase();
     const matches = games.filter(g => [team(g.state.home), team(g.state.away), g.id]
       .join(' ').toLowerCase().includes(query));
+    showScheduleRecovery(matches.length === 0);
     el('resumeStatus').textContent = matches.length ? '' : 'No matching games.';
     el('resumeGames').replaceChildren(...matches.map(g => card(g, el('resumeStatus'))));
   }
@@ -59,6 +65,7 @@
   async function load(account) {
     const token = ++generation;
     user = account;
+    showScheduleRecovery(!account);
     games = [];
     for (const [list, status] of [['todayGames','todayStatus'], ['resumeGames','resumeStatus']]) {
       el(list).replaceChildren();
@@ -86,6 +93,7 @@
       renderSearch();
     } catch (error) {
       if (token !== generation) return;
+      showScheduleRecovery(true);
       for (const id of ['todayStatus','resumeStatus']) {
         el(id).textContent = 'Couldn’t load your games. ';
         const retry = document.createElement('button');
