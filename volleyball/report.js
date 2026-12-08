@@ -21,7 +21,7 @@ window.VolleyballReport=(()=>{
   if(full){
    let setIndex=0,rallies=0;
    const rows=game.events.map(event=>{
-    const action=event.type==='rally'?'Rally point':event.type==='timeout'?'Timeout':'#'+event.playerId+' · '+event.stat;
+    const action=event.type==='rally'?(event.credits?.length||event.reason?window.LarsonVolleyball.rallyDescription(event):'Rally point'):event.type==='timeout'?'Timeout':'#'+event.playerId+' · '+event.stat;
     const row=['Set '+(setIndex+1),game[event.team],action];
     if(event.type==='rally'){
      const set=state.sets[setIndex];
@@ -34,7 +34,7 @@ window.VolleyballReport=(()=>{
   const status=state.completed?'FINAL · '+game[state.setsWon.home>state.setsWon.away?'home':'away']+' wins':
    'IN PROGRESS · Set '+(state.sets.length+1)+' · '+game[state.serving]+' serving';
   return {sport:'Volleyball',teams,status:status+' · Best of '+game.bestOf,groups,
-   note:'Score header shows sets won. Player stats and rally points are recorded separately.'};
+   note:'Score header shows sets won. Rally credits are included in player totals.'};
  }
  return {model};
 })();

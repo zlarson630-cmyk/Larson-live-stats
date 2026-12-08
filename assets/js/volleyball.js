@@ -24,14 +24,7 @@ if(window.ScoreTrial){
   el(side+'Point').style.borderTopColor=school.accent;
  }
  data.events=[];
- const roster=document.createElement('select');
- roster.id='player';
- el('player').replaceWith(roster);
- function showRoster(){
-  roster.replaceChildren(...SportDemo.trialNames[el('statTeam').value].map(name=>new Option(name,name.split(',')[0])));
- }
- el('statTeam').addEventListener('change',showRoster);
- showRoster();
+
 }
 let publishing = false;
 let queuedPublication = false;
@@ -113,23 +106,66 @@ window.addEventListener('online',()=>{if(data.publicShare?.published)void publis
 
 function display(){document.body.toggleAttribute('data-volleyball-live',demo||data.events.length>0);let s;try{s=state();}catch(e){el('feedback').textContent='Saved event history could not be replayed: '+e.message;return;}
 for(const side of ['home','away'])el(side+'Label').textContent=window.ScoreTrial?DemoSchools[side].short:data[side]||(side==='home'?'Home':'Away');const shown=s.completed?s.sets[s.sets.length-1]:s.points;el('homeScore').textContent=shown.home;el('awayScore').textContent=shown.away;el('homeSets').textContent=s.setsWon.home;el('awaySets').textContent=s.setsWon.away;el('homeServe').textContent=s.serving==='home'?'● Serving':'';el('awayServe').textContent=s.serving==='away'?'● Serving':'';
-el('phase').textContent=s.completed?'MATCH FINAL · '+(s.setsWon.home>s.setsWon.away?data.home:data.away)+' wins':'Set '+(s.sets.length+1);el('setHistory').textContent=s.sets.length?'Completed sets: '+s.sets.map((x,i)=>(i+1)+': '+x.home+'–'+x.away).join(' · '):'No completed sets';el('homePoint').disabled=s.completed;el('awayPoint').disabled=s.completed;el('addStat').disabled=s.completed;el('undo').disabled=!data.events.length;el('homeTimeout').disabled=s.completed;el('awayTimeout').disabled=s.completed;el('timeouts').textContent='Timeouts recorded: '+data.home+' '+(s.timeouts?.home||0)+' · '+data.away+' '+(s.timeouts?.away||0);
+el('phase').textContent=s.completed?'MATCH FINAL · '+(s.setsWon.home>s.setsWon.away?data.home:data.away)+' wins':'Set '+(s.sets.length+1);el('setHistory').textContent=s.sets.length?'Completed sets: '+s.sets.map((x,i)=>(i+1)+': '+x.home+'–'+x.away).join(' · '):'No completed sets';el('homePoint').disabled=s.completed;el('awayPoint').disabled=s.completed;for(const button of el('rallyActions').querySelectorAll('button'))button.disabled=s.completed;el('undo').disabled=!data.events.length;el('homeTimeout').disabled=s.completed;el('awayTimeout').disabled=s.completed;el('timeouts').textContent='Timeouts recorded: '+data.home+' '+(s.timeouts?.home||0)+' · '+data.away+' '+(s.timeouts?.away||0);
 for(const side of ['away','home']){const button=el(side+'Point');if(window.ScoreTrial){
  const action=document.createElement('strong'), team=document.createElement('span');
- action.textContent='+1 rally';team.textContent=DemoSchools[side].short;
+ action.textContent='Point only';team.textContent='';
  button.replaceChildren(action,team);
- }else button.textContent='+1 '+(data[side]||(side==='home'?'Home':'Away'))+' rally';button.setAttribute('aria-label','Add rally point for '+data[side]);}el('statSummary').textContent=['home','away'].map(t=>{const entries=Object.entries(s.stats[t]).map(([id,stats])=>'#'+id+' '+Object.entries(stats).map(([k,n])=>k+': '+n).join(', '));return (t==='home'?data.home:data.away)+': '+(entries.join(' | ')||'No stats yet');}).join(' • ');
-const list=el('history');list.replaceChildren();data.events.slice(-12).reverse().forEach(e=>{const li=document.createElement('li');li.dataset.team=e.team;li.textContent=(e.team==='home'?data.home:data.away)+' · '+(e.type==='rally'?'Rally point':e.type==='stat'?'#'+e.playerId+' '+e.stat:e.type==='timeout'?'Timeout':e.type);list.append(li);});publicationControls();if(data.publicShare?.published)void publishScore();}
+ }else button.textContent='Point only';button.setAttribute('aria-label','Add rally point for '+data[side]);}el('statSummary').textContent=['home','away'].map(t=>{const entries=Object.entries(s.stats[t]).map(([id,stats])=>'#'+id+' '+Object.entries(stats).map(([k,n])=>k+': '+n).join(', '));return (t==='home'?data.home:data.away)+': '+(entries.join(' | ')||'No stats yet');}).join(' • ');
+const list=el('history');list.replaceChildren();data.events.slice(-12).reverse().forEach(e=>{const li=document.createElement('li');li.dataset.team=e.team;li.textContent=(e.team==='home'?data.home:data.away)+' · '+(e.type==='rally'?v.rallyDescription(e):e.type==='stat'?'#'+e.playerId+' '+e.stat:e.type==='timeout'?'Timeout':e.type);list.append(li);});publicationControls();if(data.publicShare?.published)void publishScore();}
 function commit(event){try{const next=[...data.events,{...event,id:newId()}];v.replay(next,config());data.events=next;
- if(window.ScoreTrial && next.filter(play=>play.type==='rally').length>=5)window.ScoreTrial.complete();
+ if(window.ScoreTrial && next.filter(play=>play.type==='rally').length>=12)window.ScoreTrial.complete();
  save();el('feedback').textContent=demo?'Test game updated.':'Saved to this browser.';display();}catch(e){el('feedback').textContent=e.message;}}
 ['home','away'].forEach(t=>{el(t+'Point').addEventListener('click',()=>commit({type:'rally',team:t}));el(t+'Timeout').addEventListener('click',()=>commit({type:'timeout',team:t}));});
-el('addStat').addEventListener('click',()=>{const id=el('player').value.trim();if(!id){el('feedback').textContent='Enter a player number or ID.';return;}commit({type:'stat',team:el('statTeam').value,playerId:id,stat:el('statType').value});});
-el('export').addEventListener('click',()=>{const payload={format:'larson-volleyball-beta-v1',exportedAt:new Date().toISOString(),home:data.home,away:data.away,bestOf:data.bestOf,firstServer:data.firstServer,events:data.events};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='larson-volleyball-match.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);el('feedback').textContent='Match event history exported.';});
-el('import').addEventListener('click',()=>el('importFile').click());el('importFile').addEventListener('change',async()=>{const file=el('importFile').files?.[0];if(!file)return;try{if(file.size>2000000)throw Error('File exceeds 2 MB');const payload=JSON.parse(await file.text());if(payload.format!=='larson-volleyball-beta-v1'||!Array.isArray(payload.events)||payload.events.length>100000||!['home','away'].includes(payload.firstServer)||![3,5].includes(payload.bestOf)||typeof payload.home!=='string'||typeof payload.away!=='string'||payload.home.length>60||payload.away.length>60)throw Error('Invalid volleyball match export');const candidate={events:payload.events,home:payload.home,away:payload.away,bestOf:payload.bestOf,firstServer:payload.firstServer};v.replay(candidate.events,{rules:{bestOf:candidate.bestOf},firstServer:candidate.firstServer});if(!canReplaceMatch()||!confirm('Replace the current volleyball match with the imported match? Export your current match first if needed.'))return;data=candidate;lastPublished='';el('publicStart').value='';publicStatus('');el('homeName').value=data.home;el('awayName').value=data.away;el('format').value=String(data.bestOf);el('firstServer').value=data.firstServer;save();display();el('feedback').textContent='Match imported and validated.';}catch(e){el('feedback').textContent='Import rejected: '+e.message;}finally{el('importFile').value='';}});
+function roster(side){
+ const players=new Map();
+ for(const line of (demo?SportDemo.trialNames[side]:(data.rosters?.[side]||'').split('\n'))){
+  const match=line.trim().match(/^#?(\d{1,3})(?:[,\s]+(.*))?$/);
+  if(match)players.set(match[1],match[2]||'');
+ }
+ for(const id of Object.keys(state().stats[side]))if(!players.has(id))players.set(id,'');
+ return [...players].sort((a,b)=>Number(a[0])-Number(b[0])).map(([id,name])=>({id,name}));
+}
+async function scorePlay(team,stat){
+ const side=stat==='error'?(team==='away'?'home':'away'):team;
+ const name=demo?DemoSchools[side].short:data[side];
+ const pick=(label,options={})=>pickScorerPlayer({title:name+' · '+label,players:roster(side),manual:!demo,...options});
+ const playerId=await pick(stat==='error'?'Who made the error?':'Who got the '+stat+'?',stat==='dig'?{}:{skip:'Point only'});
+ if(playerId===null)return;
+ if(stat==='dig'){commit({type:'stat',team,stat,playerId});return;}
+ const credits=playerId?[{stat,playerId}]:[];
+ if(stat==='kill' && playerId){
+  const assist=await pick('Who assisted?',{skip:'No assist / unknown',exclude:playerId});
+  if(assist===null)return;
+  if(assist)credits.push({stat:'assist',playerId:assist});
+ }
+ commit({type:'rally',team,reason:stat,credits});
+}
+function renderActions(){
+ const host=el('rallyActions');
+ const pointButtons={home:el('homePoint'),away:el('awayPoint')};
+ host.replaceChildren();
+ for(const team of ['away','home']){
+  const panel=document.createElement('section'),title=document.createElement('strong');
+  panel.className='rally-team';title.textContent=demo?DemoSchools[team].short:data[team];panel.append(title);
+  if(demo){panel.style.setProperty('--rally-color',DemoSchools[team].jersey);panel.style.setProperty('--rally-accent',DemoSchools[team].accent);}
+  for(const [stat,label] of [['kill','Kill'],['block','Block point'],['ace','Ace'],['error','Opponent error'],['dig','Dig · no point']]){
+   const button=document.createElement('button');button.type='button';button.textContent=label;
+   button.setAttribute('aria-label',title.textContent+' · '+label);button.onclick=()=>scorePlay(team,stat);panel.append(button);
+  }
+  panel.append(pointButtons[team]);host.append(panel);
+ }
+}
+for(const side of ['home','away']){
+ const input=el(side+'Roster');input.value=data.rosters?.[side]||'';
+ input.onchange=()=>{(data.rosters||={})[side]=input.value;save();};
+}
+renderActions();
+el('export').addEventListener('click',()=>{const payload={format:'larson-volleyball-beta-v1',exportedAt:new Date().toISOString(),home:data.home,away:data.away,bestOf:data.bestOf,firstServer:data.firstServer,rosters:data.rosters,events:data.events};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='larson-volleyball-match.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);el('feedback').textContent='Match event history exported.';});
+el('import').addEventListener('click',()=>el('importFile').click());el('importFile').addEventListener('change',async()=>{const file=el('importFile').files?.[0];if(!file)return;try{if(file.size>2000000)throw Error('File exceeds 2 MB');const payload=JSON.parse(await file.text());if(payload.format!=='larson-volleyball-beta-v1'||!Array.isArray(payload.events)||payload.events.length>100000||!['home','away'].includes(payload.firstServer)||![3,5].includes(payload.bestOf)||typeof payload.home!=='string'||typeof payload.away!=='string'||payload.home.length>60||payload.away.length>60)throw Error('Invalid volleyball match export');const candidate={events:payload.events,home:payload.home,away:payload.away,bestOf:payload.bestOf,firstServer:payload.firstServer,rosters:Object.fromEntries(['home','away'].map(side=>[side,typeof payload.rosters?.[side]==='string'?payload.rosters[side]:'']))};v.replay(candidate.events,{rules:{bestOf:candidate.bestOf},firstServer:candidate.firstServer});if(!canReplaceMatch()||!confirm('Replace the current volleyball match with the imported match? Export your current match first if needed.'))return;data=candidate;for(const side of ['home','away'])el(side+'Roster').value=data.rosters[side];renderActions();lastPublished='';el('publicStart').value='';publicStatus('');el('homeName').value=data.home;el('awayName').value=data.away;el('format').value=String(data.bestOf);el('firstServer').value=data.firstServer;save();display();el('feedback').textContent='Match imported and validated.';}catch(e){el('feedback').textContent='Import rejected: '+e.message;}finally{el('importFile').value='';}});
 el('undo').addEventListener('click',()=>{if(!data.events.length)return;data.events.pop();save();el('feedback').textContent='Last event removed.';display();});
 el('reset').addEventListener('click',()=>{if(!canReplaceMatch()||!confirm('Erase this browser’s volleyball match and start over?'))return;delete data.publicShare;lastPublished='';el('publicStart').value='';publicStatus('');data.events=[];save();el('feedback').textContent='New match ready.';display();});
-['home','away'].forEach(t=>{el(t+'Name').value=data[t];el(t+'Name').addEventListener('change',()=>{data[t]=el(t+'Name').value.trim().slice(0,60)|| (t==='home'?'Home':'Away');save();display();});});
+['home','away'].forEach(t=>{el(t+'Name').value=data[t];el(t+'Name').addEventListener('change',()=>{data[t]=el(t+'Name').value.trim().slice(0,60)|| (t==='home'?'Home':'Away');renderActions();save();display();});});
 el('format').value=String(data.bestOf);el('firstServer').value=data.firstServer;
 function setupChanged(){if(data.events.length){el('format').value=String(data.bestOf);el('firstServer').value=data.firstServer;el('feedback').textContent='Reset the match before changing rules or first server.';return;}data.bestOf=Number(el('format').value);data.firstServer=el('firstServer').value;save();display();}
 el('format').addEventListener('change',setupChanged);el('firstServer').addEventListener('change',setupChanged);display();

@@ -14,3 +14,15 @@ test("no timeout after completed match",()=>{const events=[];let id=0;for(let se
 
 test("final set score remains visible after match completion",()=>{let events=[],id=0;for(let set=0;set<3;set++)for(let point=0;point<25;point++)events.push(ev(id++,"home"));const state=v.replay(events);assert.deepEqual(state.points,{home:25,away:0});assert.equal(state.completed,true);});
 test("starting serve alternates by set, not by winner",()=>{let events=[],id=0;for(let point=0;point<25;point++)events.push(ev(id++,"home"));let state=v.replay(events,{firstServer:"home"});assert.equal(state.serving,"away");for(let point=0;point<25;point++)events.push(ev(id++,"home"));state=v.replay(events,{firstServer:"home"});assert.equal(state.serving,"home");});
+test('a set-ending kill and assist count as one rally and undo together',()=>{
+ const prior=Array.from({length:24},(_,i)=>ev(i,'home'));
+ const point=ev('last','home','rally',{credits:[{stat:'kill',playerId:'11'},{stat:'assist',playerId:'7'}]});
+ const events=[...prior,point], result=v.replay(events);
+ assert.equal(result.setsWon.home,1);assert.deepEqual(result.stats.home,{'11':{kill:1},'7':{assist:1}});
+ const before=v.replay(v.remove(events,'last'));
+ assert.equal(before.points.home,24);assert.deepEqual(before.stats.home,{});
+});
+test('opponent error credits the losing player while a dig never adds a point',()=>{
+ const result=v.replay([ev('d','home','stat',{stat:'dig',playerId:'4'}),ev('p','away','rally',{reason:'error',credits:[{stat:'error',playerId:'6'}]})]);
+ assert.deepEqual(result.points,{away:1,home:0});assert.deepEqual(result.stats.home,{'4':{dig:1},'6':{error:1}});
+});

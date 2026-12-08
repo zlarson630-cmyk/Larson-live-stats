@@ -9,6 +9,7 @@
   const prefix = 'lls:wrestling:dual:v1:';
   let storage;
   let dual;
+  let demoStartingBouts=0;
   let lastSaved = null;
   let panels = {};
   const displayOrder = ['away', 'home'];
@@ -118,7 +119,7 @@
       apply(active(next), next);
       const completedBout = window.ScoreTrial && next.bouts.some((bout,i)=>bout.result && !dual.bouts[i].result);
       save(next);
-      if(completedBout)window.ScoreTrial.complete();
+      if(completedBout && next.bouts.filter(b=>b.result).length>=demoStartingBouts+2)window.ScoreTrial.complete();
       render(options.rebuild);
       announce(options.message || '');
       return true;
@@ -439,6 +440,7 @@
         award(bout, 'away', 'escape');
         save(meet);
       }
+      demoStartingBouts=meet.bouts.filter(b=>b.result).length;
       open(meet);
     } else if (params.has('dual')) {
       lastSaved = storage.getItem(prefix + params.get('dual'));

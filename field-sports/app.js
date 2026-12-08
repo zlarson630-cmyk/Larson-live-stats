@@ -72,14 +72,14 @@
     }
     install(next);
     if(window.ScoreTrial){
-      if(!football && state.period>1)window.ScoreTrial.complete();
+      if(!football && state.period>2)window.ScoreTrial.complete();
       if(football){
         let drives=0, possession='away';
         for(const e of next.events){
           if(e.type==='situation' && e.possession!==possession){possession=e.possession;drives++;}
         }
-        $('endDemoDrive').textContent='End drive '+Math.min(3,drives+1)+' of 3';
-        if(drives>=3)window.ScoreTrial.complete();
+        $('endDemoDrive').textContent='End drive '+Math.min(4,drives+1)+' of 4';
+        if(drives>=4)window.ScoreTrial.complete();
       }
     }
     say('');
@@ -331,21 +331,29 @@
           fixture.events=[];
           const inputs=football?['footballPlayer']:['batter','pitcher'];
           for(const id of inputs){
-            const choices=element('select');choices.id=id;$(id).replaceWith(choices);
+            const input=$(id);
+            input.readOnly=true;input.placeholder='Tap a jersey';input.setAttribute('role','button');
+            input.onclick=async()=>{
+              const side=input.dataset.side;
+              const players=SportDemo.trialNames[side].map(line=>{
+                const [id,name]=line.split(', ');return {id,name};
+              });
+              const selected=await pickScorerPlayer({title:fixture.teams[side]+' · '+(id==='footballPlayer'?'Player':id),
+                players,skip:'Team only',manual:false});
+              if(selected!==null)input.value=selected?SportDemo.trialNames[side].find(line=>line.startsWith(selected+', ')):'';
+            };
+            input.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}};
           }
           const refreshRoster=()=>{
             const offense=football?$('footballTeam').value:E.batting(state);
             $('controls').dataset.team=offense;
             for(const id of inputs){
               const side=id==='pitcher'?(offense==='away'?'home':'away'):offense;
-              const select=$(id);
-              if(select.dataset.side===side)continue;
-              select.dataset.side=side;
-              select.replaceChildren(new Option('Choose player',''),...SportDemo.trialNames[side].map(name=>new Option(name,name)));
+              if($(id).dataset.side!==side){$(id).value='';$(id).dataset.side=side;}
             }
           };
           if(football){
-            const endDrive=element('button','End drive 1 of 3');endDrive.type='button';endDrive.id='endDemoDrive';
+            const endDrive=element('button','End drive 1 of 4');endDrive.type='button';endDrive.id='endDemoDrive';
             $('footballEntry').before(endDrive);
             endDrive.onclick=()=>{
               const possession=state.possession==='away'?'home':'away';
