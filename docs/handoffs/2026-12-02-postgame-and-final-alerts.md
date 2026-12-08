@@ -30,3 +30,10 @@ Coaches can enter individual game stats in Team Admin. MaxPreps supports file im
 - Let authorized team staff configure an opted-in media email list. The distribution goal is an automatic recap email with the PDF attached, and optional automatic social posting with the JPG to a connected, authorized team account. Start with preview and approval during the pilot; make unattended distribution an explicit opt-in per channel.
 - Trigger only when the scorer marks the game Final, not at 0:00. Pilot with a test mailing list, avoid duplicate sends on retries, and do not repost automatically after stat corrections. Keep the media list separate from fan-score subscriptions.
 - Friday priority: test the end-to-end draft with one Jefferson varsity game (story, PDF, JPG), then decide how much of the send/publish flow to enable. No code, account setup or distribution authorized by this ideas entry.
+
+## Broadcast graphics backlog: Apple Motion scorebug reveal
+
+- Prototype a one-second matchup reveal in Apple Motion: team logos slide into place, then the scorebug settles into a static, readable layout.
+- Keep the live score and clock in the existing Larson Live Stats OBS Browser Source. Treat the reveal as a separate graphic, not an animation on every basket.
+- Test on the actual broadcast laptop before using it live. If the animation causes stutter, use the current static scorebug.
+- Inspiration: [animated scorebug from r/Scorebug](https://www.reddit.com/r/Scorebug/s/qJcNzsXoRo). Backlog only; no implementation or purchase planned.
