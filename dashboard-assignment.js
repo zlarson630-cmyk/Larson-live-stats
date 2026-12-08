@@ -12,7 +12,8 @@
   if(detail)query=query.eq('id',detail);
   else {
    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago'}).format(new Date());
-   query=query.gte('state->>scheduledAt',today+'T05:00:00').order('state->>scheduledAt').limit(12);
+   if(!user.email)return;
+   query=query.eq('scorer_email',user.email.toLowerCase()).gte('state->>scheduledAt',today+'T05:00:00').order('state->>scheduledAt').limit(12);
   }
   const {data,error}=await query;
   if(token!==generation)return;
