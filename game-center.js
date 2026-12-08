@@ -75,7 +75,8 @@
       const matchup = game.status === 'upcoming'
         ? game.teams.away.name + ' at ' + game.teams.home.name
         : game.teams.away.name + ' ' + game.away_score + ' · ' + game.teams.home.name + ' ' + game.home_score;
-      const label = game.status === 'live' ? 'LIVE' : game.status === 'final' ? 'Final' : time.format(new Date(game.scheduled_at));
+      const phase=basketballPregameLabel(game.scheduled_at,game.status,game.sport);
+      const label = game.status === 'live' ? 'LIVE' : game.status === 'final' ? 'Final' : [phase,time.format(new Date(game.scheduled_at))].filter(Boolean).join(' · ');
       const link = element('a', '', 'ticker-game');
       link.href = gameLink(game);
       link.dataset.game = game.id;
@@ -101,7 +102,7 @@
     const article = element('article', '', 'game-card');
     const info = [sports[game.sport]];
     if (game.sport === 'volleyball' && game.status !== 'upcoming') info.push('Sets won');
-    if (game.status === 'upcoming') info.push(date.format(new Date(game.scheduled_at)));
+    if (game.status === 'upcoming') info.push(...[basketballPregameLabel(game.scheduled_at,game.status,game.sport),date.format(new Date(game.scheduled_at))].filter(Boolean));
     if (game.status === 'final') info.push(date.format(new Date(game.final_at)));
     if (game.status === 'live') {
       const period = {basketball:'Period', soccer:'Half', volleyball:'Set'}[game.sport];
@@ -198,7 +199,7 @@
   function render() {
     const visible = detail ? rows : rows.filter(matches);
     const today = day.format(new Date());
-    const signature = JSON.stringify([account, visible, loaded, loadError, scope?.value, sport.value, today, [...adminActions.values()], changingGame]);
+    const signature = JSON.stringify([account, visible, visible.map(g=>basketballPregameLabel(g.scheduled_at,g.status,g.sport)), loaded, loadError, scope?.value, sport.value, today, [...adminActions.values()], changingGame]);
     if (signature === lastRender) return;
     lastRender = signature;
     if (ticker && !detail) renderTicker(visible.filter(game => {

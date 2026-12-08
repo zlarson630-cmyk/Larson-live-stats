@@ -52,7 +52,7 @@
     const meta = node('div',null,'game-meta');
     meta.append(node('span',status,g.status === 'live' ? 'status live' : 'status'));
     if (g.status === 'upcoming') {
-      if (status !== 'Scheduled') meta.append(node('span','Scheduled'));
+      if (status !== 'Scheduled') meta.append(node('span',basketballPregameLabel(g.scheduled_at,g.status)||'Scheduled'));
     } else {
       meta.append(node('span',g.media_source === 'Official scorekeeper' ? 'Official' : 'Fan source'));
     }
@@ -128,7 +128,7 @@
         rows('media_score_reports','id,game_id,program,away,home,away_score,home_score,source',date,'reported_at')
       ]);
       if (token !== generation) return;
-      const data = combine(games,reports), signature = JSON.stringify(data);
+      const data = combine(games,reports), signature = JSON.stringify([data,data.map(g=>basketballPregameLabel(g.scheduled_at,g.status))]);
       if (signature !== lastDisplay) { render(data); lastDisplay = signature; }
       el('notice').textContent = '';
     } catch {

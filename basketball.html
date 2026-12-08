@@ -8,7 +8,7 @@
 #lobby .lobbyTeam input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
 #lobby .lobbyTeam input[type=color]::-moz-color-swatch{border:0;border-radius:7px}
 .lobbyTeam h3{margin-top:0}.lobbyTeam input:not([type=color]){display:block;max-width:100%;width:100%;margin:7px 0 10px}.lobbyTeam [hidden],#teamBrandPicker[hidden]{display:none!important}.starterChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:4px}.starterChoices label{display:flex;gap:6px;align-items:center;padding:5px 0}.lobbyTeam .starterChoices input[type=checkbox]{width:auto;margin:0}
-.shortcutKey{display:inline-block;margin-inline-start:.35em;padding:.08em .38em;border:1px solid currentColor;border-radius:4px;font:700 .62em/1.3 system-ui;vertical-align:middle;white-space:nowrap}</style><link rel="stylesheet" href="athletic-ui.css?v=light-sports"><link rel="stylesheet" href="team-brand-picker.css"><script src="basketball-jersey.js"></script><script src="basketball-roster-editor.js?v=1"></script><link rel="stylesheet" href="basketball-roster-editor.css?v=1"><script src="basketball-box-score.js?v=matchup-box"></script><script src="affiliations.js"></script><script src="team-brands.js?v=brand-city"></script><script src="soccer-brand.js"></script><link rel="stylesheet" href="profile.css"><style>
+.shortcutKey{display:inline-block;margin-inline-start:.35em;padding:.08em .38em;border:1px solid currentColor;border-radius:4px;font:700 .62em/1.3 system-ui;vertical-align:middle;white-space:nowrap}</style><link rel="stylesheet" href="athletic-ui.css?v=light-sports"><link rel="stylesheet" href="team-brand-picker.css"><script src="basketball-jersey.js?v=game-players"></script><script src="game-players.js"></script><script src="basketball-roster-editor.js?v=1"></script><link rel="stylesheet" href="basketball-roster-editor.css?v=1"><script src="basketball-box-score.js?v=matchup-box"></script><script src="affiliations.js"></script><script src="team-brands.js?v=brand-city"></script><script src="soccer-brand.js"></script><link rel="stylesheet" href="profile.css"><style>
 #app:has(> #broadcast:not(.hide)) > #basketballGameHeader{display:none}
 body:has(#broadcast:not(.hide)) main{max-width:1440px}
 #broadcast .bc-head{align-items:center}
@@ -849,7 +849,7 @@ async function pickerValue(value){
 }
 function pickerPlayers(team){
  const roster=state.rosters?.[team]||[];
- if(roster.length)return roster.filter(p=>/^\d{1,2}$/.test(String(p.number)));
+ if(roster.length)return roster.filter(p=>!p.inactive&&/^\d{1,2}$/.test(String(p.number)));
  return Array.from({length:36},(_,i)=>({number:String(Math.floor(i/6)*10+i%6),name:''}));
 }
 const shotKeys={
@@ -1021,7 +1021,7 @@ function basketballSubKeys(event){
  else return stageBasketballSubs();
 }
 function toggleBasketballSub(side,num){const arr=side==='out'?subOut:subIn;const idx=arr.indexOf(num);if(idx>=0)arr.splice(idx,1);else arr.push(num);renderBasketballSubChoices()}
-function renderBasketballSubChoices(){const roster=state.rosters?.[subTeam]||[],onCourt=basketballOnCourt(state,subTeam);for(const side of ['out','in']){const selected=side==='out'?subOut:subIn;el(side==='out'?'subOutChoices':'subInChoices').innerHTML=roster.filter(p=>!onCourt||onCourt.has(String(p.number))===(side==='out')).map(p=>'<button class="'+(selected.includes(String(p.number))?'chosen':'')+'" data-num="'+escapeHtml(p.number)+'">#'+escapeHtml(basketballJerseyLabel(p.number))+(p.name?'<br><small>'+escapeHtml(p.name)+'</small>':'')+'</button>').join('')||'<p class="small">'+(roster.length?'No eligible players.':'Add a roster before tracking substitutions.')+'</p>';el(side==='out'?'subOutChoices':'subInChoices').querySelectorAll('button').forEach(b=>b.onclick=()=>toggleBasketballSub(side,b.dataset.num))}el('subSummary').textContent='Out: '+(subOut.map(basketballJerseyLabel).join(', ')||'—')+' · In: '+(subIn.map(basketballJerseyLabel).join(', ')||'—')}
+function renderBasketballSubChoices(){const roster=state.rosters?.[subTeam]||[],onCourt=basketballOnCourt(state,subTeam);for(const side of ['out','in']){const selected=side==='out'?subOut:subIn;el(side==='out'?'subOutChoices':'subInChoices').innerHTML=roster.filter(p=>(side==='out'||!p.inactive)&&(!onCourt||onCourt.has(String(p.number))===(side==='out'))).map(p=>'<button class="'+(selected.includes(String(p.number))?'chosen':'')+'" data-num="'+escapeHtml(p.number)+'">#'+escapeHtml(basketballJerseyLabel(p.number))+(p.name?'<br><small>'+escapeHtml(p.name)+'</small>':'')+'</button>').join('')||'<p class="small">'+(roster.length?'No eligible players.':'Add a roster before tracking substitutions.')+'</p>';el(side==='out'?'subOutChoices':'subInChoices').querySelectorAll('button').forEach(b=>b.onclick=()=>toggleBasketballSub(side,b.dataset.num))}el('subSummary').textContent='Out: '+(subOut.map(basketballJerseyLabel).join(', ')||'—')+' · In: '+(subIn.map(basketballJerseyLabel).join(', ')||'—')}
 async function stageBasketballSubs(){
  if(subSaving||!canWrite()||gameLocked(state))return;
  const input=el('subKeyboard').value.trim(),status=el('subStatus');
@@ -1039,6 +1039,7 @@ async function stageBasketballSubs(){
    outgoing=[...(current||[])].filter(n=>!lineup.includes(n));incoming=lineup.filter(n=>!current?.has(n));
   }else{incoming=numbers.filter((_,i)=>i%2===0).map(String);outgoing=numbers.filter((_,i)=>i%2===1).map(String);}
  }
+ if(incoming.some(n=>state.rosters?.[subTeam]?.some(p=>p.inactive&&String(p.number)===n))){status.textContent='Activate the player before subbing them in.';return;}
  if(!incoming.length||(!lineup&&incoming.length!==outgoing.length)||new Set([...incoming,...outgoing]).size!==incoming.length+outgoing.length){
   status.textContent='Select different players leaving and entering.';return;
  }
@@ -1069,6 +1070,7 @@ async function confirmBasketballSubs(pid){
   if(idx<0)throw Error('This substitution is no longer staged.');
   const p=s.pendingSubs[idx],onCourt=basketballOnCourt(s,p.team);
   if((p.expected!=null&&[...(onCourt||[])].sort().join(',')!==p.expected)||(onCourt&&(p.out.some(n=>!onCourt.has(n))||p.in.some(n=>onCourt.has(n)))))throw Error('The lineup changed. Cancel and prepare this substitution again.');
+  if(p.in.some(n=>s.rosters?.[p.team]?.some(player=>player.inactive&&String(player.number)===n)))throw Error('An incoming player is inactive. Update the roster or cancel this substitution.');
   s.pendingSubs.splice(idx,1);
   s.events.unshift({id:makeId()+Date.now(),kind:'substitution',team:p.team,period:s.period,time:stamp(s),out:p.out.join(', '),in:p.in.join(', '),...(p.lineup?{lineup:p.lineup}:{})});
  });
@@ -1262,5 +1264,5 @@ function listSeasonTeams(){
 }
 window.addEventListener('hashchange',showBasketballSetup);
 showBasketballSetup();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=pregame-portal"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=matchup-box"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=assist-review"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=pregame-portal"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=matchup-box"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=game-players"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
 
