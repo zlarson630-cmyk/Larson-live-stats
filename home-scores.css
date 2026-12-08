@@ -15,3 +15,5 @@ h1,h2,h3,.points{font-family:'Barlow Condensed',Barlow,sans-serif}h1{font-size:c
 h3{font-size:1.1rem;margin:14px 0 6px}h3:first-of-type{margin-top:0}
 :focus-visible{outline:3px solid #c62d44;outline-offset:2px}
 @media(max-width:620px){.pair{gap:10px}.rail,main{width:calc(100% - 20px)}.card{padding:9px}.team{gap:5px;font-size:.98rem}.crest{width:25px;height:25px}.points{font-size:1.4rem}.game-meta{flex-wrap:wrap;gap:2px 8px}h2{font-size:1.32rem}}
+
+.scoreable-game{border:1px solid #ced6dc;border-radius:8px;background:white}.scoreable-game .card{border:0}.scoreable-game .card:hover{background:#f8fafc}.score-game{display:block;padding:11px 15px;border-top:1px solid #dde3e8;color:#8c2132;font-weight:700}.score-game:hover{background:#faf3f4}

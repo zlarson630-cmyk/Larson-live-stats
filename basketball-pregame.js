@@ -5,11 +5,23 @@
  const scorer=()=>location.replace('basketball.html?game='+encodeURIComponent(game));
  async function load(){
   if(!/^[A-Z0-9]{6}$/.test(game||''))throw Error('Invalid game code.');
-  const {data,error}=await Live.client.auth.getUser();
-  if(error||!data.user)throw Error('Sign in to Larson Live Stats and reopen this game.');
-  user=data.user;
+  const {data,error}=await Live.client.auth.getSession();
+  if(error)throw error;
+  if(!data.session){
+   location.replace('profile.html?next=score&game='+encodeURIComponent(game));
+   return;
+  }
+  user=data.session.user;
   const row=await Live.read(Live.client,'live_games',game);
-  if(!row)throw Error('This account does not have scorer access to this game.');
+  if(!row){
+   const listing=await Live.read(Live.viewer,'game_center_games',game);
+   if(!listing || listing.sport!=='basketball')throw Error('This game is unavailable.');
+   el('match').textContent=listing.teams.away.name+' at '+listing.teams.home.name;
+   el('message').textContent='An assigned scorer runs this game. You can follow it on the public scoreboard.';
+   el('follow').href=(listing.status==='upcoming'?'./?match=':'view.html?game=')+encodeURIComponent(game);
+   el('follow').hidden=false;
+   return;
+  }
   const s=row.state;
   if((s.sport||'basketball')!=='basketball'||s.finished||['completed','trash'].includes(s.libraryStatus))throw Error('This game is unavailable for scoring.');
   if(s.libraryStatus!=='scheduled'){scorer();return;}
