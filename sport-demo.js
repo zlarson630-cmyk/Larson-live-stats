@@ -7,7 +7,14 @@ window.SportDemo=(()=>{
   away:['1, Alex Reed','6, Avery Brooks','9, Cameron Ellis','17, Drew Miller','21, Casey Martin'],
   home:['1, Riley Young','4, Morgan Lane','7, Casey Lee','11, Jordan Robinson','18, Alex Taylor']
  };
+ const trialNames={
+  away:[...names.away,'2, Reese Ward','3, Sam Cole','5, Blair Quinn','8, Robin West','10, Logan Price','12, Harper Dale'],
+  home:[...names.home,'2, Ellis Monroe','3, Quinn Kelly','5, Taylor Grant','8, Alex Bell','10, Rory Shaw','12, Riley Dawson']
+ };
  function soccer(){
+  if(window.ScoreTrial)return {...teams,colors:{...colors},sport:'soccer',demo:true,period:1,halfSeconds:2400,
+   seconds:2400,clockMode:'down',running:false,startedAt:null,finished:false,
+   rosters:{away:[...trialNames.away],home:[...trialNames.home]},goalkeepers:{away:names.away[0],home:names.home[0]},pendingSubs:[],events:[]};
   const events=[];
   function add(team,kind,period,time,player,extra={}){
    const event={id:'demo-'+(events.length+1),team,kind,period,time,player,clockMode:'down',halfSeconds:2400,elapsedTime:2400-time,...extra};
@@ -103,5 +110,5 @@ window.SportDemo=(()=>{
   add('pitch',{label:'Ball'});
   return game;
  }
- return {soccerKey,soccer,volleyball,field};
+ return {soccerKey,soccer,volleyball,field,trialNames};
 })();

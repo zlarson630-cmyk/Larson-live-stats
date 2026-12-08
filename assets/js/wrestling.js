@@ -116,7 +116,9 @@
     try {
       const next = structuredClone(dual);
       apply(active(next), next);
+      const completedBout = window.ScoreTrial && next.bouts.some((bout,i)=>bout.result && !dual.bouts[i].result);
       save(next);
+      if(completedBout)window.ScoreTrial.complete();
       render(options.rebuild);
       announce(options.message || '');
       return true;
