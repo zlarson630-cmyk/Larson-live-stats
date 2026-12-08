@@ -143,6 +143,7 @@
   day.onchange = changeDay;
   for (const [id,offset] of [['prev',-1],['next',1]]) el(id).onclick = () => { day.stepUp(offset); changeDay(); };
   window.Live?.client?.auth.onAuthStateChange((_event,session) => {
+    el('signup').hidden = Boolean(session);
     el('login').textContent = session ? 'Scorer dashboard' : 'Scorer login';
     el('login').href = session ? 'dashboard.html' : 'profile.html?next=dashboard';
   });
