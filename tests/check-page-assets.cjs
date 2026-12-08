@@ -15,7 +15,7 @@ for(const page of pages){
 const home=fs.readFileSync('index.html','utf8');
 assert.match(home,/href="profile\.html\?next=dashboard"/,'Public scorer login missing');
 for(const asset of ['home-scores.css','home-scores.js']){
- assert.ok(home.includes('="'+asset+'"')&&fs.existsSync(asset),'Public scoreboard asset missing: '+asset);
+ assert.ok((home.includes('="'+asset+'"')||home.includes('="'+asset+'?'))&&fs.existsSync(asset),'Public scoreboard asset missing: '+asset);
 }
 const routedPages=['dashboard','basketball-home','basketball','sport-home','soccer','volleyball','wrestling','field-sports','brands','profile','games','schedule','quick-game'];
 for(const page of routedPages){

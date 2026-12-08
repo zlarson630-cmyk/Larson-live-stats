@@ -17,7 +17,7 @@
   const validColor = value => /^#[0-9a-f]{6}$/i.test(value ?? '');
 
   function appearance(meet) {
-    const saved = meet.appearance;
+    const saved = meet.appearance || (demo ? {mode:'uniform',uniforms:{home:DemoSchools.home.jersey,away:DemoSchools.away.jersey}} : null);
     return {
       mode: saved?.mode === 'uniform' ? 'uniform' : 'mat',
       homeMat: saved?.homeMat === 'red' ? 'red' : 'green',
@@ -116,7 +116,9 @@
     try {
       const next = structuredClone(dual);
       apply(active(next), next);
+      const completedBout = window.ScoreTrial && next.bouts.some((bout,i)=>bout.result && !dual.bouts[i].result);
       save(next);
+      if(completedBout)window.ScoreTrial.complete();
       render(options.rebuild);
       announce(options.message || '');
       return true;
@@ -241,6 +243,7 @@
       const theme = teamTheme(side, settings);
       applyTheme(panel.section, theme);
       applyTheme(get(side + 'BoutTile'), theme);
+      if(demo)get(side+'BoutTile').style.borderBottom='4px solid '+DemoSchools[side].accent;
       get(side + 'BoutPoints').textContent = score[side];
       get(side + 'BoutSide').textContent = theme.label;
       get(side + 'Color').value = settings.uniforms[side];
@@ -428,7 +431,7 @@
         save(meet);
       }
       if (!meet) {
-        meet = createDual('Prairie Falcons', 'River Otters', 'girls', 120, 'practice');
+        meet = createDual(DemoSchools.home.name, DemoSchools.away.name, 'girls', 120, 'practice');
         const bout = active(meet);
         bout.home = 'Morgan Hall';
         bout.away = 'Jordan Lee';

@@ -11,7 +11,7 @@ function showcase(){
  run(script.slice(script.indexOf('function playLabel('),script.indexOf('let pickerEvent')));
  run(script.slice(script.indexOf('function basketballOnCourt('),script.indexOf('let subTeam=')));
  run(script.slice(script.indexOf('function basketballMakesOnly('),script.indexOf('function broadcastDashboard(')));
- for(const file of ['basketball-jersey.js','basketball-box-score.js','basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
+ for(const file of ['demo-schools.js','basketball-jersey.js','basketball-box-score.js','basketball-demo.js','basketball-graphics.js','basketball-report.js'])run(fs.readFileSync(file,'utf8'));
  return {context,run};
 }
 
@@ -30,12 +30,12 @@ test('the demo reconciles its score, fouls, substitutions, shots and OBS callout
   assert.equal(run('basketballOnCourt(createBasketballDemo(),'+JSON.stringify(t)+').size'),5);
  }
  const {run:streak,leader,comparison}=context.basketballGraphicChoices(game);
- assert.deepEqual(Array.from(comparison.comparison,t=>[t.name,t.values[0]]),[['Guilford',37],['Jefferson',39]]);
+ assert.deepEqual(Array.from(comparison.comparison,t=>[t.name,t.values[0]]),[['Rockford South',37],['Rockford North',39]]);
  assert.equal(comparison.comparison[0].values.length,7);
  assert.equal(streak.headline,'7–0 scoring run');
- assert.equal(context.basketballGraphicDetail(streak,3,252),'Jefferson J-Hawks · Last 2:01');
- assert.equal(context.basketballGraphicDetail(streak,3,245),'Jefferson J-Hawks · Last 2:08');
- assert.equal(context.basketballGraphicDetail(streak,4,480),'Jefferson J-Hawks');
+ assert.equal(context.basketballGraphicDetail(streak,3,252),'Rockford North High School · Last 2:01');
+ assert.equal(context.basketballGraphicDetail(streak,3,245),'Rockford North High School · Last 2:08');
+ assert.equal(context.basketballGraphicDetail(streak,4,480),'Rockford North High School');
  assert.equal(context.basketballGraphicDetail({detail:'Previous graphic · Last 2:01'},3,245),'Previous graphic · Last 2:01');
  assert.match(leader.headline,/Jordan Robinson.*13 PTS/);
  assert.equal(context.basketballGraphicChoices({...game,events:[]}).run,undefined);

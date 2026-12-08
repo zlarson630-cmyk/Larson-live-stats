@@ -1,9 +1,9 @@
 /* Fictional rosters and a repeatable game for presentations and practice. */
 function createBasketballDemo(){
  const teams={
-  home:{name:'Jefferson J-Hawks',short:'Jefferson',jersey:'#ffffff',ink:'#9f1532',accent:'#d2a541',
+  home:{...DemoSchools.home,
    roster:'2 Ellis Monroe|4 Avery Brooks|11 Jordan Robinson|15 Cameron Hayes|23 Tyler Bennett|3 Micah Reed|12 Riley Dawson|21 Drew Collins|32 Sam Carter'},
-  away:{name:'Guilford Vikings',short:'Guilford',jersey:'#142b52',ink:'#ffffff',accent:'#8ec8ed',
+  away:{...DemoSchools.away,
    roster:'1 Casey Morgan|5 Blake Harrison|10 Logan Price|14 Parker Young|24 Taylor Lewis|3 Devon Miller|12 Rowan Scott|20 Jesse Walker|33 Quinn Kelly'},
  };
  const rosters={},colors={},startingLineups={},teamBrands={};
@@ -104,6 +104,11 @@ function openBasketballDemo(practice){
  const saved=!practice&&previous?basketballDemoRead('game'):null;
  state=practice||(saved?.demo&&saved.id==='DEMO01'?saved:createBasketballDemo());
  if(!practice){try{sessionStorage.setItem(sessionKey,basketballDemoSession);}catch{}}
+ if(window.ScoreTrial){
+  Object.assign(state,{period:1,seconds:480,events:[],scores:{away:0,home:0},fouls:{away:0,home:0}});
+  const atLimit=()=>state.period>1||remaining(state)<=300||Math.max(state.scores.home,state.scores.away)>=10;
+  setInterval(()=>{if(atLimit())window.ScoreTrial.complete();},200);
+ }
  id=state.id;
  canWrite=()=>true;
  write=async (change,gameTextField)=>{
@@ -112,6 +117,7 @@ function openBasketballDemo(practice){
    const next=structuredClone(state);
    change(next);
    state=next;
+   if(window.ScoreTrial && Math.max(state.scores.home,state.scores.away)>=10)window.ScoreTrial.complete();
    if(!practice)basketballDemoSave('game',state);
    render();
    return true;
