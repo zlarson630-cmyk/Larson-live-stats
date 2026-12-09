@@ -4,12 +4,12 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 
-function setup(mode='full',options={}){
+function setup(mode='full',options={},fast=false,storage=new Map()){
  const prefix=fs.readFileSync('tests/live.test.cjs','utf8').split('\ntest(')[0];
  const shared={exports:{}};
  new Function('require','module',prefix+'\nmodule.exports={app,cloud,initial};')(require,shared);
  const {app,cloud,initial}=shared.exports;
- const a=app(),lookup=a.ctx.document.getElementById;
+ const a=app(storage,fast?'?fastScore=1':''),lookup=a.ctx.document.getElementById;
  a.ctx.document.getElementById=id=>{
   const node=lookup(id);
   node.style.setProperty=()=>{};node.dataset={};
@@ -1291,4 +1291,76 @@ test('Last five explains a self-assist conflict and reviews a corrected free thr
   assert.equal(a.ctx.basketballBoxScore(game).teams.home.ast,answer==='N'?0:1);
   assert.equal(a.node('wfDetailReview').hidden,true);
  }
+});
+
+
+test('fast keys capture turnover, layup, steal credit and three before the first reply',async()=>{
+ const a=setup('full',{},true),field=a.node('wfCommand');
+ const read=a.ctx.Live.read;
+ let proceed;
+ const gate=new Promise(resolve=>{proceed=resolve;});
+ a.ctx.Live.read=async(...args)=>{await gate;return read(...args);};
+ // Home team turnover; away layup without a jersey; home turnover with steal credit;
+ // away three. A new play leaves any optional detail in Game Flow.
+ for(const key of ['T','T','L','G','T','1','1','2','4','Y','2','4','G']){
+  await a.press(key,{target:field});
+ }
+ assert.deepEqual(JSON.parse(JSON.stringify(a.run('state.events.map(e=>e.kind)'))),['score','turnover','score','turnover']);
+ assert.equal(a.run('state.events[2].scorer'),null);
+ assert.equal(a.run('state.events[1].steal.player'),'24');
+ assert.equal(a.run('state.scores.away'),5);
+ assert.ok(a.storage.size>=4);
+ assert.equal(a.db.row().events.length,0);
+ proceed();
+ await a.run('writeQueue');
+ assert.equal(a.db.row().scores.away,5);
+ assert.equal(new Set(a.db.row().events.map(e=>e.id)).size,4);
+ assert.equal(a.storage.size,0);
+});
+
+test('fast keys journal plays across disconnect, retry, and keep Final behind older saves',async()=>{
+ const a=setup('full',{},true),field=a.node('wfCommand');
+ const read=a.ctx.Live.read;
+ let offline=true;
+ let delta=0;
+ a.ctx.tick=()=>++delta;
+ a.run("Date.now=()=>10000+tick()*1000; state.running=true;state.startedAt=10000;");
+ a.db.replace(a.run('structuredClone(state)'));
+ a.ctx.Live.read=async(...args)=>{if(offline)throw Error('offline');return read(...args);};
+ const timers=[];
+ a.ctx.setTimeout=(fn,ms)=>{if(ms===850)timers.push(fn);return timers.length;};
+ for(const key of ['T','T','L','G','Y','G'])await a.press(key,{target:field});
+ assert.equal(a.node('basketballSaveRecovery').open,false);
+ assert.match(a.node('basketballSaveStatus').textContent,/Saving|pending/);
+ assert.equal(a.db.row().events.length,0);
+ assert.equal(a.run('state.events.length'),3);
+ assert.notEqual(a.run('state.events[0].time'),a.run('state.events[2].time'));
+ const final=a.ctx.markBasketballFinal();
+ assert.notEqual(a.run('state.libraryStatus'),'completed');
+ assert.equal(a.db.row().events.length,0);
+ offline=false;
+ for(const fn of timers.splice(0))fn();
+ await a.run('writeQueue');
+ await final;
+ assert.equal(a.db.row().libraryStatus,'completed');
+ assert.equal(a.db.row().events.length,3);
+ assert.deepEqual(a.db.row().scores,{home:3,away:2});
+ assert.equal(a.storage.size,0);
+});
+
+
+test('fast entry refuses to overwrite a concurrent scorer change and retains its local journal',async()=>{
+ const a=setup('full',{},true),field=a.node('wfCommand');
+ const read=a.ctx.Live.read;
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ a.ctx.Live.read=async(...args)=>{await gate;return read(...args);};
+ for(const key of ['L','G','Y','G'])await a.press(key,{target:field});
+ a.db.replace({...a.db.row(),version:2,scores:{home:7,away:0}});
+ release();
+ await a.run('writeQueue');
+ assert.equal(a.db.row().scores.home,7);
+ assert.equal(a.db.row().events.length,0);
+ assert.ok(a.storage.size>=2);
+ assert.equal(a.node('basketballReviewChanges').hidden,false);
+ assert.match(a.node('basketballSaveStatus').textContent,/need review/);
 });

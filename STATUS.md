@@ -19,3 +19,12 @@ Last reviewed: 2026-12-09. Start here when picking up development in a new chat.
 2. Record the result in #81. Fix the first obstacle before adding another screen, then check the public view and confirm that game data still survives a scorer-mode change.
 
 Log what actually shipped and what was tested in the relevant issue or pull request. Keep private account and game data out of this public repository.
+
+## 2026-12-09: Fast keyboard scoring trial
+
+**In review, not the default.** Desktop basketball scoring can accept and journal keyboard plays before the server replies. The existing ordered, version-checked save path sends them in the background; public scores still come from confirmed saves. This does not yet batch several plays into a single request. Other scorer sessions keep their existing behavior.
+
+- On an authorized, open game, append `&fastScore=1` to the basketball scorer URL. Look for **Fast keys trial** in the header. Leave it off for normal scoring; do not switch URLs until pending saves have cleared.
+- In Full Suite, `T T` logs a team turnover. `L G` logs a made layup without a jersey number. Start the next play with a shot or turnover shortcut when you need to leave optional details for Game Flow.
+- If the connection drops, the trial retries in order and retains locally accepted plays. If another scorer changes the game or a save is rejected, review the pending records before continuing; do not clear the browser data.
+- The first test is a turnover, layup, steal credit, and three before a delayed server response, followed by recovery and an ordered Final. Use a synthetic game first. Record the actual test results in the pull request before extending the trial.

@@ -3,14 +3,14 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const crypto=require('node:crypto');
 const fs=require('node:fs');
-function app(storage=new Map()){
+function app(storage=new Map(),search=''){
  const nodes=new Map(),listeners=new Map();
  let activeElement=null;
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,open:false,showModal(){this.open=true},close(){this.open=false},textContent:'',innerHTML:'',parentElement:{style:{}},style:{},setAttribute(k,v){this[k]=v},classList:{add(){},remove(){},toggle(){},contains(c){return c==='hide'&&id==='subSheet'}},focus(){activeElement=this},blur(){activeElement=null},addEventListener(){},querySelectorAll(){return []},querySelector(){return node('panel')},scrollIntoView(){}});return nodes.get(id);};
  const ctx=vm.createContext({console,structuredClone,URLSearchParams,Date,Math,Promise,crypto,AbortSignal,
  document:{getElementById:node,get activeElement(){return activeElement},querySelectorAll:()=>[],addEventListener(type,handler){listeners.set(type,handler)},removeEventListener(){}},
  localStorage:{get length(){return storage.size},key:i=>[...storage.keys()][i],removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
- location:{pathname:'/',search:''},history:{replaceState(){}},
+ location:{pathname:'/',search},history:{replaceState(){}},
  setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},alert(){},confirm:()=>true,prompt:()=>null,
  BroadcastChannel:class{postMessage(){}close(){}},Live:{client:null,watch(){return ()=>{}}}});
  ctx.window=ctx;ctx.addEventListener=()=>{};
