@@ -1,8 +1,8 @@
 let cloudMode=false,owner=false,ownerId=null,stopWatch=null,sessionEpoch=0,writeQueue=Promise.resolve(),pendingWrites=0;
 const localHome=goHome,baseRender=render;
 let basketballFastWaiting=false,retryBasketballSave=null,basketballProjection=null,basketballVisibleProjection=null,basketballConflict=false;
-// Opt-in while this workflow is dogfooded. Do not change active scorer sessions.
-const basketballFastKeys=new URLSearchParams(location.search).get('fastScore')==='1';
+// Default for desktop scoring keys; preserve a per-link confirmed-save fallback.
+const basketballFastKeys=new URLSearchParams(location.search).get('fastScore')!=='0';
 function basketballOptimisticPending(confirmed){return basketballVisibleProjection&&(basketballVisibleProjection.version??0)>(confirmed.version??0);}
 function showBasketballAcknowledgment(confirmed){
  const ahead=basketballOptimisticPending(confirmed);
@@ -124,7 +124,7 @@ joinGame=async function(code){
   if(!row)throw Error('Game not found in your cloud account.');
   if(channel){channel.close();channel=null;}if(clockTimer)clearInterval(clockTimer);
   id=next;owner=!!privateRow;ownerId=privateRow?scorerId:null;state=privateRow?.state||Live.publicState(row);
-  history.replaceState({},'',location.pathname+'?game='+id+(basketballFastKeys?'&fastScore=1':''));
+  history.replaceState({},'',location.pathname+'?game='+id+(basketballFastKeys?'':'&fastScore=0'));
   el('lobby').classList.add('hide');el('app').classList.remove('hide');render();
   if(owner){
    for(const record of PendingSaves.list(ownerId,id))write(null,record.field,record);
@@ -158,7 +158,7 @@ write=function(fn,gameTextField,recovered,{optimistic=false}={}){
  if(!recovered&&basketballWriteLocked(state,gameTextField)){syncStatus('Game is final or trashed · move it to Active to edit');return Promise.resolve(false);}
  const game=id,epoch=sessionEpoch,operation=recovered?.operation||crypto.randomUUID();
  let record=recovered;
- const background=basketballFastKeys&&(optimistic||!!recovered||!!basketballProjection);
+ const background=basketballFastKeys&&(optimistic||!!recovered?.optimistic||!!basketballVisibleProjection);
  const retry=background?waitForBasketballFastRetry:waitForBasketballSaveRetry;
  function prepare(base){
   const draft=structuredClone(base);

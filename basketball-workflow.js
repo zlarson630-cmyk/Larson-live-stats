@@ -429,7 +429,7 @@ function wfRender(){
  const mode=wfMode(state),team=wfDraft?.team||wfOffense(state),phone=wfIsPhone();
  const badge=el('activeScoringMode');
  badge.hidden=!(canWrite()||state.demo);
- badge.textContent='Scoring mode · '+wfModes[mode]+(basketballFastKeys&&!phone&&canWrite()&&!state.demo?' · Fast keys trial':'');
+ badge.textContent='Scoring mode · '+wfModes[mode]+(basketballFastKeys&&!phone&&canWrite()&&!state.demo?' · Fast keys':'');
  badge.dataset.mode=mode;
  el('score').dataset.controls=phone?'phone':'computer';
  el('wfLayout').value=wfLayout;
@@ -949,7 +949,7 @@ async function wfProcessKey(key){
 }
 
 function wfToggleClockKey(){
- if(!basketballFastKeys)return toggleClock();
+ if(!basketballFastKeys||wfIsPhone())return toggleClock();
  const game=id;
  wfKeyQueue=wfKeyQueue.then(()=>{
   if(id===game&&canWrite()&&!gameLocked(state))return toggleClock(true);
@@ -972,7 +972,7 @@ document.addEventListener('keydown',event=>{
   if(event.repeat)return;
   const game=id,period=state.period,delta=event.key==='ArrowUp'?1:-1;
   wfKeyQueue=wfKeyQueue.then(()=>{
-   if(id===game&&canWrite()&&!gameLocked(state))return adjustBasketballClock(delta,period,basketballFastKeys);
+   if(id===game&&canWrite()&&!gameLocked(state))return adjustBasketballClock(delta,period,basketballFastKeys&&!wfIsPhone());
   });
   return wfKeyQueue;
  }

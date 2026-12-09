@@ -9,7 +9,7 @@ function setup(mode='full',options={},fast=false,storage=new Map()){
  const shared={exports:{}};
  new Function('require','module',prefix+'\nmodule.exports={app,cloud,initial};')(require,shared);
  const {app,cloud,initial}=shared.exports;
- const a=app(storage,fast?'?fastScore=1':''),lookup=a.ctx.document.getElementById;
+ const a=app(storage,fast?'':'?fastScore=0'),lookup=a.ctx.document.getElementById;
  a.ctx.document.getElementById=id=>{
   const node=lookup(id);
   node.style.setProperty=()=>{};node.dataset={};
@@ -1363,4 +1363,19 @@ test('fast entry refuses to overwrite a concurrent scorer change and retains its
  assert.ok(a.storage.size>=2);
  assert.equal(a.node('basketballReviewChanges').hidden,false);
  assert.match(a.node('basketballSaveStatus').textContent,/need review/);
+});
+
+
+test('fallback keyboard entry waits for the server and does not claim local success',async()=>{
+ const a=setup('full'),field=a.node('wfCommand'),read=a.ctx.Live.read;
+ assert.equal(a.run('basketballFastKeys'),false);
+ let release;const gate=new Promise(resolve=>{release=resolve;});
+ a.ctx.Live.read=async(...args)=>{await gate;return read(...args);};
+ for(const key of ['L','1','1'])await a.press(key,{target:field});
+ const save=a.press('G',{target:field});
+ await new Promise(setImmediate);
+ assert.equal(a.run('state.scores.home'),0);
+ assert.equal(a.db.row().scores.home,0);
+ release();await save;
+ assert.equal(a.db.row().scores.home,2);
 });
