@@ -534,7 +534,7 @@ function reload(){}
 function write(){syncStatus('Sign in and open a cloud game before scoring.');return Promise.resolve(false)}
 function remaining(s,now=Date.now()){return s.running?Math.max(0,s.seconds-Math.floor((now-s.startedAt)/1000)):s.seconds}
 function stamp(s){let n=remaining(s);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
-async function markBasketballFinal(){if(!state||state.libraryStatus==='completed')return;const game=id;if(!confirm('Mark this game FINAL? The clock will stop and the game will move to Completed Games.'))return;const saved=await write(s=>{s.seconds=remaining(s);s.running=false;s.startedAt=null;s.libraryStatus='completed';delete s.tagTeam;s.finalAt=new Date().toISOString()});if(saved&&id===game){scorerToast('Final score saved · game completed');openBasketballGameText('scorerFeedback',true);}}
+async function markBasketballFinal(){if(!state||state.libraryStatus==='completed')return;const game=id;if(!confirm('Mark this game FINAL? The clock will stop and the game will move to Completed Games.'))return;const saved=await write(s=>{s.seconds=remaining(s);s.running=false;s.startedAt=null;s.libraryStatus='completed';delete s.tagTeam;s.finalAt=new Date().toISOString()});if(saved&&id===game){scorerToast('Final score saved · game completed');openBasketballGameText('scorerFeedback',true);window.promptStatEmail?.(state.period);}}
 function toggleClock(){return write(s=>{s.seconds=remaining(s);s.running=!s.running;s.startedAt=s.running?Date.now():null;if(s.running)s.liveStarted=true})}
 let basketballClockEdit=null;
 function renderBasketballClockEditor(){
@@ -653,7 +653,7 @@ async function saveBasketballNextPeriod(action){
  const saved=await changePeriod(choice,arrow);
  if(choice!==basketballPeriodChoice)return;
  choice.saving=false;
- if(saved){dialog.close();basketballPeriodChoice=null;}
+ if(saved){dialog.close();basketballPeriodChoice=null;if(choice.game===id&&choice.period===basketballRegulationPeriods(state.clockFormat)/2)window.promptStatEmail?.(choice.period);}
  else el('basketballNextPeriodStatus').textContent='Period not advanced. Close and reopen Next period to try again.';
 }
 function changePeriod(choice,arrow){

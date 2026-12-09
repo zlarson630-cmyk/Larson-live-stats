@@ -47,7 +47,7 @@ end $$;
 revoke all on function public.game_email_preferences(text,jsonb) from public;
 grant execute on function public.game_email_preferences(text,jsonb) to anon,authenticated;
 
-create function stat_mail.snapshot(code text,s jsonb,p int,kind text,milestone_key text,label text)
+create function stat_mail.snapshot(code text,s jsonb,p int,kind text,milestone_key text,label text,notes text)
 returns integer language plpgsql security definer set search_path='' as $$
 declare subject_line text; summary text; box jsonb; team text; leaders text; side text; line text; recipients int:=0;
 begin
@@ -68,6 +68,7 @@ begin
   ) top;
   if leaders is not null then summary:=summary||E'\nScoring leaders: '||leaders; end if;
  end loop;
+ if nullif(btrim(notes),'') is not null then summary:=summary||E'\n\nGame notes: '||btrim(notes); end if;
  summary:=summary||E'\n\nGame stats and email preferences: https://larsonlivestats.com/view.html?game='||code||'#email-updates';
  insert into stat_mail.reports(game_id,milestone,category,subject,body) values(code,milestone_key,kind,subject_line,summary) on conflict do nothing;
  if found then
@@ -80,33 +81,7 @@ begin
  return recipients;
 end $$;
 
-create function stat_mail.capture() returns trigger language plpgsql security definer set search_path='' as $$
-declare s jsonb:=new.state; p int; regulation int; kind text; milestone_key text; label text;
-begin
- if s->>'sport' is distinct from 'basketball' or s->>'demo'='true' or s->>'libraryStatus'='trash' or old.state->>'libraryStatus'='completed' then return new; end if;
- if not exists(select 1 from stat_mail.followers where game_id=new.id) then return new; end if;
- if not exists(select 1 from public.game_center_games where id=new.id and sport='basketball') then return new; end if;
- p:=coalesce((old.state->>'period')::int,1);
- regulation:=case when s->>'clockFormat'='halves' then 2 else 4 end;
- if s->>'libraryStatus'='completed' then
-  kind:='final'; milestone_key:=kind; label:='Final'; p:=coalesce((s->>'period')::int,p);
- elsif (s->>'period')::int=p+1 and s->>'libraryStatus'='active' then
-  milestone_key:='period-'||p;
-  kind:=case when p=regulation/2 then 'halftime' else 'quarters' end;
-  label:=case when kind='halftime' then 'Halftime' when p>regulation then 'End OT'||(p-regulation) when regulation=2 then 'End H'||p else 'End Q'||p end;
- else return new;
- end if;
- perform stat_mail.snapshot(new.id,s,p,kind,milestone_key,label);
- return new;
-exception when others then
- raise warning 'Stat email snapshot failed for game %: %',new.id,sqlstate;
- return new;
-end $$;
-create trigger zz_basketball_stat_email after update of state on public.live_games for each row
- when (old.state->'period' is distinct from new.state->'period' or old.state->'libraryStatus' is distinct from new.state->'libraryStatus')
- execute function stat_mail.capture();
-
-create function public.email_basketball_stats(game_code text,expected_period int,expected_final boolean)
+create function public.email_basketball_stats(game_code text,expected_period int,expected_final boolean,report_period int,notes text,expected_version text)
 returns int language plpgsql security definer set search_path='' as $$
 declare s jsonb; p int; regulation int; kind text; label text;
 begin
@@ -117,16 +92,22 @@ begin
  if (select count(*) from vault.secrets where name in ('lls_resend_key','lls_stats_from'))<>2 then raise exception 'Email delivery is awaiting sender setup.'; end if;
  p:=(s->>'period')::int;
  if p is distinct from expected_period or (s->>'libraryStatus'='completed') is distinct from expected_final then raise exception 'The game changed. Check the current period.'; end if;
- if expected_final then return stat_mail.snapshot(game_code,s,p,'final','final','Final'); end if;
+ if length(notes)>1000 then raise exception 'Use 1,000 characters or fewer for notes.'; end if;
+ if s->>'version' is distinct from expected_version then raise exception 'The game changed. Reopen the email prompt to review the score.'; end if;
+ if report_period is null or (report_period<>p and (expected_final or report_period<>p-1 or
+  report_period<>(case when s->>'clockFormat'='halves' then 1 else 2 end) or
+  exists(select 1 from jsonb_array_elements(s->'events') e where e->>'period'=p::text))) then raise exception 'This period is no longer available.'; end if;
+ p:=report_period;
+ if expected_final then return stat_mail.snapshot(game_code,s,p,'final','final','Final',notes); end if;
  if s->>'running'='true' then raise exception 'Stop the clock before confirming the period is over.'; end if;
  if not exists(select 1 from stat_mail.followers where game_id=game_code) then return 0; end if;
  regulation:=case when s->>'clockFormat'='halves' then 2 else 4 end;
  kind:=case when p=regulation/2 then 'halftime' else 'quarters' end;
  label:=case when kind='halftime' then 'Halftime' when p>regulation then 'End OT'||(p-regulation) when regulation=2 then 'End H'||p else 'End Q'||p end;
- return stat_mail.snapshot(game_code,s,p,kind,'period-'||p,label);
+ return stat_mail.snapshot(game_code,s,p,kind,'period-'||p,label,notes);
 end $$;
-revoke all on function public.email_basketball_stats(text,int,boolean) from public;
-grant execute on function public.email_basketball_stats(text,int,boolean) to authenticated;
+revoke all on function public.email_basketball_stats(text,int,boolean,int,text,text) from public;
+grant execute on function public.email_basketball_stats(text,int,boolean,int,text,text) to authenticated;
 
 create function stat_mail.dispatch() returns void language plpgsql security definer set search_path='' as $$
 declare api_key text; from_addr text; delivery record; request bigint;
