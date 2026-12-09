@@ -1,6 +1,28 @@
 let cloudMode=false,owner=false,ownerId=null,stopWatch=null,sessionEpoch=0,writeQueue=Promise.resolve(),pendingWrites=0;
 const localHome=goHome,baseRender=render;
-let retryBasketballSave=null,basketballProjection=null,basketballConflict=false;
+let basketballFastWaiting=false,retryBasketballSave=null,basketballProjection=null,basketballVisibleProjection=null,basketballConflict=false;
+// Opt-in while this workflow is dogfooded. Do not change active scorer sessions.
+const basketballFastKeys=new URLSearchParams(location.search).get('fastScore')==='1';
+function basketballOptimisticPending(confirmed){return basketballVisibleProjection&&(basketballVisibleProjection.version??0)>(confirmed.version??0);}
+function showBasketballAcknowledgment(confirmed){
+ const ahead=basketballOptimisticPending(confirmed);
+ state=ahead?basketballVisibleProjection:confirmed;
+ // Don't rebuild the entry UI (including focus) for an older background receipt.
+ if(!ahead){basketballVisibleProjection=null;render();}
+}
+function waitForBasketballFastRetry(message){
+ basketballFastWaiting=true;
+ setBasketballSaveStatus(message+' · plays on this device');
+ return new Promise(resolve=>setTimeout(resolve,850)).finally(()=>{basketballFastWaiting=false;});
+}
+function basketballRetainPending(current,message){
+ basketballConflict=true;
+ if(current)state=current;
+ el('basketballReviewChanges').hidden=false;
+ setBasketballSaveStatus('Pending plays need review');
+ syncStatus(message);
+ render();
+}
 window.addEventListener('beforeunload',event=>{
  if(!pendingWrites&&!basketballConflict)return;
  event.preventDefault();event.returnValue='';
@@ -80,7 +102,7 @@ function updateAccess(){
   if(!canWrite()||gameLocked(state))closePicker();
 }
 render=function(){baseRender();updateAccess();if(cloudMode)el('overlay').href='overlay.html?game='+id;else el('overlay').href='overlay.html?game='+id+'&local=1';};
-function stopCloud(){el('basketballReviewChanges').hidden=true;basketballConflict=false;basketballProjection=null;setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
+function stopCloud(){el('basketballReviewChanges').hidden=true;basketballConflict=false;basketballProjection=null;basketballVisibleProjection=null;setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
 async function signIn(){
  try{if(!Live.client)throw Error('Cloud library unavailable');const {error}=await Live.client.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('password').value='';if(error)throw error;syncStatus('Signed in');if(id&&cloudMode)await joinGame(id);}
  catch(e){syncStatus(e.message);}
@@ -102,7 +124,7 @@ joinGame=async function(code){
   if(!row)throw Error('Game not found in your cloud account.');
   if(channel){channel.close();channel=null;}if(clockTimer)clearInterval(clockTimer);
   id=next;owner=!!privateRow;ownerId=privateRow?scorerId:null;state=privateRow?.state||Live.publicState(row);
-  history.replaceState({},'',location.pathname+'?game='+id);
+  history.replaceState({},'',location.pathname+'?game='+id+(basketballFastKeys?'&fastScore=1':''));
   el('lobby').classList.add('hide');el('app').classList.remove('hide');render();
   if(owner){
    for(const record of PendingSaves.list(ownerId,id))write(null,record.field,record);
@@ -129,17 +151,19 @@ joinGame=async function(code){
 };
 goHome=function(event){if(pendingWrites){event?.preventDefault();alert('Wait for the current save to finish.');return false;}stopCloud();return localHome(event);};
 reload=function(){};
-write=function(fn,gameTextField,recovered){
+write=function(fn,gameTextField,recovered,{optimistic=false}={}){
  if(!cloudMode){syncStatus('Open a cloud game before scoring.');return Promise.resolve(false);}
  if(!owner){syncStatus('Read only · sign in as the game owner to score');return Promise.resolve(false);}
  if(basketballConflict||retryBasketballSave||el('basketballSaveRecovery').open)return Promise.resolve(false);
  if(!recovered&&basketballWriteLocked(state,gameTextField)){syncStatus('Game is final or trashed · move it to Active to edit');return Promise.resolve(false);}
  const game=id,epoch=sessionEpoch,operation=recovered?.operation||crypto.randomUUID();
  let record=recovered;
+ const background=basketballFastKeys&&(optimistic||!!recovered||!!basketballProjection);
+ const retry=background?waitForBasketballFastRetry:waitForBasketballSaveRetry;
  function prepare(base){
   const draft=structuredClone(base);
   fn(draft);
-  return PendingSaves.prepare(ownerId,game,base,draft,operation,gameTextField,record?.version);
+  return PendingSaves.prepare(ownerId,game,base,draft,operation,gameTextField,record?.version,optimistic);
  }
  try{
   if(!record){
@@ -150,7 +174,13 @@ write=function(fn,gameTextField,recovered){
  }catch(error){syncStatus('Not saved: '+error.message);return Promise.resolve(false);}
 
  pendingWrites++;
- setBasketballSaveStatus('Saving…');
+ if(!basketballFastWaiting)setBasketballSaveStatus('Saving…');
+ if(basketballFastKeys&&(optimistic||recovered?.optimistic)){
+  // PendingSaves has journaled this operation before any local confirmation.
+  if(recovered&&PendingSaves.matches(record,basketballProjection||state))
+   basketballProjection=PendingSaves.apply(record,basketballProjection||state);
+  if(basketballProjection){basketballVisibleProjection=state=basketballProjection;render();}
+ }
  const task=writeQueue.then(async()=>{
   let uncertain=false;
   let conflicts=0;
@@ -160,7 +190,7 @@ write=function(fn,gameTextField,recovered){
     try{row=await readBasketballSaveState(game);}
     catch(error){
      if(epoch!==sessionEpoch||!owner)return false;
-     await waitForBasketballSaveRetry(uncertain?'Couldn’t confirm save':'Connection lost · save pending');
+     await retry(uncertain?'Couldn’t confirm save':'Connection lost · save pending');
      if(epoch===sessionEpoch&&owner)setBasketballSaveStatus('Checking save…');
      continue;
     }
@@ -169,8 +199,7 @@ write=function(fn,gameTextField,recovered){
     const current=row.state;
     const receipts=current.saveReceipts||[];
     if(receipts.includes(operation)){
-     PendingSaves.clear(record);state=current;
-     render();
+     PendingSaves.clear(record);showBasketballAcknowledgment(current);
      setBasketballSaveStatus(pendingWrites>1?'Saving…':'Saved');
      return true;
     }
@@ -180,7 +209,7 @@ write=function(fn,gameTextField,recovered){
     }
     const previousVersion=current.version;
     if(!PendingSaves.matches(record,current)){
-     if(uncertain||recovered){
+     if(uncertain||recovered||optimistic||background){
       basketballConflict=true;state=current;render();
       el('basketballReviewChanges').hidden=false;
       syncStatus('The game changed. Review pending changes before scoring.');
@@ -206,13 +235,12 @@ write=function(fn,gameTextField,recovered){
     if(result.error){
      if(result.status>=400&&result.status<500&&result.status!==408)throw Error(result.error.message);
      if(!uncertain){uncertain=true;continue;}
-     await waitForBasketballSaveRetry();
+     await retry('Couldn’t confirm save');
      if(epoch===sessionEpoch&&owner)setBasketballSaveStatus('Checking save…');
      continue;
     }
     if(result.data?.length){
-     PendingSaves.clear(record);state=result.data[0].state;
-     render();
+     PendingSaves.clear(record);showBasketballAcknowledgment(result.data[0].state);
      setBasketballSaveStatus(pendingWrites>1?'Saving…':'Saved');
      return true;
     }
@@ -220,12 +248,18 @@ write=function(fn,gameTextField,recovered){
    }catch(error){
     if(epoch!==sessionEpoch||!owner)return false;
     if(uncertain){
-     await waitForBasketballSaveRetry();
+     await retry('Couldn’t confirm save');
      if(epoch===sessionEpoch&&owner)setBasketballSaveStatus('Checking save…');
      continue;
     }
     if(recovered){
      basketballConflict=true;el('basketballReviewChanges').hidden=false;
+    }else if(background){
+     let confirmed=null;
+     try{confirmed=(await readBasketballSaveState(game))?.state;}catch{}
+     if(epoch!==sessionEpoch||!owner)return false;
+     basketballRetainPending(confirmed,'Save rejected. Review the plays kept on this device before scoring.');
+     return false;
     }else PendingSaves.clear(record);
     setBasketballSaveStatus(pendingWrites>1?'Saving…':'Not saved');
     syncStatus('Not saved: '+error.message);
@@ -234,10 +268,10 @@ write=function(fn,gameTextField,recovered){
   }
   if(!basketballConflict)setBasketballSaveStatus('');
   return false;
- }).finally(()=>{if(--pendingWrites===0)basketballProjection=null;});
+ }).finally(()=>{if(--pendingWrites===0){basketballProjection=null;basketballVisibleProjection=null;}});
  writeQueue=task.catch(()=>{});
- return task;
+ return basketballFastKeys&&optimistic?Promise.resolve(true):task;
 };
 // Session changes immediately remove scorer controls; RLS remains authoritative.
-Live.client?.auth.onAuthStateChange((event,session)=>{el('authStatus').textContent=session?'Signed in as '+session.user.email:'Sign in to score.';if(!session||(ownerId&&session.user.id!==ownerId)){owner=false;ownerId=null;retryBasketballSaveNow();setBasketballSaveStatus('');if(cloudMode&&state){state={...state,events:[],rosters:{}};render();}updateAccess();}});
+Live.client?.auth.onAuthStateChange((event,session)=>{el('authStatus').textContent=session?'Signed in as '+session.user.email:'Sign in to score.';if(!session||(ownerId&&session.user.id!==ownerId)){owner=false;ownerId=null;retryBasketballSaveNow();basketballVisibleProjection=null;setBasketballSaveStatus('');if(cloudMode&&state){state={...state,events:[],rosters:{}};render();}updateAccess();}});
 (async()=>{if(Live.client){const {data}=await Live.client.auth.getSession();el('authStatus').textContent=data.session?'Signed in as '+data.session.user.email:'Sign in to score.';}const params=new URLSearchParams(location.search);el('localMode').checked=false;if(params.get('local')==='1')syncStatus('Older device game: use My Profile to import it to your account.');else if(params.get('game'))joinGame(params.get('game'));})();

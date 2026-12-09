@@ -1,7 +1,7 @@
 // Keep only the fields changed by a pending action. Each tab writes unique keys.
 const PendingSaves = (() => {
  function prefix(owner,game){return 'lls-save-v1:'+owner+':'+game+':';}
- function prepare(owner,game,base,next,operation=crypto.randomUUID(),field,priorVersion=0){
+ function prepare(owner,game,base,next,operation=crypto.randomUUID(),field,priorVersion=0,optimistic=false){
   if(!owner||!game)throw Error('Sign in again before saving.');
   const changes={},removed=[],previous={};
   for(const key of new Set([...Object.keys(base),...Object.keys(next)])){
@@ -12,7 +12,7 @@ const PendingSaves = (() => {
    else changes[key]=structuredClone(next[key]);
   }
   const record={key:prefix(owner,game)+operation,operation,base:base.version??null,
-   parent:base.saveReceipts?.at(-1)??null,version:Math.max(Date.now(),priorVersion+1,Math.floor(Number(base.version)||0)+1),previous,changes,removed,field};
+   parent:base.saveReceipts?.at(-1)??null,version:Math.max(Date.now(),priorVersion+1,Math.floor(Number(base.version)||0)+1),previous,changes,removed,field,...(optimistic?{optimistic:true}:{})};
   try{localStorage.setItem(record.key,JSON.stringify(record));}
   catch{throw Error('Browser recovery storage is full or unavailable. This action was not accepted.');}
   return record;
