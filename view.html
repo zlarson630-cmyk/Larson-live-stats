@@ -42,12 +42,21 @@
    <div><h2>Recent plays</h2><ol id="broadcastPlays"></ol></div>
    <div><h2>Team comparison</h2><div id="broadcastCompare"></div><p id="broadcastRun"></p></div>
   </section>
+  <details id="email-updates" class="box" hidden><summary>Get game stats by email</summary>
+   <form id="emailUpdateLogin" hidden><label>Email <input name="address" type="email" autocomplete="email" required></label> <button>Send sign-in link</button></form>
+   <form id="statEmailChoices" hidden><fieldset><legend>Updates for this game</legend>
+    <label><input type="checkbox" name="quarters"> Every period break, including halftime</label>
+    <label><input type="checkbox" name="halftime"> Halftime</label>
+    <label><input type="checkbox" name="final"> Final</label></fieldset>
+    <button>Save preferences</button><small>Clear all selections to unsubscribe.</small></form>
+   <p id="emailUpdateStatus" role="status"></p>
+  </details>
   <footer>
    <span id="status" class="muted" role="status">Loading scoreboard…</span>
    <div class="actions"><button type="button" id="share">Copy link</button><button type="button" id="refresh">Refresh</button></div>
   </footer>
  </main>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
- <script src="soccer-brand.js"></script><script src="live.js"></script><script src="assets/js/view.js?v=game-log-1"></script>
+ <script src="soccer-brand.js"></script><script src="live.js"></script><script src="game-email-preferences.js"></script><script src="assets/js/view.js?v=game-log-1"></script>
 </body>
 </html>
