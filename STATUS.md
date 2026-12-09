@@ -22,9 +22,9 @@ Log what actually shipped and what was tested in the relevant issue or pull requ
 
 ## 2026-12-09: Fast keyboard scoring trial
 
-**In review, not the default.** Desktop basketball scoring can accept and journal keyboard plays before the server replies. The existing ordered, version-checked save path sends them in the background; public scores still come from confirmed saves. This does not yet batch several plays into a single request. Other scorer sessions keep their existing behavior.
+**Live as an opt-in trial, not the default.** [Change log and test results (PR #91)](https://github.com/zlarson630-cmyk/Larson-live-stats/pull/91). The published scorer assets were verified against the tested build on December 9. Desktop basketball scoring can accept and journal keyboard plays before the server replies. The existing ordered, version-checked save path sends them in the background; public scores still come from confirmed saves. This does not yet batch several plays into a single request. Other scorer sessions keep their existing behavior.
 
 - On an authorized, open game, append `&fastScore=1` to the basketball scorer URL. Look for **Fast keys trial** in the header. Leave it off for normal scoring; do not switch URLs until pending saves have cleared.
 - In Full Suite, `T T` logs a team turnover. `L G` logs a made layup without a jersey number. Start the next play with a shot or turnover shortcut when you need to leave optional details for Game Flow.
 - If the connection drops, the trial retries in order and retains locally accepted plays. If another scorer changes the game or a save is rejected, review the pending records before continuing; do not clear the browser data.
-- The first test is a turnover, layup, steal credit, and three before a delayed server response, followed by recovery and an ordered Final. Use a synthetic game first. Record the actual test results in the pull request before extending the trial.
+- The first test is a turnover, layup, steal credit, and three before a delayed server response, followed by recovery and an ordered Final. Use a synthetic game first. Collect field feedback before extending the trial.
