@@ -193,6 +193,7 @@ button[data-timeout-play]:hover,button[data-timeout-play]:focus-visible{text-dec
 <a id="basketballPaLink" class="pa-view-link" target="_blank" rel="noopener" hidden>Public Address</a>
 <div id="basketballMediaTools" hidden>
  <button type="button" onclick="copyBasketballMediaLink()" title="Share the public scoreboard and player box score">Copy media link</button>
+ <button type="button" onclick="emailBasketballStats(this)">Email stats</button><span id="statMailStatus" role="status"></span>
  <span id="basketballMediaStatus" role="status" class="small"></span>
  <input id="basketballMediaFallback" type="url" aria-label="Media link to copy" readonly hidden onclick="this.select()">
 </div>
@@ -533,7 +534,7 @@ function reload(){}
 function write(){syncStatus('Sign in and open a cloud game before scoring.');return Promise.resolve(false)}
 function remaining(s,now=Date.now()){return s.running?Math.max(0,s.seconds-Math.floor((now-s.startedAt)/1000)):s.seconds}
 function stamp(s){let n=remaining(s);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
-async function markBasketballFinal(){if(!state||state.libraryStatus==='completed')return;const game=id;if(!confirm('Mark this game FINAL? The clock will stop and the game will move to Completed Games.'))return;const saved=await write(s=>{s.seconds=remaining(s);s.running=false;s.startedAt=null;s.libraryStatus='completed';delete s.tagTeam;s.finalAt=new Date().toISOString()});if(saved&&id===game){scorerToast('Final score saved · game completed');openBasketballGameText('scorerFeedback',true);}}
+async function markBasketballFinal(){if(!state||state.libraryStatus==='completed')return;const game=id;if(!confirm('Mark this game FINAL? The clock will stop and the game will move to Completed Games.'))return;const saved=await write(s=>{s.seconds=remaining(s);s.running=false;s.startedAt=null;s.libraryStatus='completed';delete s.tagTeam;s.finalAt=new Date().toISOString()});if(saved&&id===game){scorerToast('Final score saved · game completed');openBasketballGameText('scorerFeedback',true);window.promptStatEmail?.(state.period);}}
 function toggleClock(){return write(s=>{s.seconds=remaining(s);s.running=!s.running;s.startedAt=s.running?Date.now():null;if(s.running)s.liveStarted=true})}
 let basketballClockEdit=null;
 function renderBasketballClockEditor(){
@@ -652,7 +653,7 @@ async function saveBasketballNextPeriod(action){
  const saved=await changePeriod(choice,arrow);
  if(choice!==basketballPeriodChoice)return;
  choice.saving=false;
- if(saved){dialog.close();basketballPeriodChoice=null;}
+ if(saved){dialog.close();basketballPeriodChoice=null;if(choice.game===id&&choice.period===basketballRegulationPeriods(state.clockFormat)/2)window.promptStatEmail?.(choice.period);}
  else el('basketballNextPeriodStatus').textContent='Period not advanced. Close and reopen Next period to try again.';
 }
 function changePeriod(choice,arrow){
@@ -1264,5 +1265,5 @@ function listSeasonTeams(){
 }
 window.addEventListener('hashchange',showBasketballSetup);
 showBasketballSetup();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=pregame-portal"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=matchup-box"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=game-players"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=pregame-portal"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-stat-email.js"></script><script src="basketball-report.js?v=matchup-box"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=game-players"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
 
