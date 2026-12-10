@@ -145,6 +145,7 @@ window.ProfileData=(()=>{
     }
    }
   }
+  if(dashboard && next && new URLSearchParams(window.location?.search).get('next')==='seasons'){location.replace('seasons.html');return;}
   if(dashboard && next && new URLSearchParams(window.location?.search).get('next')==='dashboard'){
    location.replace('dashboard.html');
    return;
