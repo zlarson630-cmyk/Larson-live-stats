@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Basketball Scores · Larson Live Stats</title>
 <link rel="icon" href="assets/brand/larson-z-mark.svg">
-<link rel="stylesheet" href="home-scores.css?v=signup">
+<link rel="stylesheet" href="home-scores.css?v=fan-checkpoint-1">
 <script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(auth.get('type')==='signup'){location.replace('start.html'+location.search+location.hash);return;}if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('match')||location.hash==='#gameCenter'){location.replace('dashboard.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
 <link rel="stylesheet" href="demo.css"></head><body>
 <header><div class="rail"><a class="brand" href="./"><img src="assets/brand/larson-z-mark.svg" alt="">Larson Live Stats</a><nav class="account-actions" aria-label="Account"><a id="signup" href="start.html">Sign up</a><a id="login" href="profile.html?next=dashboard">Scorer login</a></nav></div></header>
@@ -12,4 +12,4 @@
 <p id="notice" role="status">Loading scores…</p><div id="board"></div>
 <noscript>Enable JavaScript to view basketball scores.</noscript><section class="discovery" id="demos"><h2>Try a sport demo</h2><p>Score a short test game with preloaded rosters. No account needed.</p><nav aria-label="Sport demos"><a href="demo.html?sport=basketball">Basketball</a><a href="demo.html?sport=soccer">Soccer</a><a href="demo.html?sport=volleyball">Volleyball</a><a href="demo.html?sport=wrestling">Wrestling</a><a href="demo.html?sport=football">Football</a><a href="demo.html?sport=baseball">Baseball</a><a href="demo.html?sport=softball">Softball</a></nav><h2>Explore Larson Live Stats</h2><nav aria-label="Application tools"><a href="media.html">Public scoreboard</a><a href="calendar.html">Game schedule</a><a href="dashboard.html">Scorer dashboard</a><a href="profile.html?view=games#games">My games</a><a href="profile.html?view=teams#teams">My rosters</a><a href="brands.html">School branding</a><a href="start.html">First-game guide</a><a href="cheer-broadcast.html">Cheer broadcast controller</a></nav></section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
-<script src="live.js"></script><script src="pregame-label.js"></script><script src="home-scores.js?v=pregame-roster"></script></body></html>
+<script src="live.js"></script><script src="pregame-label.js"></script><script src="home-scores.js?v=fan-checkpoint-1"></script></body></html>

@@ -43,6 +43,18 @@
     return [...games.filter(g => !finals.has(g.id)), ...finals.values()];
   }
 
+  async function checkpoints(games) {
+    const ids=games.filter(g=>['upcoming','live'].includes(g.status)).map(g=>g.id);
+    const result=[];
+    for(let i=0;i<ids.length;i+=100){
+      const {data,error}=await Live.viewer.from('latest_fan_score_checkpoints')
+        .select('game_id,stage,away_score,home_score,reported_at').in('game_id',ids.slice(i,i+100));
+      if(error) throw error;
+      result.push(...data);
+    }
+    return new Map(result.map(row=>[row.game_id,row]));
+  }
+
   function card(g, compact) {
     const item = node(g.id ? 'a' : 'article',null,compact ? 'card compact' : 'card');
     if (g.id) item.href = (g.status === 'upcoming' ? './?match=' : 'view.html?game=') + encodeURIComponent(g.id);
@@ -78,7 +90,21 @@
     const score = node('a','Score this game','score-game');
     score.href = 'basketball-pregame.html?game='+encodeURIComponent(g.id);
     score.setAttribute('aria-label','Score this game: '+g.teams.away.name+' at '+g.teams.home.name);
-    group.append(item,score);
+    group.append(item);
+    if(g.checkpoint){
+      const c=g.checkpoint,stage=c.stage==='Half'?'Halftime':c.stage;
+      const reported=time.format(new Date(c.reported_at));
+      const summary=node('p','Fan update · '+stage+' · '+reported+' CT','checkpoint-note');
+      summary.append(node('strong',g.teams.away.name+' '+c.away_score+' · '+g.teams.home.name+' '+c.home_score));
+      group.append(summary);
+    }
+    group.append(score);
+    if(g.checkpointsEnabled && (g.status==='live' || (g.scheduled_at && +date>=Date.now()-12*3600000 && +date<=Date.now()+45*60000))){
+      const fan=node('a','Report score checkpoint','score-game fan-checkpoint-link');
+      fan.href='fan-checkpoint.html?game='+encodeURIComponent(g.id);
+      fan.setAttribute('aria-label','Report score checkpoint: '+g.teams.away.name+' at '+g.teams.home.name);
+      group.append(fan);
+    }
     return group;
   }
 
@@ -127,8 +153,17 @@
         rows('media_daily_games','id,program,game_level,status,teams,logos,scheduled_at,away_score,home_score,media_source,game_conference',date,'scheduled_at'),
         rows('media_score_reports','id,game_id,program,away,home,away_score,home_score,source',date,'reported_at')
       ]);
+      const data = combine(games,reports);
+      // The official board still loads on its own if the fan service is unavailable.
+      const fan=await checkpoints(data).catch(()=>null);
       if (token !== generation) return;
-      const data = combine(games,reports), signature = JSON.stringify([data,data.map(g=>basketballPregameLabel(g.scheduled_at,g.status))]);
+      for (const game of data) {
+        game.checkpoint=fan?.get(game.id)||null;
+        game.checkpointsEnabled=!!fan;
+      }
+      const signature = JSON.stringify([data,data.map(g=>[
+        basketballPregameLabel(g.scheduled_at,g.status),Date.parse(g.scheduled_at)<=Date.now()+45*60000
+      ])]);
       if (signature !== lastDisplay) { render(data); lastDisplay = signature; }
       el('notice').textContent = '';
     } catch {
