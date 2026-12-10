@@ -146,6 +146,7 @@ function wfMiniPlayChips(play){
   const labels={'jump-ball':'Jump ball',foul:play.foulType==='technical'?'Technical foul':'Personal foul',turnover:'Turnover',steal:'Steal',block:'Block'};
   chips.push(chip(play.openingTip?'Opening tip':labels[play.kind]||wfOriginalLabel(play)));
   if(play.kind==='turnover'&&play.player==='team')chips.push(chip('Team'));
+  else if(play.kind==='foul'&&play.foulType==='technical'&&play.player==='team')chips.push(chip('Team / bench'));
   else if(labels[play.kind]&&play.player!=null)chips.push(jerseyChip(play.player,play.team,'player'));
  }
  for(const [key,label] of [['block','Block'],['rebound','Rebound'],['steal','Steal']]){
@@ -472,7 +473,7 @@ function wfRender(){
  else{
   buttons=wfNumbers(d.team);
   if(d.stage==='player'&&d.action==='turnover')buttons+=wfButton('Team turnover','TEAM');
-  if(d.stage==='player'&&d.technical)buttons+=wfButton('Team / bench · N','N');
+  if(d.stage==='player'&&d.technical)buttons=wfButton('Team / bench · N','N')+buttons;
   if(d.stage==='assist')buttons+=wfButton('No assist + switch · Enter','END')+wfButton('No assist + switch · N','N');
   if(d.stage==='reboundPlayer')buttons+=wfButton(SoccerBrand.name(state,d.team)+' team rebound · M','M')+wfButton('Review later · Enter','REVIEW');
  }
@@ -813,9 +814,10 @@ async function wfApplyToken(raw,fromCommand=false){
   wfChooseRebound(d,reboundType);wfRender();return true;
  }
  if(d.stage==='player'&&d.technical&&token==='N'){
+  d.player='team';
   if(!await wfCommit(d))return false;
   d.trail.push('Team / bench');
-  wfFinish('Technical foul saved.');return true;
+  wfFinish('Team / bench technical saved.');return true;
  }
  if(d.stage==='reboundPlayer'){
   if(token==='REVIEW')return wfSaveRebound(d,null);
@@ -1019,7 +1021,7 @@ render=function(){
 playLabel=function(e){
  const labels={'jump-ball':'Jump ball',rebound:'Rebound',turnover:'Turnover',steal:'Steal',block:'Block'};
  let label=e.openingTip?'Opening tip':e.kind==='foul'&&e.foulType==='technical'?'Technical foul':labels[e.kind]||wfOriginalLabel(e);
- if(e.player&& !['score','miss'].includes(e.kind))label+=' · '+(e.player==='team'?'Team':'#'+basketballJerseyLabel(e.player));
+ if(e.player&& !['score','miss'].includes(e.kind))label+=' · '+(e.player==='team'?(e.foulType==='technical'?'Team / bench':'Team'):'#'+basketballJerseyLabel(e.player));
  if(e.kind==='rebound'&&e.player===null)label=(e.reboundType==='defensive'?'Defensive':'Offensive')+' rebound · Review later';
  if(e.rebound){
   const player=e.rebound.player;
@@ -1351,7 +1353,9 @@ function wfRenderPhone(){
   return '<section style="--phone-jersey:'+uniform(team)+';--phone-ink:'+uniformInk(team)+'"><h3>'+escapeHtml(SoccerBrand.name(state,team))+'</h3><strong>'+state.scores[team]+'</strong><small>Fouls '+state.fouls[team]+'</small><div class="phone-makes">'+shots(true)+'</div>'+(attempts?'<div class="phone-misses">'+shots(false)+'</div>':'')+'<div class="phone-admin-row">'+btn('Foul','wfPhoneFoul('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</div><details><summary>More</summary>'+btn('Technical','wfPhoneTechnical('+arg+')')+btn('Timeout','wfPhoneTimeout('+arg+')')+'</details></section>';
  }).join('');
  const last=state.events[0];
- el('phoneLast').textContent=last?[SoccerBrand.name(state,last.team),last.kind==='foul'?'Foul':playLabel(last),last.scorer??last.player].map((v,i)=>i===2&&v!=null?'#'+basketballJerseyLabel(v):v).filter(Boolean).join(' · '):'No plays yet';
+ el('phoneLast').textContent=last?[SoccerBrand.name(state,last.team),
+  last.kind==='foul'&&last.foulType!=='technical'?'Foul':playLabel(last),
+  last.foulType==='technical'?null:last.scorer??last.player].map((v,i)=>i===2&&v!=null?'#'+basketballJerseyLabel(v):v).filter(Boolean).join(' · '):'No plays yet';
  el('phoneUndo').disabled=disabled||!last;
  el('phoneEdit').disabled=disabled||!last;
  el('phoneClockAction').textContent=state.running?'Stop':'Start';
@@ -1359,7 +1363,9 @@ function wfRenderPhone(){
  const picker=el('phoneRoster');
  if(wfIsPhone()&&wfDraft?.phone&&['phonePlayer','player'].includes(wfDraft.stage)){
   const d=wfDraft;
-  el('phoneRosterTitle').textContent=SoccerBrand.name(state,d.team)+' · '+d.trail.at(-1);
+  el('phoneRosterTitle').textContent=SoccerBrand.name(state,d.team)+' · '+(d.technical?'Technical foul':d.trail.at(-1));
+  el('phoneTeamTechnical').hidden=!d.technical;
+  el('phoneRosterSkip').textContent=d.technical?'Cancel':'Player unknown';
   const roster=[...(state.rosters?.[d.team]||[])].sort((a,b)=>Number(a.number)-Number(b.number));
   el('phonePlayers').innerHTML=roster.filter(p=>!p.inactive&&/^\d{1,2}$/.test(p.number)).map(p=>wfButton(wfPlayerName(d.team,p.number),String(p.number))).join('');
   el('phoneRosterStatus').textContent=wfBusy?'Saving…':wfMessage;

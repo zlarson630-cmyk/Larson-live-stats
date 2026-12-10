@@ -219,11 +219,11 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
 #score #wfPhoneTeams .phone-misses button{font-weight:600}
 
 @media(max-width:700px),(max-height:520px) and (pointer:coarse){
- body:not(.phoneGameMenuOpen):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){
+ body:not(.phoneGameMenuOpen):not(:has(#basketballFinalReports:not([hidden]))):has(#app:not(.hide) #score[data-controls=phone]:not(.hide)){
   overflow:hidden;
   --card-height:100dvh;
  }
- body:not(.phoneGameMenuOpen) #app:not(.hide) #score[data-controls=phone]:not(.hide){
+ body:not(.phoneGameMenuOpen) #app:not(.hide):not(:has(> #basketballFinalReports:not([hidden]))) #score[data-controls=phone]:not(.hide){
   position:fixed;inset:0;z-index:20;box-sizing:border-box;margin:0;border:none;border-radius:0;
   overflow-y:auto;overscroll-behavior-y:contain;height:var(--card-height);padding:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:#f5f6f8;
  }
@@ -245,7 +245,7 @@ main:has(> #app:not(.hide)) > :is(header,.navHierarchy,.sportNav){display:none!i
  body:not(.phoneGameMenuOpen) #wfPhoneTeams details{display:none}
  body:not(.phoneGameMenuOpen) .phone-recent{margin:0}
  body:not(.phoneGameMenuOpen) #phoneLast{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- body:has(#score[data-controls=phone]:not(.hide)):not(.phoneGameMenuOpen) :is(.lls-help-launch,#llsHeader){display:none!important}
+ body:not(:has(#basketballFinalReports:not([hidden]))):has(#score[data-controls=phone]:not(.hide)):not(.phoneGameMenuOpen) :is(.lls-help-launch,#llsHeader){display:none!important}
  .phoneBar :is(a,button,select){display:inline-flex;align-items:center;min-height:36px}
  body.phoneGameMenuOpen #phoneGameMenu{position:fixed;top:4px;right:6px;z-index:35}
 }

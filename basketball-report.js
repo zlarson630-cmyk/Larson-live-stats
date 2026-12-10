@@ -8,12 +8,13 @@ function clearBasketballPdfFallback(){
  el('basketballPdfStatus').textContent='';
 }
 function openBasketballPdf(){
- if(!state||!canWrite())return;
+ if(!basketballPdfGame())return;
  clearBasketballPdfFallback();
  el('basketballPdfDialog').showModal();
 }
-function previewBasketballPdf(preset){
- if(!state||!canWrite())return;
+function previewBasketballPdf(preset,destination){
+ const game=basketballPdfGame();
+ if(!game)return;
  clearBasketballPdfFallback();
  if(!window.jspdf?.jsPDF){
   scorerToast('PDF export is unavailable. Check your connection and refresh.',true);
@@ -25,18 +26,19 @@ function previewBasketballPdf(preset){
   status.textContent='Choose at least one section.';
   return;
  }
- const game=state,clock=stamp(game);
- const filename='basketball-'+(preset==='one'?'box-score':'report')+'-'+id+'-q'+game.period+'-'+clock.replace(':','-')+'.pdf';
+ const clock=stamp(game);
+ const suffix=game.libraryStatus==='completed'?'final':'q'+game.period+'-'+clock.replace(':','-');
+ const filename='basketball-'+(preset==='one'?'box-score':'report')+'-'+id+'-'+suffix+'.pdf';
  let tab=null,url=null;
  try{
-  const download=dialog.open&&el('basketballPdfDownloadOnly').checked;
+  const download=destination==='download'||(!destination&&dialog.open&&el('basketballPdfDownloadOnly').checked);
   // Reserve the tab on the click, before a large report takes time to build.
   if(!download){
    try{tab=window.open('about:blank','_blank');if(tab)tab.opener=null;}
    catch{tab=null;}
   }
   const doc=basketballBoxScorePdf(game,clock,preset,sections);
-  if(download){doc.save(filename);dialog.close();return;}
+  if(download){doc.save(filename);if(dialog.open)dialog.close();return;}
   doc.setProperties({title:filename.slice(0,-4)});
   url=URL.createObjectURL(doc.output('blob'));
   if(tab&&!tab.closed){

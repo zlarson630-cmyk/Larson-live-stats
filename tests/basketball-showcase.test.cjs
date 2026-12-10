@@ -141,7 +141,7 @@ test('report opens the generated PDF instead of downloading; blocked preview off
  const dialog=el('basketballPdfDialog');
  const tab={closed:false,opener:{},location:{replace(url){calls.push(['open',url])}},close(){this.closed=true}};
  Object.assign(context,{id:'ABC123',el,state:{period:3},stamp:()=> '4:12',canWrite:()=>true,
-  scorerToast:msg=>calls.push(['toast',msg]),setInterval:()=>1,clearInterval(){},console,
+  basketballPdfGame:()=>context.state,scorerToast:msg=>calls.push(['toast',msg]),setInterval:()=>1,clearInterval(){},console,
   URL:{createObjectURL:()=> 'blob:game-pdf',revokeObjectURL(){}}});
  context.window={jspdf:{jsPDF:class{}},open(){calls.push(['new tab']);return tab;}};
  context.basketballBoxScorePdf=(_state,_clock,preset)=>({
@@ -172,4 +172,10 @@ test('report opens the generated PDF instead of downloading; blocked preview off
  context.previewBasketballPdf('selected');
  assert.deepEqual(calls,[]);
  assert.match(el('basketballPdfStatus').textContent,/Choose/);
+
+ calls.length=0;
+ dialog.close();
+ context.state.libraryStatus='completed';
+ context.previewBasketballPdf('one','download');
+ assert.deepEqual(calls,[['download','basketball-box-score-ABC123-final.pdf']]);
 });

@@ -43,3 +43,9 @@ The scorer's **PDF reports** opens the selected one-page, full, or custom PDF in
 ## 2026-12-09: Basketball overtime clock
 
 Quarter-format games use **4:00** by default when advancing to overtime. College halves still default to **5:00**. Before overtime, **Game controls → Period lengths → Overtime (min)** can set a different duration; **Set clock** can still correct the current clock. Older quarter games that still carry the original untouched five-minute default use the new default at the next overtime transition. Custom period settings, saved clocks, and completed games are not rewritten.
+
+## 2026-12-09: Team technicals and final reports
+
+On the phone, **More → Technical → Team / bench technical** records a technical to the team, without charging any player. The desktop technical picker shows the same choice and retains the **N** shortcut. This works in regulation and overtime; it does not decide whether technicals should be called.
+
+After **Mark Final** is saved, **Final reports** is visible at the top of the scorer. Choose **Preview box score PDF**, **Download box score PDF**, or **More PDF reports** for full/custom options. A scorer with game-level access can find the same panel by reopening the final game. A school-wide scorer who loses editing access at Final can still export the confirmed report in the same signed-in tab; reopening later requires game-level access. Feedback is optional and does not cover the report. Export is manual; no automatic emails are sent. Existing games and database permissions are unchanged.
