@@ -131,3 +131,45 @@ test('PA sheet follows corrected box-score credits and preserves both zero jerse
  assert.deepEqual(rows(),[['0',2,0,undefined],['00',0,1,undefined],['1',1,0,'FURST'],['9',2,0,undefined]]);
  assert.equal(context.basketballPaPlayers({},'away',context.basketballBoxScore({}).totals).length,0);
 });
+
+test('report opens the generated PDF instead of downloading; blocked preview offers both links',()=>{
+ const {context}=showcase(),nodes=new Map(),calls=[];
+ const el=id=>{
+  if(!nodes.has(id))nodes.set(id,{open:false,hidden:true,checked:false,removeAttribute(key){delete this[key]},showModal(){this.open=true},close(){this.open=false},querySelectorAll:()=>[]});
+  return nodes.get(id);
+ };
+ const dialog=el('basketballPdfDialog');
+ const tab={closed:false,opener:{},location:{replace(url){calls.push(['open',url])}},close(){this.closed=true}};
+ Object.assign(context,{id:'ABC123',el,state:{period:3},stamp:()=> '4:12',canWrite:()=>true,
+  scorerToast:msg=>calls.push(['toast',msg]),setInterval:()=>1,clearInterval(){},console,
+  URL:{createObjectURL:()=> 'blob:game-pdf',revokeObjectURL(){}}});
+ context.window={jspdf:{jsPDF:class{}},open(){calls.push(['new tab']);return tab;}};
+ context.basketballBoxScorePdf=(_state,_clock,preset)=>({
+  output(format){calls.push(['generate',preset,format]);return {};},
+  setProperties(){},save(name){calls.push(['download',name]);}
+ });
+ context.previewBasketballPdf('one');
+ assert.deepEqual(calls,[['new tab'],['generate','one','blob'],['open','blob:game-pdf']]);
+ assert.equal(tab.opener,null);
+
+ calls.length=0;
+ context.window.open=()=>null;
+ context.previewBasketballPdf('full');
+ assert.equal(dialog.open,true);
+ assert.equal(el('basketballPdfFallback').hidden,false);
+ assert.equal(el('basketballPdfOpenLink').href,'blob:game-pdf');
+ assert.equal(el('basketballPdfDownloadLink').download,'basketball-report-ABC123-q3-4-12.pdf');
+ assert.equal(calls.some(([type])=>type==='download'),false);
+
+ calls.length=0;
+ el('basketballPdfDownloadOnly').checked=true;
+ context.previewBasketballPdf('full');
+ assert.deepEqual(calls,[['download','basketball-report-ABC123-q3-4-12.pdf']]);
+ assert.equal(dialog.open,false);
+
+ calls.length=0;
+ context.openBasketballPdf();
+ context.previewBasketballPdf('selected');
+ assert.deepEqual(calls,[]);
+ assert.match(el('basketballPdfStatus').textContent,/Choose/);
+});
