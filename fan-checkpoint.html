@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report a score checkpoint · Larson Live Stats</title>
+<link rel="icon" href="assets/brand/larson-z-mark.svg">
+<link rel="stylesheet" href="home-scores.css?v=fan-checkpoint-1">
+</head><body>
+<header><div class="rail"><a class="brand" href="./"><img src="assets/brand/larson-z-mark.svg" alt="">Larson Live Stats</a></div></header>
+<main class="checkpoint-page">
+<a id="checkpointBack" href="./">← Basketball scores</a>
+<h1>Report a score checkpoint</h1>
+<p id="checkpointGame"></p>
+<p>Enter the score you see now. This is labeled as a fan update and won’t change official scoring or mark the game final.</p>
+<p id="checkpointStatus" role="status" aria-live="polite">Loading game…</p>
+<p id="checkpointSignIn" hidden><a id="checkpointLogin" href="profile.html">Sign in to report a checkpoint</a></p>
+<form id="checkpointForm" hidden>
+ <div class="checkpoint-scores">
+  <label><span id="checkpointAway">Visitor</span><input id="checkpointAwayScore" type="number" inputmode="numeric" min="0" max="299" step="1" required></label>
+  <label><span id="checkpointHome">Home</span><input id="checkpointHomeScore" type="number" inputmode="numeric" min="0" max="299" step="1" required></label>
+ </div>
+ <label>Where is the game now?
+  <select id="checkpointStage" required>
+   <option value="">Choose quarter or halftime</option>
+   <option value="Q1">1st quarter</option><option value="Q2">2nd quarter</option><option value="Half">Halftime</option>
+   <option value="Q3">3rd quarter</option><option value="Q4">4th quarter</option><option value="OT">Overtime</option>
+  </select>
+ </label>
+ <button id="checkpointSave" type="submit">Post fan update</button>
+</form>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="live.js"></script><script src="fan-checkpoint.js?v=1"></script>
+</body></html>

@@ -28,3 +28,9 @@ Log what actually shipped and what was tested in the relevant issue or pull requ
 - In Full Suite, `T T` logs a team turnover. `L G` logs a made layup without a jersey number. Start the next play with a shot or turnover shortcut when you need to leave optional details for Game Flow.
 - If the connection drops, the trial retries in order and retains locally accepted plays. If another scorer changes the game or a save is rejected, review the pending records before continuing; do not clear the browser data.
 - The first test is a turnover, layup, steal credit, and three before a delayed server response, followed by recovery and an ordered Final. Use a synthetic game first. Collect field feedback before extending the trial.
+
+## 2026-12-09: Fan score checkpoints
+
+Basketball Scores links to **Report score checkpoint** on eligible upcoming and live games. A signed-in fan can post both scores and a quarter, halftime, or overtime in one step. The latest snapshot is shown separately as a time-stamped **Fan update**. It never changes the official scoreboard, the play log, or a final, and no fan update is shown on a final card.
+
+Release order: apply `supabase/20261210015500_fan_score_checkpoints.sql`, then publish the site changes. The existing board still loads if checkpoint reads fail. Verify with a synthetic upcoming or live basketball game, then mark the synthetic game final and verify the checkpoint disappears from the board. Don’t post a test score on a real matchup.

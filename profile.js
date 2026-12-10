@@ -133,6 +133,10 @@ window.ProfileData=(()=>{
   if(dashboard){
    const params=new URLSearchParams(window.location?.search);
    const game=params.get('game');
+   if(params.get('next')==='checkpoint' && /^[A-Z0-9]{6}$/.test(game||'') && next){
+    location.replace('fan-checkpoint.html?game='+encodeURIComponent(game));
+    return;
+   }
    if(params.get('next')==='score' && /^[A-Z0-9]{6}$/.test(game||'')){
     $('profileSignup').href='start.html?next=score&game='+encodeURIComponent(game);
     if(next){
