@@ -49,3 +49,7 @@ Quarter-format games use **4:00** by default when advancing to overtime. College
 On the phone, **More → Technical → Team / bench technical** records a technical to the team, without charging any player. The desktop technical picker shows the same choice and retains the **N** shortcut. This works in regulation and overtime; it does not decide whether technicals should be called.
 
 After **Mark Final** is saved, **Final reports** is visible at the top of the scorer. Choose **Preview box score PDF**, **Download box score PDF**, or **More PDF reports** for full/custom options. A scorer with game-level access can find the same panel by reopening the final game. A school-wide scorer who loses editing access at Final can still export the confirmed report in the same signed-in tab; reopening later requires game-level access. Feedback is optional and does not cover the report. Export is manual; no automatic emails are sent. Existing games and database permissions are unchanged.
+
+## 2026-12-09: NIC-10 varsity standings
+
+Published `nic-10-standings.html`, linked from the basketball scoreboard. Both divisions have all ten schools, conference and overall records, streaks, points for/against and links to the original MaxPreps standings. The boys snapshot was updated by MaxPreps Dec. 8 at 4:49 p.m. CT; girls Dec. 9 at 9:46 a.m. CT. The Dec. 9 Jefferson–Guilford reported final is linked separately, not folded into the source records. This is a dated snapshot, not a live MaxPreps feed. No scorer data, authorization or league demo behavior changed.
