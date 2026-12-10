@@ -38,3 +38,8 @@ Release order: apply `supabase/20261210015500_fan_score_checkpoints.sql`, then p
 ## 2026-12-09: Basketball report printing
 
 The scorer's **PDF reports** opens the selected one-page, full, or custom PDF in a new browser tab rather than downloading by default. Use the PDF viewer to print. **Customize PDF → Download a copy instead** preserves the previous download workflow. If a new tab is blocked, the scorer shows links to open or download the same generated PDF. The PDF content and game state are unchanged.
+
+
+## 2026-12-09: Basketball overtime clock
+
+Quarter-format games use **4:00** by default when advancing to overtime. College halves still default to **5:00**. Before overtime, **Game controls → Period lengths → Overtime (min)** can set a different duration; **Set clock** can still correct the current clock. Older quarter games that still carry the original untouched five-minute default use the new default at the next overtime transition. Custom period settings, saved clocks, and completed games are not rewritten.

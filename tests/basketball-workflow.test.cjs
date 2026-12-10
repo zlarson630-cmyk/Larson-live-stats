@@ -386,10 +386,57 @@ test('technical fouls track player or bench, preserve possession and support und
  assert.equal(game.fouls.home,1);
 });
 
+test('Next period starts quarter-format overtime and double overtime at 4:00',async()=>{
+ for(const options of [{},{clockFormat:'quarters'},{clockFormat:'quarters',overtimeSeconds:300}]){
+  const a=setup('full',{...options,period:4,seconds:0,possession:'home'});
+  a.ctx.openBasketballClockSettings();
+  assert.match(a.node('basketballClockFields').innerHTML,/basketballOvertimeMinutes[^>]*value="4"/);
+  a.ctx.openBasketballNextPeriod();
+  assert.equal(a.node('basketballNextPeriodTitle').textContent,'Advance to OT');
+  await a.ctx.saveBasketballNextPeriod('keep');
+  assert.equal(a.db.row().period,5);
+  assert.equal(a.db.row().seconds,240);
+  assert.equal(a.db.row().overtimeSeconds,240);
+  assert.equal(a.db.row().possession,'home');
+  a.ctx.openBasketballNextPeriod();
+  await a.ctx.saveBasketballNextPeriod('keep');
+  assert.equal(a.db.row().period,6);
+  assert.equal(a.db.row().seconds,240);
+ }
+});
+
+test('overtime length can be overridden before OT without resetting the current clock',async()=>{
+ const a=setup('full',{clockFormat:'quarters',overtimeSeconds:300,period:4,seconds:37,possession:'home'});
+ a.ctx.openBasketballClockSettings();
+ for(let i=1;i<=4;i++)a.node('basketballPeriodMinutes'+i).value='8';
+ a.node('basketballOvertimeMinutes').value='5';
+ await a.ctx.saveBasketballClockSettings({preventDefault(){}});
+ assert.equal(a.db.row().seconds,37);
+ assert.equal(a.db.row().overtimeSeconds,300);
+ a.ctx.openBasketballNextPeriod();
+ await a.ctx.saveBasketballNextPeriod('keep');
+ assert.equal(a.db.row().seconds,300);
+ a.ctx.openBasketballClockSettings();
+ assert.match(a.node('basketballClockFields').innerHTML,/basketballOvertimeMinutes[^>]*value="5" disabled/);
+ assert.equal(await a.ctx.saveBasketballClockTime(224,5),true);
+ assert.equal(a.db.row().seconds,224);
+ assert.equal(a.db.row().overtimeSeconds,300);
+});
+
+test('legacy overtime already underway keeps the old period duration and saved clock',()=>{
+ for(const [game,duration] of [[{clockFormat:'quarters',overtimeSeconds:300},300],[{clockFormat:'quarters'},300],[{},480]]){
+  const a=setup('full',{...game,period:5,seconds:179});
+  assert.equal(a.ctx.basketballPeriodSeconds(a.db.row(),5),duration);
+  assert.equal(a.db.row().seconds,179);
+ }
+});
+
 test('custom college halves load each duration and use five-minute overtime by default',async()=>{
  const a=setup();
  a.node('basketballClockSettings').close=()=>{};
  a.node('basketballClockFormat').value='halves';
+ a.ctx.renderBasketballClockFields('halves');
+ assert.match(a.node('basketballClockFields').innerHTML,/basketballOvertimeMinutes[^>]*value="5"/);
  a.node('basketballPeriodMinutes1').value='18';
  a.node('basketballPeriodMinutes2').value='20';
  a.node('basketballOvertimeMinutes').value='5';
