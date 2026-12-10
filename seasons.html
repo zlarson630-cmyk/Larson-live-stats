@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basketball seasons · Larson Live Stats</title>
+<link rel="icon" href="assets/brand/larson-z-mark.svg">
+<link rel="stylesheet" href="site-nav.css?v=main4">
+<link rel="stylesheet" href="seasons.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script defer src="live.js"></script><script defer src="site-nav.js?v=seasons1"></script>
+<script defer src="affiliations.js"></script><script defer src="basketball-box-score.js"></script>
+<script defer src="seasons.js"></script></head>
+<body><main>
+<header><div><small>Basketball</small><h1>Seasons</h1></div><a id="account" href="profile.html?next=seasons#profileLogin">Log in for my teams</a></header>
+<p id="status" role="status">Loading schedules…</p>
+<div id="hub" hidden>
+<div class="filters">
+<label>Change team<select id="team"></select></label>
+<label>Season<select id="year"></select></label>
+<label>Program<select id="program"></select></label>
+<label>Level<select id="level"></select></label>
+</div>
+<header><h2 id="title"></h2><button id="save" hidden>Make default</button></header>
+<div id="games" aria-live="polite"></div>
+</div>
+</main>
+<dialog aria-labelledby="score"><form method="dialog"><button>Close</button></form>
+<small id="date"></small><h2 id="score"></h2><div id="stats"></div>
+<div id="actions" hidden><label>Special notes for email (optional)<textarea id="notes" maxlength="400" rows="2"></textarea></label>
+<button id="print">Print stats</button> <a id="email" class="primary">Open email draft</a></div>
+</dialog>
+</body></html>

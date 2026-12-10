@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="game-center.css?v=public-home">
 <style>.login-button{background:#a31723;color:white;border-radius:6px;padding:9px 18px;font-weight:700;text-decoration:none}#management .sectionheading h2{font:700 clamp(2rem,4vw,3rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0}</style>
 <script>/* Preserve existing root basketball deep links after the home-page migration. */(function(){const q=new URLSearchParams(location.search),auth=new URLSearchParams(location.hash.slice(1));if(auth.get('type')==='signup'){location.replace('start.html'+location.search+location.hash);return;}if(['invite','recovery'].includes(auth.get('type')||q.get('type'))||auth.has('error_code')){location.replace('create-account.html'+location.search+location.hash);return;}if(q.has('game')||q.has('local'))location.replace('basketball.html'+location.search+location.hash)})();</script>
-<link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=main4"></script></head><body>
+<link rel="stylesheet" href="site-help.css?v=1"><script defer src="site-help.js?v=1"></script><link rel="stylesheet" href="site-nav.css?v=main4"><script defer src="site-nav.js?v=seasons1"></script></head><body>
 
 <main><div data-member-only><nav data-site-nav="main" data-page="home"></nav></div>
 <section data-guest-only class="public-intro" id="publicIntro" aria-labelledby="followTitle">
@@ -20,7 +20,7 @@
   <a href="media.html" id="browseScores">Browse scores</a>
 </section>
 <section id="destinations" data-member-only aria-labelledby="destinationTitle">
-<div id="nextAssignment" hidden></div><p><a href="profile.html?view=games&amp;status=scheduled#games">Open my scheduled games</a></p><div class="sectionheading"><h1 id="destinationTitle">Choose a sport</h1><p>Open a sport to start scoring or view its tools.</p></div>
+<div id="nextAssignment" hidden></div><p><a class="login-button" href="seasons.html">Seasons</a> &nbsp; <a href="profile.html?view=games&amp;status=scheduled#games">Open my scheduled games</a></p><div class="sectionheading"><h1 id="destinationTitle">Choose a sport</h1><p>Open a sport to start scoring or view its tools.</p></div>
 <div class="grid">
 <a class="tile basketball" href="basketball-home.html"><span class="symbol" aria-hidden="true">🏀</span><h2>Basketball</h2><p>Live scoring, player stats &amp; Quick Roster Editor</p><span class="arrow" aria-hidden="true">↗</span></a>
 <a class="tile soccer" href="sport-home.html?sport=soccer"><span class="symbol" aria-hidden="true">⚽</span><h2>Soccer</h2><p>Live matches, game events &amp; reports</p><span class="arrow" aria-hidden="true">↗</span></a>
