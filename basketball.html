@@ -196,7 +196,7 @@ button[data-timeout-play]:hover,button[data-timeout-play]:focus-visible{text-dec
  <span id="basketballMediaStatus" role="status" class="small"></span>
  <input id="basketballMediaFallback" type="url" aria-label="Media link to copy" readonly hidden onclick="this.select()">
 </div>
-<details id="basketballPdfButton" class="hide"><summary>PDF reports</summary><div class="row"><button type="button" onclick="downloadBasketballPdf('one')">One-page PDF</button><button type="button" onclick="downloadBasketballPdf('full')">Full stats PDF</button><button type="button" onclick="openBasketballPdf()">Customize PDF</button></div></details></div><section id="flow" class="hide"><h2>Game Flow</h2><p class="small">Tap a player to change the credit, or tap the team on a timeout to correct who called it.</p><p class="small">Use Shot location on a field-goal attempt to plot it on the PDF shot chart.</p><button type="button" id="insertPlayButton" hidden onclick="openFlowInsert()">Insert play</button><div class="playerLookup" id="flowPlayerLookup" role="group" aria-label="Highlight player plays">
+<details id="basketballPdfButton" class="hide"><summary>PDF reports</summary><div class="row"><button type="button" onclick="previewBasketballPdf('one')">One-page PDF</button><button type="button" onclick="previewBasketballPdf('full')">Full stats PDF</button><button type="button" onclick="openBasketballPdf()">Customize PDF</button></div></details></div><section id="flow" class="hide"><h2>Game Flow</h2><p class="small">Tap a player to change the credit, or tap the team on a timeout to correct who called it.</p><p class="small">Use Shot location on a field-goal attempt to plot it on the PDF shot chart.</p><button type="button" id="insertPlayButton" hidden onclick="openFlowInsert()">Insert play</button><div class="playerLookup" id="flowPlayerLookup" role="group" aria-label="Highlight player plays">
  <label>Highlight player <select id="flowPlayerPick"><option value="">Choose player</option></select></label>
  <label>Jersey # <input id="flowPlayerNumber" type="text" inputmode="numeric" maxlength="2" size="2" autocomplete="off" placeholder="#"></label>
  <label>Team <select id="flowPlayerTeam"><option value="">Both teams</option><option value="away">Visitor</option><option value="home">Home</option></select></label>
@@ -248,10 +248,11 @@ button[data-timeout-play]:hover,button[data-timeout-play]:focus-visible{text-dec
   <p id="wfTimeoutStatus" role="status"></p>
  </form>
 </dialog><dialog id="basketballPdfDialog" class="basketball-dialog" aria-labelledby="basketballPdfTitle">
- <h2 id="basketballPdfTitle">Download basketball PDF</h2>
- <p class="small">Print a quick timeout sheet or choose what to include in the game report.</p>
- <div><button class="primary" type="button" onclick="downloadBasketballPdf('one')">One-page box score</button>
- <button type="button" onclick="downloadBasketballPdf('full')">Full report</button></div>
+ <h2 id="basketballPdfTitle">Basketball PDF reports</h2>
+ <p class="small">Reports open in a new tab. Use the PDF viewer’s Print button.</p>
+ <label><input type="checkbox" id="basketballPdfDownloadOnly"> Download a copy instead</label>
+ <div><button class="primary" type="button" onclick="previewBasketballPdf('one')">One-page box score</button>
+ <button type="button" onclick="previewBasketballPdf('full')">Full report</button></div>
  <fieldset id="basketballPdfOptions"><legend>Customize your report</legend>
   <label><input type="checkbox" value="periods" checked> Score by period</label>
   <label><input type="checkbox" value="players" checked> Player box scores and team totals</label>
@@ -260,9 +261,10 @@ button[data-timeout-play]:hover,button[data-timeout-play]:focus-visible{text-dec
   <label><input type="checkbox" value="lineups"> Lineups and substitutions</label>
   <label><input type="checkbox" value="log"> Play-by-play log</label>
  </fieldset>
- <button type="button" onclick="downloadBasketballPdf('selected')">Download selected</button>
+ <button type="button" onclick="previewBasketballPdf('selected')">Open selected report</button>
  <button type="button" onclick="this.closest('dialog').close()">Close</button>
  <p id="basketballPdfStatus" class="small" role="status"></p>
+ <p id="basketballPdfFallback" hidden><a id="basketballPdfOpenLink" target="_blank" rel="noopener">Open PDF</a> · <a id="basketballPdfDownloadLink" download>Download PDF</a></p>
 </dialog>
 <dialog id="basketballNextPeriod" class="basketball-dialog" aria-labelledby="basketballNextPeriodTitle">
  <h2 id="basketballNextPeriodTitle"></h2>
@@ -1264,5 +1266,5 @@ function listSeasonTeams(){
 }
 window.addEventListener('hashchange',showBasketballSetup);
 showBasketballSetup();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js?v=fast-keys-2"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=fast-keys-2"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=matchup-box"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=fast-keys-2"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="pending-saves.js?v=fast-keys-2"></script><script src="basketball-default.js"></script><script src="pregame.js?v=scorer-default"></script><script src="live.js"></script><script src="cloud.js?v=fast-keys-2"></script><script src="basketball-quick-roster.js?v=player-rows-1"></script><script src="cloud-library.js"></script><script src="profile.js"></script><script src="school-directory.js?v=schools2"></script><script src="basketball-roster-directory.js?v=schools2"></script><script src="basketball-setup.js?v=lobby-20261107"></script><script src="basketball-report.js?v=print-preview-1"></script><script src="demo-schools.js"></script><script src="basketball-demo.js?v=public-trials"></script><script src="basketball-graphics.js?v=running-score-1"></script><script src="basketball-workflow.js?v=fast-keys-2"></script><script src="basketball-play-order.js?v=1"></script><script src="basketball-tag-setup.js?v=tag-team-1"></script><script>startBasketballDemo();</script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="basketball-player-lookup.js"></script><script src="basketball-flow-insert.js?v=blocked-shot"></script></body></html>
 

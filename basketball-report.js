@@ -1,27 +1,64 @@
 /* Basketball reports and shot locations use the scorer's current game snapshot. */
-function openBasketballPdf(){
- if(state&&canWrite())el('basketballPdfDialog').showModal();
+let basketballPdfFallbackUrl=null;
+function clearBasketballPdfFallback(){
+ if(basketballPdfFallbackUrl)URL.revokeObjectURL(basketballPdfFallbackUrl);
+ basketballPdfFallbackUrl=null;
+ el('basketballPdfFallback').hidden=true;
+ for(const key of ['basketballPdfOpenLink','basketballPdfDownloadLink'])el(key).removeAttribute('href');
+ el('basketballPdfStatus').textContent='';
 }
-function downloadBasketballPdf(preset){
+function openBasketballPdf(){
  if(!state||!canWrite())return;
+ clearBasketballPdfFallback();
+ el('basketballPdfDialog').showModal();
+}
+function previewBasketballPdf(preset){
+ if(!state||!canWrite())return;
+ clearBasketballPdfFallback();
  if(!window.jspdf?.jsPDF){
   scorerToast('PDF export is unavailable. Check your connection and refresh.',true);
   return;
  }
+ const dialog=el('basketballPdfDialog'),status=el('basketballPdfStatus');
  const sections=preset==='selected'?[...el('basketballPdfOptions').querySelectorAll('input:checked')].map(input=>input.value):[];
  if(preset==='selected'&&!sections.length){
-  el('basketballPdfStatus').textContent='Choose at least one section.';
+  status.textContent='Choose at least one section.';
   return;
  }
  const game=state,clock=stamp(game);
+ const filename='basketball-'+(preset==='one'?'box-score':'report')+'-'+id+'-q'+game.period+'-'+clock.replace(':','-')+'.pdf';
+ let tab=null,url=null;
  try{
-  basketballBoxScorePdf(game,clock,preset,sections).save(
-   'basketball-'+(preset==='one'?'box-score':'report')+'-'+id+'-q'+game.period+'-'+clock.replace(':','-')+'.pdf');
-  el('basketballPdfStatus').textContent='';
-  if(el('basketballPdfDialog').open)el('basketballPdfDialog').close();
+  const download=dialog.open&&el('basketballPdfDownloadOnly').checked;
+  // Reserve the tab on the click, before a large report takes time to build.
+  if(!download){
+   try{tab=window.open('about:blank','_blank');if(tab)tab.opener=null;}
+   catch{tab=null;}
+  }
+  const doc=basketballBoxScorePdf(game,clock,preset,sections);
+  if(download){doc.save(filename);dialog.close();return;}
+  doc.setProperties({title:filename.slice(0,-4)});
+  url=URL.createObjectURL(doc.output('blob'));
+  if(tab&&!tab.closed){
+   tab.location.replace(url);
+   // Do not revoke while the browser's PDF viewer is still using this file.
+   const reportUrl=url,reportTab=tab;
+   const poll=setInterval(()=>{if(reportTab.closed){clearInterval(poll);URL.revokeObjectURL(reportUrl);}},3000);
+   if(dialog.open)dialog.close();
+   return;
+  }
+  basketballPdfFallbackUrl=url;
+  const open=el('basketballPdfOpenLink'),save=el('basketballPdfDownloadLink');
+  open.href=save.href=url;
+  save.download=filename;
+  el('basketballPdfFallback').hidden=false;
+  status.textContent='The preview did not open automatically. Open the PDF or download a copy below.';
+  if(!dialog.open)dialog.showModal();
  }catch(error){
+  if(tab&&!tab.closed)tab.close();
+  if(url)URL.revokeObjectURL(url);
   console.error('Basketball PDF export failed',error);
-  scorerToast('Could not download the report. Try again.',true);
+  scorerToast('Could not create the report. Try again.',true);
  }
 }
 

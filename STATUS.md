@@ -34,3 +34,7 @@ Log what actually shipped and what was tested in the relevant issue or pull requ
 Basketball Scores links to **Report score checkpoint** on eligible upcoming and live games. A signed-in fan can post both scores and a quarter, halftime, or overtime in one step. The latest snapshot is shown separately as a time-stamped **Fan update**. It never changes the official scoreboard, the play log, or a final, and no fan update is shown on a final card.
 
 Release order: apply `supabase/20261210015500_fan_score_checkpoints.sql`, then publish the site changes. The existing board still loads if checkpoint reads fail. Verify with a synthetic upcoming or live basketball game, then mark the synthetic game final and verify the checkpoint disappears from the board. Don’t post a test score on a real matchup.
+
+## 2026-12-09: Basketball report printing
+
+The scorer's **PDF reports** opens the selected one-page, full, or custom PDF in a new browser tab rather than downloading by default. Use the PDF viewer to print. **Customize PDF → Download a copy instead** preserves the previous download workflow. If a new tab is blocked, the scorer shows links to open or download the same generated PDF. The PDF content and game state are unchanged.
