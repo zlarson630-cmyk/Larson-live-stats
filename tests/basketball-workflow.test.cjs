@@ -377,13 +377,62 @@ test('technical fouls track player or bench, preserve possession and support und
  assert.equal(a.ctx.basketballBoxScore(game).totals.away['24'].tf,1);
  game=await a.command('C H N');
  assert.equal(game.fouls.home,1);
- assert.equal(game.events[0].player,undefined);
+ assert.equal(game.events[0].player,'team');
  await a.ctx.undo();
  assert.equal(a.db.row().fouls.home,0);
  const basic=setup('basic');
  game=await basic.command('C H');
  assert.equal(game.events[0].player,null);
  assert.equal(game.fouls.home,1);
+});
+
+test('phone offers a team technical above the roster and saves it in OT without charging a player',async()=>{
+ const a=setup('full',{period:5,seconds:95,possession:'away'});
+ a.run("wfLayout='phone';wfRender()");
+ assert.match(a.node('wfPhoneTeams').innerHTML,/wfPhoneTechnical\('away'\)/);
+ a.ctx.wfPhoneTechnical('away');
+ assert.equal(a.node('phoneRoster').open,true);
+ assert.equal(a.node('phoneTeamTechnical').hidden,false);
+ assert.equal(a.node('phoneRosterSkip').textContent,'Cancel');
+ assert.match(a.node('phonePlayers').innerHTML,/#24 Visitor shooter/);
+ assert.equal(a.db.row().events.length,0);
+ const markup=fs.readFileSync('basketball.html','utf8');
+ assert.match(markup, /id="phoneTeamTechnical" onclick="wfToken\('N'\)" hidden>Team \/ bench technical<\/button><div id="phonePlayers">/);
+ await a.ctx.wfToken('N');
+ let game=a.db.row();
+ const technical=game.events[0];
+ assert.equal(a.node('phoneRoster').open,false);
+ assert.equal(technical.period,5);
+ assert.equal(technical.time,'1:35');
+ assert.equal(technical.team,'away');
+ assert.equal(technical.player,'team');
+ assert.equal(technical.foulType,'technical');
+ assert.equal(game.fouls.away,1);
+ assert.equal(game.offenseTeam,'home');
+ assert.equal(game.possession,'away');
+ assert.equal(a.ctx.basketballBoxScore(game).totals.away['24'],undefined);
+ assert.equal(a.ctx.basketballBoxScore(game).teams.away.tf,1);
+ assert.match(a.node('phoneLast').textContent,/Technical foul · Team \/ bench/);
+ assert.doesNotMatch(a.node('phoneLast').textContent,/#team/);
+ await a.ctx.undo();
+ assert.equal(a.db.row().events.length,0);
+ assert.equal(a.db.row().fouls.away,0);
+ await a.ctx.wfPhoneFoul('away');
+ assert.equal(a.node('phoneTeamTechnical').hidden,true);
+ assert.equal(a.node('phoneRosterSkip').textContent,'Player unknown');
+});
+
+test('phone technical still supports a person, and cancelling does not record a foul',async()=>{
+ const a=setup('streamlined');
+ a.run("wfLayout='phone';wfRender()");
+ a.ctx.wfPhoneTechnical('away');
+ a.ctx.wfSkip();
+ assert.equal(a.db.row().events.length,0);
+ a.ctx.wfPhoneTechnical('away');
+ await a.ctx.wfToken('24');
+ const game=a.db.row();
+ assert.equal(game.events[0].player,'24');
+ assert.equal(a.ctx.basketballBoxScore(game).totals.away['24'].tf,1);
 });
 
 test('Next period starts quarter-format overtime and double overtime at 4:00',async()=>{
@@ -452,7 +501,7 @@ test('custom college halves load each duration and use five-minute overtime by d
  assert.equal(a.ctx.basketballPeriodLabel(a.db.row()),'OT');
 });
 
-test('scorer notes remain editable after final and feedback prompts once the score is locked',async()=>{
+test('scorer notes and optional feedback remain editable after final without blocking the report',async()=>{
  const a=setup();
  const dialog=a.node('basketballGameText');
  dialog.showModal=()=>{dialog.open=true;};
@@ -465,6 +514,10 @@ test('scorer notes remain editable after final and feedback prompts once the sco
 
  await a.ctx.markBasketballFinal();
  assert.equal(a.db.row().libraryStatus,'completed');
+ assert.equal(dialog.open,false);
+ assert.equal(a.node('basketballFinalReports').hidden,false);
+ assert.equal(a.ctx.document.activeElement,a.node('basketballFinalDownload'));
+ a.ctx.openBasketballGameText('scorerFeedback');
  assert.equal(dialog.open,true);
  assert.equal(a.node('basketballGameTextTitle').textContent,'Postgame feedback');
  a.node('basketballFeedbackWell').value='Keyboard scoring';
@@ -747,18 +800,18 @@ test('Next period can switch the arrow or keep it without changing the team in p
 });
 
 test('live box score sorts by jersey by default or points, with unassigned last',async()=>{
- const a=setup('streamlined',{rosters:{home:[{number:'11'},{number:'3'},{number:'2'}],away:[]}});
+ const a=setup('streamlined',{events:[{id:'legacy-unassigned',kind:'foul',team:'home',period:1,time:'8:00',player:null}],rosters:{home:[{number:'11'},{number:'3'},{number:'2'}],away:[]}});
  await a.command('Y 11');
  await a.command('H J 3');
- assert.equal(a.db.row().events.length,1);
+ assert.equal(a.db.row().events.length,2);
  await a.command('03');
  await a.command('H J 02');
  await a.command('C H N');
  const html=()=>a.node('wfBox').innerHTML;
- assert.match(html(),/#2<\/button>.*#3<\/button>.*#11<\/button>.*Unassigned<\/th>/);
+ assert.match(html(),/#2<\/button>.*#3<\/button>.*#11<\/button>.*Team<\/th>.*Unassigned<\/th>/);
  a.node('wfBoxSort').value='points';
  a.ctx.wfRenderBox();
- assert.match(html(),/#11<\/button>.*#2<\/button>.*#3<\/button>.*Unassigned<\/th>/);
+ assert.match(html(),/#11<\/button>.*#2<\/button>.*#3<\/button>.*Team<\/th>.*Unassigned<\/th>/);
 });
 
 test('saving a live assist switches offense, and undo respects the arrow and later manual selections',async()=>{
@@ -1425,4 +1478,47 @@ test('fallback keyboard entry waits for the server and does not claim local succ
  assert.equal(a.db.row().scores.home,0);
  release();await save;
  assert.equal(a.db.row().scores.home,2);
+});
+
+
+test('school-wide scorer keeps the confirmed final report when school-wide access ends',async()=>{
+ const a=setup('full',{period:5,seconds:0,scores:{home:68,away:65}});
+ const liveRead=a.ctx.Live.read, client=a.ctx.Live.client;
+ let update,applyReadDrop=false;
+ client.auth={getSession:async()=>({data:{session:{user:{id:'A'}}}})};
+ a.ctx.Live.read=(arg,table,code)=>table==='live_games'&&applyReadDrop?null:liveRead(arg,table,code);
+ a.ctx.Live.publicState=row=>({...row.state,events:[],rosters:{},libraryStatus:undefined});
+ a.ctx.Live.watch=(_,cb)=>{update=cb;return ()=>{};};
+ await a.ctx.joinGame('ABC123');
+ assert.equal(a.node('basketballFinalReports').hidden,true);
+ await a.ctx.markBasketballFinal();
+ const confirmed=a.db.row();
+ applyReadDrop=true;
+ await update({state:confirmed});
+ assert.equal(a.run('canWrite()'),false);
+ assert.equal(a.node('basketballFinalReports').hidden,false);
+ assert.equal(a.node('basketballFinalFeedback').hidden,true);
+ assert.equal(a.run('basketballPdfGame().libraryStatus'),'completed');
+ assert.equal(a.run('basketballPdfGame().rosters.home[0].name'),'Shooter');
+ assert.equal(a.run('state.events.length'),0);
+ assert.deepEqual(a.run('basketballPdfGame().scores'),confirmed.scores);
+ assert.equal(await a.ctx.toggleClock(),false);
+ a.ctx.goHome();
+ assert.equal(a.run('basketballPdfGame()'),null);
+});
+
+test('the final report panel survives an authorized reopen, but stays hidden for spectators',async()=>{
+ const game={libraryStatus:'completed',period:5,seconds:0,scores:{home:68,away:65}};
+ const a=setup('full',game);
+ let privateView=true;
+ const liveRead=a.ctx.Live.read;
+ a.ctx.Live.read=(arg,table,code)=>table==='live_games'&&!privateView?null:liveRead(arg,table,code);
+ a.ctx.Live.client.auth={getSession:async()=>({data:{session:{user:{id:'A'}}}})};
+ a.ctx.Live.publicState=row=>({...row.state,events:[],rosters:{},libraryStatus:undefined});
+ await a.ctx.joinGame('ABC123');
+ assert.equal(a.node('basketballFinalReports').hidden,false);
+ privateView=false;
+ await a.ctx.joinGame('ABC123');
+ assert.equal(a.node('basketballFinalReports').hidden,true);
+ assert.equal(a.run('basketballPdfGame()'),null);
 });

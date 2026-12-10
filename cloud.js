@@ -1,10 +1,18 @@
 let cloudMode=false,owner=false,ownerId=null,stopWatch=null,sessionEpoch=0,writeQueue=Promise.resolve(),pendingWrites=0;
 const localHome=goHome,baseRender=render;
+let basketballFinalReportSnapshot=null;
+function basketballPdfGame(){
+ if(canWrite())return state&&state.libraryStatus!=='trash'?state:null;
+ return basketballFinalReportSnapshot?.game===id&&ownerId&&basketballFinalReportSnapshot.viewer===ownerId?basketballFinalReportSnapshot.state:null;
+}
 let basketballFastWaiting=false,retryBasketballSave=null,basketballProjection=null,basketballVisibleProjection=null,basketballConflict=false;
 // Default for desktop scoring keys; preserve a per-link confirmed-save fallback.
 const basketballFastKeys=new URLSearchParams(location.search).get('fastScore')!=='0';
 function basketballOptimisticPending(confirmed){return basketballVisibleProjection&&(basketballVisibleProjection.version??0)>(confirmed.version??0);}
 function showBasketballAcknowledgment(confirmed){
+ // A school-wide scorer can lose scorer access after Final. Only retain the
+ // server-confirmed snapshot, for this game and authenticated tab session.
+ if(confirmed.libraryStatus==='completed'&&ownerId)basketballFinalReportSnapshot={game:id,viewer:ownerId,state:structuredClone(confirmed)};
  const ahead=basketballOptimisticPending(confirmed);
  state=ahead?basketballVisibleProjection:confirmed;
  // Don't rebuild the entry UI (including focus) for an older background receipt.
@@ -102,12 +110,12 @@ function updateAccess(){
   if(!canWrite()||gameLocked(state))closePicker();
 }
 render=function(){baseRender();updateAccess();if(cloudMode)el('overlay').href='overlay.html?game='+id;else el('overlay').href='overlay.html?game='+id+'&local=1';};
-function stopCloud(){el('basketballReviewChanges').hidden=true;basketballConflict=false;basketballProjection=null;basketballVisibleProjection=null;setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
+function stopCloud(){basketballFinalReportSnapshot=null;el('basketballReviewChanges').hidden=true;basketballConflict=false;basketballProjection=null;basketballVisibleProjection=null;setBasketballSaveStatus('');sessionEpoch++;stopWatch?.();stopWatch=null;cloudMode=false;owner=false;ownerId=null;}
 async function signIn(){
  try{if(!Live.client)throw Error('Cloud library unavailable');const {error}=await Live.client.auth.signInWithPassword({email:el('email').value.trim(),password:el('password').value});el('password').value='';if(error)throw error;syncStatus('Signed in');if(id&&cloudMode)await joinGame(id);}
  catch(e){syncStatus(e.message);}
 }
-async function signOut(){if(!Live.client)return;if(pendingWrites){alert('Wait for the current save to finish.');return;}await Live.client.auth.signOut();owner=false;closePicker();if(cloudMode&&id)await joinGame(id);syncStatus('Signed out · public viewing');}
+async function signOut(){if(!Live.client)return;if(pendingWrites){alert('Wait for the current save to finish.');return;}await Live.client.auth.signOut();basketballFinalReportSnapshot=null;owner=false;closePicker();if(cloudMode&&id)await joinGame(id);syncStatus('Signed out · public viewing');}
 joinGame=async function(code){
  if(pendingWrites){alert('Wait for the current save to finish.');return;}
  const next=String(code||'').trim().toUpperCase();
@@ -140,6 +148,7 @@ joinGame=async function(code){
      if(fresh){
       if(fresh.state.version!=null&&fresh.state.version===state?.version)return;
       state=fresh.state;
+      if(state.libraryStatus!=='completed')basketballFinalReportSnapshot=null;
       if(state.libraryStatus==='scheduled'){location.assign(Pregame.portal(next));return;}
      }else{owner=false;state=Live.publicState(publicRow);}
      render();
@@ -273,5 +282,5 @@ write=function(fn,gameTextField,recovered,{optimistic=false}={}){
  return basketballFastKeys&&optimistic?Promise.resolve(true):task;
 };
 // Session changes immediately remove scorer controls; RLS remains authoritative.
-Live.client?.auth.onAuthStateChange((event,session)=>{el('authStatus').textContent=session?'Signed in as '+session.user.email:'Sign in to score.';if(!session||(ownerId&&session.user.id!==ownerId)){owner=false;ownerId=null;retryBasketballSaveNow();basketballVisibleProjection=null;setBasketballSaveStatus('');if(cloudMode&&state){state={...state,events:[],rosters:{}};render();}updateAccess();}});
+Live.client?.auth.onAuthStateChange((event,session)=>{el('authStatus').textContent=session?'Signed in as '+session.user.email:'Sign in to score.';if(!session||(ownerId&&session.user.id!==ownerId)){basketballFinalReportSnapshot=null;owner=false;ownerId=null;retryBasketballSaveNow();basketballVisibleProjection=null;setBasketballSaveStatus('');if(cloudMode&&state){state={...state,events:[],rosters:{}};render();}updateAccess();}});
 (async()=>{if(Live.client){const {data}=await Live.client.auth.getSession();el('authStatus').textContent=data.session?'Signed in as '+data.session.user.email:'Sign in to score.';}const params=new URLSearchParams(location.search);el('localMode').checked=false;if(params.get('local')==='1')syncStatus('Older device game: use My Profile to import it to your account.');else if(params.get('game'))joinGame(params.get('game'));})();
