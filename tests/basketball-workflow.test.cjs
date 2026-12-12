@@ -1522,3 +1522,13 @@ test('the final report panel survives an authorized reopen, but stays hidden for
  assert.equal(a.node('basketballFinalReports').hidden,true);
  assert.equal(a.run('basketballPdfGame()'),null);
 });
+
+test('clock badges follow starts, stops, expiration and finals across scorer layouts',()=>{
+ const a=setup();
+ for(const [running,seconds,finished,label] of [[false,45,false,'STOPPED'],[true,45,false,'RUNNING'],[true,0,false,'STOPPED'],[false,0,true,'FINAL']]){
+  a.run(`Object.assign(state,{running:${running},seconds:${seconds},startedAt:Date.now(),finished:${finished}});tickBasketballClock()`);
+  for(const id of ['desktopClockState','phoneClockState','broadcastClockState']){
+   assert.ok(a.node(id).textContent.endsWith(label));
+  }
+ }
+});
