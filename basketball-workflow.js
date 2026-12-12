@@ -435,6 +435,7 @@ function wfRender(){
  el('score').dataset.controls=phone?'phone':'computer';
  el('wfLayout').value=wfLayout;
  wfRenderPhone();
+ wfClockStatus();
  const panel=el('wfPanel');
  panel.style.setProperty('--wf-jersey',uniform(team));
  panel.style.setProperty('--wf-ink',uniformInk(team));
@@ -1390,8 +1391,20 @@ function wfPhoneTechnical(team){
 async function wfPhoneFoul(team){if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;wfDraft={action:'foul',team,player:null,phone:true,stage:'phonePlayer',trail:['Personal foul']};if(!await wfCommit(wfDraft)){wfDraft=null;}wfRender();}
 async function wfPhoneTimeout(team){if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;if(await wfCommit({action:'timeout',team,phone:true}))wfFinish('Timeout saved.');}
 window.addEventListener('resize',()=>{if(state)wfRender();});
+// Read the same countdown as the digits. A zero clock can still have running set.
+function wfClockStatus(){
+ if(!state)return;
+ const phase=state.finished||state.libraryStatus==='completed'?'final':
+  state.running&&remaining(state)>0?'running':'stopped';
+ for(const id of ['desktopClockState','phoneClockState','broadcastClockState']){
+  const badge=el(id);
+  if(!badge||badge.dataset.phase===phase)continue;
+  badge.dataset.phase=phase;
+  badge.textContent=phase==='running'?'▶︎ RUNNING':phase==='final'?'FINAL':'Ⅱ STOPPED';
+ }
+}
 const wfBaseClockTick=tickBasketballClock;
-tickBasketballClock=function(){wfBaseClockTick();if(state&&el('wfPhoneClock'))el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);};
+tickBasketballClock=function(){wfBaseClockTick();wfClockStatus();if(state&&el('wfPhoneClock'))el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);};
 
 async function wfPhoneTracking(all){
  if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;
