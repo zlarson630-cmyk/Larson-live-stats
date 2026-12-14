@@ -53,3 +53,7 @@ After **Mark Final** is saved, **Final reports** is visible at the top of the sc
 ## 2026-12-09: NIC-10 varsity standings
 
 Published `nic-10-standings.html`, linked from the basketball scoreboard. Both divisions have all ten schools, conference and overall records, streaks, points for/against and links to the original MaxPreps standings. The boys snapshot was updated by MaxPreps Dec. 8 at 4:49 p.m. CT; girls Dec. 9 at 9:46 a.m. CT. The Dec. 9 Jefferson–Guilford reported final is linked separately, not folded into the source records. This is a dated snapshot, not a live MaxPreps feed. No scorer data, authorization or league demo behavior changed.
+
+## 2026-12-13: One-tap basketball score graphics
+
+The scorer exposes **Export halftime graphic** when the first half ends and **Export final graphic** alongside the existing final reports after a confirmed final. Each creates a shareable PNG with the game score, available period totals, team comparisons and each team's recorded scoring leader. Mobile uses the file share sheet when supported; otherwise the browser downloads the file. Team logos use initials if unavailable. No scores are posted and no game data or permissions are changed. Scorebook mode omits untracked percentages; mismatched play logs do not produce invented detail. The graphics do not replace printable PDFs.
