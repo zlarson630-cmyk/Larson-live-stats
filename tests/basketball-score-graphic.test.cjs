@@ -30,8 +30,8 @@ test('final: saves use actual scores, 0 is valid, and include overtime',()=>{
  assert.equal(card.moment,'final');
  assert.equal(card.labels.at(-1),'OT');
  assert.equal(card.teams[1].periods[4],3);
- assert.equal(card.teams[1].leader.name,'Starter');
- assert.equal(card.teams[1].leader.points,6);
+ assert.equal(card.teams[1].leaders[0].name,'Starter');
+ assert.equal(card.teams[1].leaders[0].points,6);
  assert.equal(api.stage({...g,scores:{home:0,away:0}}),'halftime');
  assert.equal(api.stage({...g,scores:{home:0,away:null}}),null);
 });
@@ -43,6 +43,21 @@ test('scorebook avoids attempt math; a mismatched log does not invent splits',()
  const bad=api.model({...g,scores:{away:7,home:2}});
  assert.equal(bad.teams[0].score,7);
  assert.equal(bad.teams[0].periods[0],null);
- assert.equal(bad.teams[0].leader,null);
+ assert.equal(bad.teams[0].leaders.length,0);
  assert.equal(bad.teams[1].stats.length,0);
+});
+
+test('both cards rank five scorers per team independently and don’t pad short lists',()=>{
+ const g=game();
+ const scored=[play('away',1,1,'4'),play('away',1,2,'5'),play('away',2,2,'8'),
+  play('away',1,2,'7'),play('away',2,3,'3'),play('away',2,3,'10'),play('home',2,2,'2')];
+ scored.push(play('away',2,3,null));
+ const scoredGame={...g,events:scored,scores:{away:16,home:2}};
+ for(const view of [scoredGame,{...scoredGame,libraryStatus:'completed'}]){
+  const card=api.model(view);
+  assert.deepEqual(Array.from(card.teams[0].leaders,p=>p.name),['#3','#10','#5','#7','#8']);
+  assert.deepEqual(Array.from(card.teams[0].leaders,p=>p.points),[3,3,2,2,2]);
+  assert.equal(card.teams[1].leaders.length,1);
+ }
+ assert.equal(api.model({...scoredGame,scoringMode:'basic',events:scored.map(e=>({...e,individualTracking:false}))}).teams[0].leaders.length,0);
 });
