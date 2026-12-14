@@ -31,9 +31,11 @@ const BasketballScoreGraphic=(()=>{
     const name=SoccerBrand.name(game,t)||(t==='home'?'Home':'Away');
     const entries=Object.entries(totals[t]).filter(([n,p])=>/^\d{1,2}$/.test(n)&&p.pts>0)
       .sort((a,b)=>b[1].pts-a[1].pts||Number(a[0])-Number(b[0])||a[0].localeCompare(b[0]));
-    const lead=coverage.players&&known&&entries[0];
-    const num=lead&&lead[0],p=lead&&lead[1];
-    const rosterName=num&&(game.rosters?.[t]||[]).find(v=>String(v.number)===num)?.name;
+    const leaders=coverage.players&&known?entries.slice(0,5).map(([num,player])=>{
+     const rosterName=(game.rosters?.[t]||[]).find(v=>String(v.number)===num)?.name;
+     return {name:rosterName||'#'+basketballJerseyLabel(num),points:player.pts,
+      detail:coverage.advanced?[player.reb+' REB',player.ast+' AST']:[]};
+    }):[];
     const shots=coverage.makesOnly
      ? [['2-PT MADE',stats.fgm-stats.tm],['3-PT MADE',stats.tm],['FT MADE',stats.ftm]]
      : [['FIELD GOALS',stats.fgm,stats.fga],['3-POINTERS',stats.tm,stats.ta],['FREE THROWS',stats.ftm,stats.fta]];
@@ -41,8 +43,7 @@ const BasketballScoreGraphic=(()=>{
     return {name,short:brand.shortName||name,score,known,periods:labels.map((_,i)=>known?(periods[t][i+1]||0):null),
      accent:[brand.scheme?.accent,brand.scheme?.jersey,game.colors?.[t]].find(v=>/^#[\da-f]{6}$/i.test(v||'')),
      logo:game.logos?.[t]||brand.logo||'',stats:bothComplete?[...shots,...advanced.filter(([,v])=>Number.isInteger(v))]:[],
-     leader:lead?{name:rosterName||'#'+basketballJerseyLabel(num),points:p.pts,
-      detail:coverage.advanced?[p.reb+' REB',p.ast+' AST']:[],tied:entries[1]?.[1].pts===p.pts}:null};
+     leaders};
    })};
  }
  const logoCache=new Map();
@@ -76,9 +77,9 @@ const BasketballScoreGraphic=(()=>{
    ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(s,x,y);
   };
   const statsRows=card.teams[0].stats.length;
-  const showLeaders=card.teams.some(t=>t.leader);
+  const leaderRows=Math.max(...card.teams.map(t=>t.leaders.length));
   const statsEnd=608+(statsRows?66+statsRows*51:42);
-  const H=statsEnd+(showLeaders?205:38)+67;
+  const H=statsEnd+(leaderRows?103+leaderRows*48:38)+67;
   ctx.canvas.width=W;ctx.canvas.height=H;
   rect(0,0,W,H,'#10151e');rect(17,17,W-34,H-34,'#151e2c');
   const glow=ctx.createLinearGradient(17,95,W-17,550);
@@ -141,15 +142,22 @@ const BasketballScoreGraphic=(()=>{
     });
    });
   }else text('Detailed stats unavailable for this score',center,626,24,{align:'center',color:muted});
-  if(showLeaders){
+  if(leaderRows){
    rect(left,statsEnd,right-left,2,line);
-   text('SCORING LEADERS',center,statsEnd+47,27,{align:'center',color:muted});
+   text('SCORING LEADERS',center,statsEnd+43,27,{align:'center',color:muted});
    card.teams.forEach((t,i)=>{
-    const x=i?566:62;
-    text(t.short.toUpperCase(),x,statsEnd+78,22,{color:muted,max:448});
-    text(t.leader?.name||'Not available',x,statsEnd+124,40,{condensed:true,max:450});
-    if(t.leader)text([t.leader.points+' PTS',...t.leader.detail,t.leader.tied?'TIED LEAD':null].filter(Boolean).join('  /  '),
-     x,statsEnd+166,27,{color:muted,max:445});
+    const x=i?565:60,edge=i?1020:515,accent=t.accent||(i?'#ff5165':'#6aa5ff');
+    text(t.short.toUpperCase(),x,statsEnd+75,23,{color:muted,max:450});
+    rect(x,statsEnd+86,edge-x,3,accent);
+    if(!t.leaders.length)text('No player scoring recorded',x,statsEnd+122,25,{color:muted,max:450});
+    t.leaders.forEach((player,index)=>{
+     const y=statsEnd+119+48*index;
+     const detail=player.detail.join('  /  ');
+     text(player.name,x,y,29,{condensed:true,max:detail?253:367});
+     if(detail)text(detail,edge-74,y,20,{condensed:true,align:'right',color:muted,max:124});
+     text(player.points+' PTS',edge,y,24,{condensed:true,align:'right',max:67});
+     rect(x,y+12,edge-x,1,line);
+    });
    });
   }
   rect(left,H-72,right-left,2,line);
