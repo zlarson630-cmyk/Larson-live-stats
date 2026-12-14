@@ -1404,7 +1404,7 @@ function wfClockStatus(){
  }
 }
 const wfBaseClockTick=tickBasketballClock;
-tickBasketballClock=function(){wfBaseClockTick();wfClockStatus();if(state&&el('wfPhoneClock'))el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);};
+tickBasketballClock=function(){wfBaseClockTick();if(state?.running&&state.period===basketballRegulationPeriods(state.clockFormat)/2&&remaining(state)===0&&el('basketballHalftimeGraphic').hidden)window.renderBasketballScoreGraphicActions?.();wfClockStatus();if(state&&el('wfPhoneClock'))el('wfPhoneClock').textContent=basketballPeriodLabel(state)+' · '+stamp(state);};
 
 async function wfPhoneTracking(all){
  if(wfBusy||wfDraft||!canWrite()||gameLocked(state))return;
