@@ -57,3 +57,8 @@ Published `nic-10-standings.html`, linked from the basketball scoreboard. Both d
 ## 2026-12-13: One-tap basketball score graphics
 
 The scorer exposes **Export halftime graphic** when the first half ends and **Export final graphic** alongside the existing final reports after a confirmed final. Each creates a shareable PNG with the game score, available period totals, team comparisons and up to five recorded scoring leaders per team (ranked by points, with rebounds and assists when tracked). Mobile uses the file share sheet when supported; otherwise the browser downloads the file. Team logos use initials if unavailable. No scores are posted and no game data or permissions are changed. Scorebook mode omits untracked percentages; mismatched play logs do not produce invented detail. The graphics do not replace printable PDFs.
+
+
+## 2026-12-16: Insert play rebound types
+
+In **Game Flow → Insert play**, choose **Offensive rebound**, **Defensive rebound**, or **Team rebound**. A team rebound still needs offensive/defensive classification, but no jersey is credited. Existing plays are not reclassified. Inserting a rebound does not change the live clock, score, or possession.

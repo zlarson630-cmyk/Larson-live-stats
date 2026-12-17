@@ -7,12 +7,17 @@ const blocker=document.createElement('select');
 blockerLabel.append(blocker);
 insertForm.elements.player.closest('label').after(blockerLabel);
 function insertPlayers() {
- const {team, player, play} = insertForm.elements;
+ const {team, player, play, reboundType} = insertForm.elements;
+ const teamRebound=play.value==='team-rebound';
+ el('flowInsertReboundType').hidden=!teamRebound;
+ reboundType.disabled=!teamRebound;
+ reboundType.required=teamRebound;
+ if(!teamRebound)reboundType.value='';
  player.replaceChildren(new Option('Unassigned', ''), ...(state.rosters?.[team.value] || []).map(p =>
   new Option('#' + basketballJerseyLabel(p.number) + ' ' + (p.name || ''), p.number)));
  blockerLabel.hidden=!play.value.startsWith('blocked');
  if(!blockerLabel.hidden) blocker.replaceChildren(new Option('Unassigned',''),...(state.rosters?.[team.value==='away'?'home':'away']||[]).map(p=>new Option('#'+basketballJerseyLabel(p.number)+' '+(p.name||''),p.number)));
- player.disabled = play.value === 'timeout';
+ player.disabled = play.value === 'timeout' || teamRebound;
 }
 function openFlowInsert() {
  if (!state || !canWrite() || gameLocked(state)) return;
@@ -38,9 +43,16 @@ insertForm.onsubmit = async event => {
  const [minutes,secs] = time.split(':').map(Number);
  const seconds = minutes * 60 + secs, team = fields.team.value;
  const shot = /^(score|miss|blocked)([123])$/.exec(fields.play.value);
- const kind = shot ? (shot[1]==='blocked'?'miss':shot[1]) : fields.play.value;
+ const action = fields.play.value;
+ const rebound = /^(offensive|defensive|team)-rebound$/.exec(action);
+ const reboundType = rebound?.[1] === 'team' ? fields.reboundType.value : rebound?.[1];
+ if (rebound && !['offensive','defensive'].includes(reboundType)) {
+  el('flowInsertStatus').textContent = 'Choose offensive or defensive for the team rebound.'; return;
+ }
+ const kind = rebound ? 'rebound' : shot ? (shot[1]==='blocked'?'miss':shot[1]) : action;
  const play = {id: makeId()+Date.now(), team, period, time, seconds, kind};
  if (shot) Object.assign(play,{points:Number(shot[2]),scorer:fields.player.value || null});
+ else if (rebound) Object.assign(play,{reboundType,player:rebound[1]==='team'?'team':fields.player.value||null});
  else if (kind !== 'timeout') play.player = fields.player.value || 'team';
  if (shot?.[1]==='blocked') play.block={team:team==='home'?'away':'home',player:blocker.value||null};
  if (seconds > basketballPeriodSeconds(state,period)) {
