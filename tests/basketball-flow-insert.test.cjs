@@ -3,10 +3,10 @@ const source=fs.readFileSync('basketball-flow-insert.js','utf8'),html=fs.readFil
 function fixture(){
  let banned=false,seq=0;
  function field(value=''){return {value,replaceChildren(...items){this.value=items[0].value;},add(){},closest:()=>({after(){}})};}
- const fields={team:field('home'),player:field('12'),play:field('score2'),clock:field('3:20'),period:field('2'),reboundType:field()};
+ const fields={team:field('home'),player:field('12'),play:field('score2'),clock:field('3:20'),period:field('2'),reboundType:field(),related:field()};
  const button={disabled:false};
  const form={elements:fields,querySelector:()=>button,addEventListener(){}};
- const nodes={flowInsertForm:form,flowInsertReboundType:{},flowInsertStatus:{},flowInsert:{close(){}}};
+ const nodes={flowInsertForm:form,flowInsertReboundType:{},flowInsertRelated:{},flowInsertRelatedLabel:{},flowInsertStatus:{},flowInsert:{close(){}}};
  const state={period:4,scores:{home:55,away:50},running:false,seconds:20,possession:'away',events:[{id:'latest',period:4,time:'0:20'}],rosters:{home:[{number:'12'}],away:[{number:'3'}]}};
  const get=k=>nodes[k];
  const c=vm.createContext({el:get,document:{getElementById:get,createElement(){return {...field(),append(){}};}},state,id:'FAKE01',canWrite:()=>!banned,gameLocked:()=>false,basketballJerseyLabel:x=>x,basketballPeriodSeconds:()=>480,makeId:()=>String(++seq),scorerToast(){},write:async f=>{f(state);return true;},Option:class{constructor(text,value){Object.assign(this,{text,value});}}});
@@ -49,4 +49,32 @@ test('box score credits team rebounds to the team row, not the selected player',
  assert.equal(box.teams.home.oreb,1);assert.equal(box.teams.home.dreb,1);
  assert.equal(box.teams.home.reb,2);assert.equal(box.totals.home.team.dreb,1);
  assert.equal(box.totals.home['12'].reb,1);assert.equal(box.totals.home['12'].dreb,0);
+});
+test('assist links to a made field goal once and cannot credit its shooter',async()=>{
+ const f=fixture();
+ f.state.events.push({id:'make',kind:'score',team:'home',points:2,period:2,time:'4:00',scorer:'24',pendingDetail:'assist'},
+  {id:'free',kind:'score',team:'home',points:1,period:2,time:'2:00',scorer:'24'});
+ f.pick('assist','12');f.fields.related.value='free';await f.save();
+ assert.equal(f.state.events.at(-1).assist,undefined);
+ f.fields.related.value='make';await f.save();
+ assert.equal(f.state.events[1].assist,'12');assert.equal(f.state.events[1].pendingDetail,undefined);
+ assert.equal(f.state.events.length,3);assert.equal(f.state.scores.home,55);
+ await f.save();assert.equal(f.state.events.length,3);
+ f.state.events.push({id:'self',kind:'score',team:'home',points:3,period:2,time:'1:00',scorer:'12'});
+ f.pick('assist','12');f.fields.related.value='self';await f.save();
+ assert.match(f.nodes.flowInsertStatus.textContent,/own basket/);
+});
+test('steal can link to an opposing turnover or be inserted alone without duplicating a turnover',async()=>{
+ const f=fixture();
+ f.state.events.push({id:'other',kind:'turnover',team:'away',period:2,time:'4:00',pendingDetail:'steal'},
+  {id:'own',kind:'turnover',team:'home',period:2,time:'4:00'});
+ f.pick('steal','12');f.fields.related.value='own';await f.save();
+ assert.equal(f.state.events[2].steal,undefined);
+ f.fields.related.value='other';await f.save();
+ assert.equal(f.state.events[1].steal.team,'home');assert.equal(f.state.events[1].steal.player,'12');
+ assert.equal(f.state.events.length,3);assert.equal(f.state.events[1].pendingDetail,undefined);
+ f.pick('steal','12');f.fields.related.value='__standalone__';await f.save();
+ assert.equal(f.state.events.filter(e=>e.kind==='turnover').length,2);
+ assert.equal(f.state.events.filter(e=>e.kind==='steal').length,1);
+ assert.equal(f.state.possession,'away');assert.equal(f.state.seconds,20);
 });
