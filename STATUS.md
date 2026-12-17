@@ -64,3 +64,8 @@ The scorer exposes **Export halftime graphic** when the first half ends and **Ex
 In **Game Flow → Insert play**, choose **Offensive rebound**, **Defensive rebound**, or **Team rebound**. A team rebound still needs offensive/defensive classification, but no jersey is credited. Existing plays are not reclassified. Inserting a rebound does not change the live clock, score, or possession.
 
 **Insert play** also supports **Assist** (link a made field goal) and **Steal** (link an opponent turnover or record the steal alone). These credits do not add points or duplicate turnovers.
+
+## 2026-12-17: Game Flow rebound correction and Block entry
+
+- Edit an existing rebound in Game Flow to change its offensive/defensive classification without deleting the play. A rebound attached to a missed shot has its own Edit rebound control. Changing its side requires choosing the correct credit.
+- Insert play has one Block option. It can credit an existing opponent miss or save only the block without inventing a shot. No changes to live data are needed to release these controls.

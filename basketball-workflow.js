@@ -1020,10 +1020,10 @@ render=function(){
  renderBasketballClockEditor();
 };
 playLabel=function(e){
- const labels={'jump-ball':'Jump ball',rebound:'Rebound',turnover:'Turnover',steal:'Steal',block:'Block'};
+ const labels={'jump-ball':'Jump ball',rebound:e.reboundType==='defensive'?'Defensive rebound':e.reboundType==='offensive'?'Offensive rebound':'Rebound',turnover:'Turnover',steal:'Steal',block:'Block'};
  let label=e.openingTip?'Opening tip':e.kind==='foul'&&e.foulType==='technical'?'Technical foul':labels[e.kind]||wfOriginalLabel(e);
  if(e.player&& !['score','miss'].includes(e.kind))label+=' · '+(e.player==='team'?(e.foulType==='technical'?'Team / bench':'Team'):'#'+basketballJerseyLabel(e.player));
- if(e.kind==='rebound'&&e.player===null)label=(e.reboundType==='defensive'?'Defensive':'Offensive')+' rebound · Review later';
+ if(e.kind==='rebound'&&e.player===null)label+=' · Review later';
  if(e.rebound){
   const player=e.rebound.player;
   label+=' · '+e.rebound.type+' rebound '+SoccerBrand.name(state,wfLinkedReboundTeam(e))+' · '+(player===null?'Review later':player==='team'?'Team':'#'+basketballJerseyLabel(player));
@@ -1043,6 +1043,7 @@ eventHtml=function(e){
   const label=detail==='blockPlayer'?'block':detail==='assist'?'assist':detail==='steal'?'steal':'rebound';
   html=html.replace('<div class="flowActions">','<div class="flowActions"><button class="pending" onclick="wfReviewDetail(\''+escapeHtml(e.id)+'\')">Review '+label+'</button>');
  }
+ if(e.rebound)html=html.replace('<div class="flowActions">','<div class="flowActions"><button onclick="openFlowRebound(\''+escapeHtml(e.id)+'\')">Edit rebound</button>');
  const pendingRebound=wfHasPendingRebound(e);
  if(pendingRebound)html=html.replace('<div class="flowActions">','<div class="flowActions"><button class="pending" onclick="wfReviewRebound(\''+escapeHtml(e.id)+'\')">Assign rebounder</button>');
  if(e.kind==='miss')html=html.replace('<div class="flowActions">','<div class="flowActions"><button '+(!wfIsFull(wfMode(state))?'disabled title="Available in Full Suite" ':'')+'onclick="wfEditOutcome(\''+escapeHtml(e.id)+'\')">Rebound / block</button>');
@@ -1089,8 +1090,9 @@ undo=async function(){
  }
  return wfOriginalUndo();
 };
-correctEvent=async function(eid){
+correctEvent=async function(eid,removeRebound=false){
  const e=state.events.find(e=>e.id===eid);
+ if(e?.kind==='rebound'&&!removeRebound)return openFlowRebound(eid);
  if(e?.kind==='jump-ball'){
   if(!confirm('Remove this jump ball from Game Flow?'))return;
   await wfSave(s=>{
