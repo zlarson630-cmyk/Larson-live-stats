@@ -62,3 +62,5 @@ The scorer exposes **Export halftime graphic** when the first half ends and **Ex
 ## 2026-12-16: Insert play rebound types
 
 In **Game Flow → Insert play**, choose **Offensive rebound**, **Defensive rebound**, or **Team rebound**. A team rebound still needs offensive/defensive classification, but no jersey is credited. Existing plays are not reclassified. Inserting a rebound does not change the live clock, score, or possession.
+
+**Insert play** also supports **Assist** (link a made field goal) and **Steal** (link an opponent turnover or record the steal alone). These credits do not add points or duplicate turnovers.
