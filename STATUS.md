@@ -57,3 +57,10 @@ Published `nic-10-standings.html`, linked from the basketball scoreboard. Both d
 ## 2026-12-13: One-tap basketball score graphics
 
 The scorer exposes **Export halftime graphic** when the first half ends and **Export final graphic** alongside the existing final reports after a confirmed final. Each creates a shareable PNG with the game score, available period totals, team comparisons and up to five recorded scoring leaders per team (ranked by points, with rebounds and assists when tracked). Mobile uses the file share sheet when supported; otherwise the browser downloads the file. Team logos use initials if unavailable. No scores are posted and no game data or permissions are changed. Scorebook mode omits untracked percentages; mismatched play logs do not produce invented detail. The graphics do not replace printable PDFs.
+
+
+## 2026-12-16: Quick Score and first-half replay (in review)
+
+- In an active, assigned basketball game, at a stoppage with all saves confirmed: **Game controls → Quick Score · halftime**. Enter the official halftime score. Earlier plays and any recorded second-half points stay attached to the same game. An in-progress second-half clock is not reset.
+- **Game Flow → Backfill first-half stats** accepts replay rows. Use only missing plays, reconcile with the official book, and confirm that the entered scoring matches the missing points for both teams before saving. The official score, game clock, and current foul counts stay unchanged. Stats can remain partial even after matching the score.
+- Backfill while the clock is stopped and before marking Final. Finalized games keep the existing edit lock. No database migration or new permissions. Do not test with an actual live matchup.

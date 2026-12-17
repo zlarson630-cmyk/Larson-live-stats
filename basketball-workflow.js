@@ -505,7 +505,7 @@ function wfRender(){
  wfRenderLineups();
 }
 function wfCoverage(game){
- if(game.statCoveragePartial)return 'Tracking changed during this game. Some shooting and advanced totals cover only part of the game.';
+ if(game.statCoveragePartial)return 'Some shooting and advanced totals cover only part of the game.';
  if(basketballPhoneAttempts(game))return 'Made and missed shots are tracked.';
  if(!wfIsFull(wfMode(game)))return 'Missed shots are untracked in this mode. Shooting percentages are unavailable.';
  if(!game.scoringMode)return 'Earlier tracking coverage is unknown. Confirm that all attempts were recorded before using percentages.';
@@ -1080,7 +1080,7 @@ undo=async function(){
    if(s.events[0]?.id!==latest.id)throw Error('A newer play was saved. Review Game Flow before undoing.');
    const e=s.events.shift();
    if(e.kind==='score')s.scores[e.team]-=e.points;
-   if(e.kind==='foul')s.fouls[e.team]--;
+   if(e.kind==='foul'&&e.source!=='first-half-replay')s.fouls[e.team]--;
    if(e.kind==='timeout')s.timeouts[e.team]++;
    wfRestorePossession(s,e);
   });
@@ -1456,13 +1456,13 @@ async function wfSavePhoneEdit(){
   if(JSON.stringify(e)!==play||s.tagTeam?.mode)throw Error('The play changed. Reopen it to edit.');
   if(player!==null&&wfValidPlayer(team,player,s)===null)throw Error('The roster changed.');
   if(e.kind==='score')s.scores[e.team]-=e.points;
-  if(e.kind==='foul')s.fouls[e.team]--;
+  if(e.kind==='foul'&&e.source!=='first-half-replay')s.fouls[e.team]--;
   wfRestorePossession(s,e);
   delete e.beforePossession;
   e.kind=selection==='foul'?'foul':selection.slice(0,-1);
   e.team=team;e.player=player;
   for(const key of ['scorer','assist','points','shotType'])delete e[key];
-  if(e.kind==='foul')s.fouls[team]++;
+  if(e.kind==='foul'){if(e.source!=='first-half-replay')s.fouls[team]++;}
   else{
    e.points=Number(selection.slice(-1));e.scorer=player;
    e.shotType=e.points===1?'free throw':e.points===3?'three-pointer':'jumper';
