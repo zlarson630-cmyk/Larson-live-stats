@@ -1532,3 +1532,28 @@ test('clock badges follow starts, stops, expiration and finals across scorer lay
   }
  }
 });
+
+test('clock starts and stops locally before a delayed save returns',async()=>{
+ for(const phone of [false,true]){
+  const a=setup('full',{},true);
+  let time=100000,release;
+  a.ctx.Date=class extends Date{static now(){return time}};
+  const gate=new Promise(resolve=>{release=resolve}),read=a.ctx.Live.read;
+  a.ctx.Live.read=async(...args)=>{await gate;return read(...args)};
+  if(phone)a.run("wfLayout='phone'");
+  const toggle=()=>phone?a.ctx.wfPhoneClockAction(0):a.press(' ',{target:a.node('wfCommand')});
+  await toggle();
+  assert.equal(a.run('state.running'),true);
+  assert.equal(a.db.row().running,false);
+  time+=1200;
+  a.ctx.tickBasketballClock();
+  assert.match(a.node(phone?'wfPhoneClock':'clock').textContent,/7:59$/);
+  await toggle();
+  assert.equal(a.run('state.running'),false);
+  time+=3000;
+  release();
+  await a.run('writeQueue');
+  assert.equal(a.db.row().seconds,479);
+  assert.equal(a.db.row().running,false);
+ }
+});

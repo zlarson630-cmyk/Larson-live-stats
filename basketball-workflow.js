@@ -952,7 +952,7 @@ async function wfProcessKey(key){
 }
 
 function wfToggleClockKey(){
- if(!basketballFastKeys||wfIsPhone())return toggleClock();
+ if(!basketballFastKeys||wfIsPhone())return toggleClock(true);
  const game=id;
  wfKeyQueue=wfKeyQueue.then(()=>{
   if(id===game&&canWrite()&&!gameLocked(state))return toggleClock(true);
@@ -986,7 +986,7 @@ document.addEventListener('keydown',event=>{
  }
  if(editable&&!commandField)return;
  if(event.key===' '&&!commandField&&event.target?.closest?.('#wfTrail button, #wfMiniPlays button'))return;
- if(event.key===' '){event.preventDefault();if(!event.repeat)return toggleClock();return;}
+ if(event.key===' '){event.preventDefault();if(!event.repeat)return toggleClock(true);return;}
  if(event.repeat||el('score').classList.contains('hide'))return;
  if(event.key==='Enter'&&!commandField&&event.target?.closest?.('button,a,summary'))return;
  if(!/^[a-z0-9]$/i.test(event.key)&&!['Escape','Backspace','Enter'].includes(event.key))return;
@@ -1421,7 +1421,7 @@ function wfPhoneClockAction(delta){
  const game=id,period=state.period;
  wfKeyQueue=wfKeyQueue.then(()=>{
   if(id===game&&state.period===period&&canWrite()&&!gameLocked(state))
-   return delta?adjustBasketballClock(delta,period):toggleClock();
+   return delta?adjustBasketballClock(delta,period):toggleClock(true);
  });
  return wfKeyQueue;
 }
