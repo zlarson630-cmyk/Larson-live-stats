@@ -69,3 +69,11 @@ In **Game Flow → Insert play**, choose **Offensive rebound**, **Defensive rebo
 
 - Edit an existing rebound in Game Flow to change its offensive/defensive classification without deleting the play. A rebound attached to a missed shot has its own Edit rebound control. Changing its side requires choosing the correct credit.
 - Insert play has one Block option. It can credit an existing opponent miss or save only the block without inventing a shot. No changes to live data are needed to release these controls.
+
+## 2026-12-19: Basketball broadcaster spotting boards
+
+Prepared for review; not deployed from this branch. Signed-in users open **My Stuff → Spotting Boards** or the **Spotting board** link on a basketball game view. The board imports the public matchup and available named players from a shared basketball box score or a matching published school roster. Missing players can be entered manually. Print / PDF produces a landscape sheet with both rosters, large jersey numbers, pronunciation and on-air notes.
+
+Boards save in the current browser, separated by signed-in account. They do not sync across devices or write to Supabase or the scored game. No permission or database migration is required. On shared computers, print and delete the board afterward.
+
+Verified locally with 225 regression tests and a Chromium run using synthetic sign-in and public-game responses: import, missing-roster fallback, local save/reopen/delete, account switching, narrow-window layout, and one-page landscape PDF. After publishing, verify with a real signed-in broadcaster and a shareable game before relying on it on air.

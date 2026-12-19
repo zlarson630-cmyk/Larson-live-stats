@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Basketball spotting boards · Larson Live Stats</title>
+ <link rel="icon" href="assets/brand/larson-z-mark.svg">
+ <link rel="stylesheet" href="site-nav.css?v=main4">
+ <link rel="stylesheet" href="spotting-board.css?v=1">
+ <script defer src="site-nav.js?v=spotting-1"></script>
+</head>
+<body>
+ <main>
+  <header><p class="eyebrow">Larson Live Stats / Broadcast desk</p><h1>Spotting boards</h1></header>
+  <p id="gate" role="status">Checking sign-in…</p>
+  <a id="boardLogin" href="profile.html#profileLogin" hidden>Sign in to Larson Live Stats</a>
+  <section id="editor" hidden>
+   <p class="hint">Build a basketball call sheet. Saved boards stay in this browser under your account and aren’t shared with the scorer or the public. On a shared computer, print and delete the board when you’re done.</p>
+   <div class="toolbar">
+    <label>Saved boards <select id="saved"><option value="">Open a saved board</option></select></label>
+    <button id="newBoard" type="button">New board</button>
+    <button id="saveBoard" type="button" class="primary">Save board</button>
+    <button id="printBoard" type="button">Print / PDF</button>
+    <button id="deleteBoard" type="button" disabled>Delete saved board</button>
+   </div>
+   <form id="importGame" class="toolbar">
+    <label>Public game code or link <input id="gameInput" maxlength="350" placeholder="e.g. ABC123"></label>
+    <button>Import matchup</button>
+   </form>
+   <p id="notice" class="hint" role="status"></p>
+   <div id="matchupFields" class="toolbar">
+    <label>Game date <input id="boardDate" type="date"></label>
+    <label>Game / venue notes <input id="gameNotes" maxlength="160" placeholder="Venue, tip time, storyline"></label>
+   </div>
+   <div id="teams" class="teams"></div>
+  </section>
+  <section id="printSheet" aria-label="Printable spotting board" hidden></section>
+ </main>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+ <script src="live.js"></script>
+ <script src="school-directory.js"></script>
+ <script src="basketball-roster-editor.js"></script>
+ <script src="spotting-board.js?v=1"></script>
+</body>
+</html>
