@@ -91,3 +91,19 @@ test('an account change invalidates an in-flight matchup before it populates the
  assert.equal(ui.field('editor').hidden,true);
  assert.equal(ui.field('printSheet').children.length,0);
 });
+test('shows each import source and count without adding unconfirmed season players',async()=>{
+ const partial={teams:{away:{players:[{number:'02',name:'First'}]},home:{players:[]}}};
+ const ui=await mount({game:'ABC123',match:game,box:partial,listing:({team})=>[{official:true,roster:team==='Visitors'
+  ? [{number:'02',name:'First',pronunciation:'FURST'},{number:'12',name:'Not confirmed'}]
+  : [{number:'4',name:'Home Four'},{number:'5',name:'Home Five'}]}]});
+ const findCopy=()=>flatten(ui.field('teams')).filter(e=>e.className==='hint roster-source').map(e=>e.textContent);
+ const expected=['1 player imported from the shared game. Confirm the active lineup.',
+  '2 players imported from the published season roster. Confirm the active lineup.'];
+ assert.equal(ui.field('away-number-1'),undefined);
+ assert.equal(ui.field('away-pronunciation-0').value,'FURST');
+ assert.deepEqual(findCopy(),expected);
+ ui.field('saveBoard').onclick();
+ await ui.session(null);
+ await ui.session('acct1');
+ assert.deepEqual(findCopy(),expected);
+});

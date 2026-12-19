@@ -7,6 +7,7 @@
  const labels={away:'Visitor',home:'Home'};
  const fields=[['number','No.',2],['name','Player',100],['pronunciation','Pronunciation',100],['notes','On-air notes',160]];
  const cap=50, boardLimit=40;
+ const rosterSources={game:'the shared game',season:'the published season roster'};
  const requested=new URLSearchParams(location.search).get('game');
  let account=null, active=null, dirty=false, loadToken=0, authReady=false;
  let model;
@@ -26,7 +27,9 @@
   board.game=/^[A-Z0-9]{6}$/.test(value?.game)?value.game:'';
   for(const side of sides){
    const t=value?.teams?.[side];
-   board.teams[side]={name:short(t?.name,100),rows:(Array.isArray(t?.rows)?t.rows:[]).slice(0,cap).map(player)};
+   const source=Object.hasOwn(rosterSources,t?.source)?t.source:'';
+   const imported=Number.isInteger(t?.imported)&&t.imported>0?Math.min(t.imported,cap):0;
+   board.teams[side]={name:short(t?.name,100),rows:(Array.isArray(t?.rows)?t.rows:[]).slice(0,cap).map(player),source,imported};
   }
   return board;
  }
@@ -78,7 +81,14 @@
     remove.onclick=()=>{team.rows.splice(index,1);render();change();(el(side+'-number-'+Math.min(index,team.rows.length-1))||document.querySelector('[aria-label="Add '+label.toLowerCase()+' player"]'))?.focus();};
     grid.append(remove);
    });
-   card.append(top,grid);
+   card.append(top);
+   if(team.source&&team.imported){
+    const count=team.imported;
+    const source=node('p',count+' '+(count===1?'player':'players')+' imported from '+rosterSources[team.source]+'. Confirm the active lineup.');
+    source.className='hint roster-source';
+    card.append(source);
+   }
+   card.append(grid);
    if(!team.rows.length){const hint=node('p','No players yet. Add a player or import a public matchup.');hint.className='hint';card.append(hint);}
    return card;
   }));
@@ -168,12 +178,14 @@
      }catch{ /* Directory miss never blocks a shared box score or manual entry. */ }
     }
     team.rows=rosterRows(shared,listing);
+    team.source=shared.length?'game':listing.length?'season':'';
+    team.imported=team.rows.length;
     if(!team.rows.length)missing.push(side);
    }));
    if(!current())return;
    if(model!==previous||JSON.stringify(model)!==stamp){notice('The current board was edited while the matchup loaded. Import again if you still want it.');return;}
    model=normalize(next); active=null;dirty=true;render();
-   notice(missing.length?'Matchup imported. Add the '+sides.filter(side=>missing.includes(side)).map(side=>labels[side].toLowerCase()).join(' and ')+' roster manually; no matching public roster was found.':'Both public rosters imported. Double-check jersey numbers before air.');
+   notice(missing.length?'Matchup imported. Add the '+sides.filter(side=>missing.includes(side)).map(side=>labels[side].toLowerCase()).join(' and ')+' roster manually; no matching public roster was found.':'Matchup imported. Confirm both active lineups before air.');
   }catch{if(current())notice('Matchup lookup failed. Try again or build the board manually.');}
  }
  function auth(session){
