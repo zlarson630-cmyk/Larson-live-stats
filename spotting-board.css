@@ -1,0 +1,48 @@
+:root{font-family:system-ui,sans-serif;color:#182437;background:#edf1f6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+main{max-width:78rem;margin:auto;padding:1.2rem}
+h1{margin:.1rem 0 .8rem;font-size:clamp(2rem,5vw,3rem);line-height:1}
+.eyebrow{color:#3c5271;font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:.76rem;margin:.8rem 0 .45rem}
+.hint{color:#425570;font-size:.9rem}
+#notice{min-height:1.25rem}
+.toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:.55rem;margin:.75rem 0}
+label{display:grid;gap:.22rem;font-size:.83rem;font-weight:700;min-width:0}
+input,textarea,select,button{font:inherit;color:inherit;background:#fff;border:1px solid #9caabd;border-radius:.3rem;padding:.42rem;min-width:0}
+input::placeholder{color:#576982}
+button{cursor:pointer;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:#183e6a;color:white;border-color:#183e6a}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2676c7;outline-offset:2px}
+#gameInput,#gameNotes{width:min(24rem,75vw)}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.team{padding:.85rem;background:white;border:1px solid #ccd5e1;border-top:5px solid #273d59;border-radius:.45rem}
+.team:last-child{border-top-color:#8c3c37}
+.team-top{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.5rem;margin-bottom:.6rem}
+.team-top input{font-size:1.15rem;font-weight:800;width:100%}
+.roster-grid{display:grid;grid-template-columns:2.9rem minmax(5rem,1.3fr) minmax(4rem,1fr) minmax(5rem,1.2fr) 1.8rem;gap:.24rem;align-items:center}
+.roster-grid input{width:100%;padding:.33rem .22rem}
+.roster-grid input.jersey{font-weight:900;font-size:1.1rem;text-align:center}
+.roster-grid small{font-size:.72rem;font-weight:800}
+.roster-grid button{padding:.3rem .1rem}
+#printSheet{display:none}
+@media(max-width:55rem){.teams{grid-template-columns:1fr}}
+@media(max-width:25rem){main{padding:.55rem}.team{padding:.45rem}.roster-grid{grid-template-columns:2.1rem minmax(4rem,1fr) minmax(3.1rem,.8fr) minmax(4rem,1fr) 1.4rem}.roster-grid input{font-size:.85rem}}
+@page{size:letter landscape;margin:.38in}
+@media print{
+ :root{background:white;color:black;font-family:Arial,sans-serif}
+ #llsHeader,main>header,#gate,#boardLogin,#editor{display:none!important}
+ main{max-width:none;padding:0}
+ #printSheet:not([hidden]){display:block}
+ #printSheet h1{font-size:21pt;margin:0 0 2pt}
+ #printSheet p{margin:0 0 7pt;font-size:9pt;white-space:pre-wrap;overflow-wrap:anywhere}
+ .print-teams{display:grid;grid-template-columns:1fr 1fr;gap:.25in}
+ .print-teams h2{font-size:15pt;margin:0 0 4pt;border-bottom:2px solid black;overflow-wrap:anywhere}
+ .print-teams table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;text-align:left}
+ .print-teams tr{break-inside:avoid}
+ .print-teams th,.print-teams td{padding:2.5pt 3pt;border-bottom:.5pt solid #737373;overflow-wrap:anywhere}
+ .print-teams tr>*:first-child{width:11%;font-weight:900}
+ .print-teams td:first-child{font-size:13pt}
+ .print-teams tr>*:nth-child(2){width:32%;font-weight:700}
+ .print-teams tr>*:nth-child(3){width:26%}
+}
