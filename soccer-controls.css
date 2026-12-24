@@ -32,3 +32,14 @@
  .soccer-score-clock button{padding-inline:5px}
  .soccer-score-clock .clockCaption{font-size:11px}
 }
+
+/* Clock corrections are discoverable beside the game clock, without a browser prompt. */
+.soccer-score-clock #clockEditToggle{display:block;min-height:40px;margin:6px auto 0;padding:6px 12px}
+.clockShortcut{display:block;font-size:11px;margin-top:5px}
+.clockEditor{border:1px solid #dce2e8;border-radius:8px;margin-top:10px;padding:12px}
+.clockEditor label{display:block;font-weight:700;margin-bottom:6px}
+.clockEditRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clockEditRow input{width:110px;font-variant-numeric:tabular-nums}
+#clockEditError{margin:6px 0 0}
+#clockEditError:empty{display:none}
+@media(pointer:coarse){.clockShortcut{display:none}}

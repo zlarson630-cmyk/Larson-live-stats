@@ -140,3 +140,52 @@ test('PDF reconciles an own goal, saved penalty and shootout against the match l
  assert.equal(printed.filter(entry=>entry.value==='1, Alex'&&entry.x===45).length,1,
   'the own-goal player should appear only in the visitor player table');
 });
+
+test('spacebar starts and pauses the visible scorer once per press, without intercepting controls',()=>{
+ const a=app();let now=100000;a.ctx.Date=class extends Date{static now(){return now}};
+ const press=(extra={})=>{
+  let prevented=false;
+  const event={key:' ',code:'Space',target:{closest:()=>null},preventDefault(){prevented=true},...extra};
+  a.ctx.keyEvent=event;a.run('handleClockSpace(keyEvent)');return prevented;
+ };
+ assert.equal(press(),true);assert.equal(a.run('s.running'),true);
+ now+=5000;assert.equal(press({repeat:true}),true);assert.equal(a.run('s.running'),true);
+ assert.equal(press(),true);assert.equal(a.run('s.running'),false);assert.equal(a.run('seconds()'),5);
+ for(const target of [{closest:()=>({})},{isContentEditable:true}]){
+  assert.equal(press({target}),false);assert.equal(a.run('s.running'),false);
+ }
+ for(const extra of [{altKey:true},{ctrlKey:true},{metaKey:true},{shiftKey:true},{isComposing:true},{defaultPrevented:true},{key:'a',code:'KeyA'}]){
+  assert.equal(press(extra),false);assert.equal(a.run('s.running'),false);
+ }
+ a.run("choose('Goal','home')");assert.equal(press(),false);
+ a.run('cancelEntry();adjustClock()');assert.equal(press(),false);
+ a.run('cancelClockEdit();backToSetup()');assert.equal(press(),false);
+ a.run("openMatch();cloudOwner=false");assert.equal(press(),false);
+ a.run('cloudOwner=true;s.finished=true');assert.equal(press(),false);
+});
+test('clock editor validates remaining or elapsed time, preserves running state and persists changes',()=>{
+ const a=app();let now=100000;a.ctx.Date=class extends Date{static now(){return now}};
+ a.node('setupClockMode').value='down';a.run('seedMatch();adjustClock()');
+ assert.match(a.node('clockEditLabel').textContent,/remaining/);
+ assert.equal(a.node('clockEditInput').value,'40:00');
+ for(const invalid of ['40:01','20:61','bad','-1:20']){
+  a.node('clockEditInput').value=invalid;a.run('saveClockEdit()');
+  assert.match(a.node('clockEditError').textContent,/00:00 to 40:00/);
+  assert.equal(a.run('seconds()'),2400);
+ }
+ a.node('clockEditInput').value=' 12:34 ';a.run('saveClockEdit()');
+ assert.equal(a.run('s.seconds'),754);assert.equal(a.run('s.running'),false);
+ a.run('reopenFixture()');assert.equal(a.run('s.seconds'),754);
+ a.run('toggleClock();adjustClock()');now+=3000;
+ a.node('clockEditInput').value='03:10';a.run('saveClockEdit()');
+ assert.equal(a.run('s.running'),true);assert.equal(a.run('s.startedAt'),now);
+ now+=4000;assert.equal(a.run('seconds()'),186);
+ a.run('adjustClock()');a.node('clockEditInput').value='00:00';a.run('saveClockEdit()');
+ assert.equal(a.run('s.running'),false);assert.equal(a.run('s.startedAt'),null);
+ a.run('adjustClock()');a.node('clockEditInput').value='00:20';a.run('cancelClockEdit();saveClockEdit()');assert.equal(a.run('s.seconds'),0);
+ a.node('setupClockMode').value='up';a.run('seedMatch();adjustClock()');
+ assert.match(a.node('clockEditLabel').textContent,/elapsed/);
+ a.node('clockEditInput').value='43:10';a.run('saveClockEdit();reopenFixture()');assert.equal(a.run('seconds()'),2590);
+ a.run('adjustClock();cloudOwner=false');a.node('clockEditInput').value='01:15';a.run('saveClockEdit()');assert.equal(a.run('seconds()'),2590);
+ a.run('cloudOwner=true;endMatch();adjustClock()');assert.equal(a.node('clockEditToggle').disabled,true);
+});
