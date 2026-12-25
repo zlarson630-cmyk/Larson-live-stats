@@ -176,6 +176,7 @@
       const card = document.createElement('div');
       const heading = node('h3', branding?.[side]?.name || team.name);
       heading.className = 'school-heading';
+      renderSituation(side);
       const panel = el(side + 'Panel');
       heading.style.backgroundColor = panel.style.getPropertyValue('--jersey');
       heading.style.color = panel.style.getPropertyValue('--jersey-text');
@@ -248,6 +249,19 @@
   }
   el('standardView').addEventListener('click',()=>chooseView(false));
   el('broadcastView').addEventListener('click',()=>chooseView(true));
+
+  function renderSituation(side) {
+    const target = el(side + 'Situation');
+    const situation = box?.scoreSituation?.[side];
+    const foulCount = situation?.periodFouls;
+    const timeoutCount = situation?.timeoutsLeft;
+    const valid = value => Number.isSafeInteger(value) && value >= 0;
+    target.replaceChildren();
+    target.hidden = !board || box?.final || (!valid(foulCount) && !valid(timeoutCount));
+    if (target.hidden) return;
+    if (valid(foulCount)) target.append(node('span', phase(board.period) + (box.partial ? ' fouls logged: ' : ' fouls: ') + foulCount));
+    if (valid(timeoutCount)) target.append(node('span', 'Timeouts left: ' + timeoutCount));
+  }
 
   function render() {
     clock();
